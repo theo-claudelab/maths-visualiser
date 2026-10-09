@@ -25,7 +25,9 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
   const marquee = !focused && !!value && fade.overflow > 4 && !reducedMotion();
   const textSize = big ? 'text-xl sm:text-2xl' : 'text-lg';
   const [keypad, setKeypad] = useState(false);
-  const placeholder = useCycling(placeholders, !value);
+  // The suggestions take turns; each one says when it has been shown long enough (long ones glide first)
+  const [turn, setTurn] = useState(0);
+  const placeholder = placeholders[turn % placeholders.length] ?? '';
 
   const insert = (sym: string) => {
     const el = ref.current;
@@ -96,15 +98,9 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
           {marquee && <Marquee key={value} text={value} distance={fade.overflow} className={textSize} onEdges={setMarqueeEdges} />}
           {!value && (
             <AnimatePresence mode="wait">
-              <motion.span
-                key={placeholder}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className={cx('pointer-events-none absolute inset-y-0 left-0 flex items-center truncate font-mono text-muted/70', big ? 'text-xl sm:text-2xl' : 'text-lg')}
-              >
-                {placeholder}
-              </motion.span>
+              <motion.div key={placeholder} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="pointer-events-none absolute inset-0">
+                <Suggestion text={placeholder} className={textSize} onDone={() => setTurn((n) => n + 1)} />
+              </motion.div>
             </AnimatePresence>
           )}
         </div>
@@ -153,16 +149,6 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
       </AnimatePresence>
     </div>
   );
-}
-
-function useCycling(items: string[], active: boolean, ms = 2600): string {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (!active || items.length < 2) return;
-    const t = setInterval(() => setI((n) => (n + 1) % items.length), ms);
-    return () => clearInterval(t);
-  }, [active, items.length, ms]);
-  return items[i % items.length] ?? '';
 }
 
 type Edges = { left: boolean; right: boolean };
@@ -228,5 +214,54 @@ function Marquee({ text, distance, className, onEdges }: { text: string; distanc
     <motion.span aria-hidden style={{ x }} className={cx('pointer-events-none absolute inset-y-0 left-0 flex items-center font-mono whitespace-pre', className)}>
       {text}
     </motion.span>
+  );
+}
+
+const HOLD = 2.6; // seconds a suggestion that fits stays up
+const LEAD = 1; // seconds before a long suggestion starts to glide
+const TAIL = 1.4; // seconds it rests at its end before the next one
+
+/**
+ * One suggested input, shown like typed text: it fades into the buttons when it's
+ * too long, and glides along to show the rest. Calls onDone when it has had its turn.
+ */
+function Suggestion({ text, className, onDone }: { text: string; className: string; onDone: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const span = useRef<HTMLSpanElement>(null);
+  const x = useMotionValue(0);
+  const distance = useRef(0);
+  const [edges, setEdges] = useState<Edges>({ left: false, right: false });
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useEffect(() => {
+    const d = Math.max(0, (span.current?.scrollWidth ?? 0) - (box.current?.clientWidth ?? 0));
+    distance.current = d;
+    setEdges({ left: false, right: d > 1 });
+    if (d <= 4 || reducedMotion()) {
+      const t = setTimeout(() => done.current(), HOLD * 1000);
+      return () => clearTimeout(t);
+    }
+    const travel = d / SPEED;
+    const total = LEAD + travel + TAIL;
+    const controls = animate(x, [0, 0, -d, -d], {
+      duration: total,
+      times: [0, LEAD / total, (LEAD + travel) / total, 1],
+      ease: 'easeInOut',
+      onComplete: () => done.current(),
+    });
+    return () => controls.stop();
+  }, [text, x]);
+  useMotionValueEvent(x, 'change', (v) => {
+    const next = { left: v < -2, right: v > -distance.current + 2 };
+    setEdges((e) => (e.left === next.left && e.right === next.right ? e : next));
+  });
+
+  return (
+    <div ref={box} className="absolute inset-0 overflow-hidden" style={maskFor(edges)}>
+      <motion.span ref={span} style={{ x }} className={cx('absolute inset-y-0 left-0 flex items-center font-mono whitespace-pre text-muted/70', className)}>
+        {text}
+      </motion.span>
+    </div>
   );
 }
