@@ -174,7 +174,7 @@ function Controls({ stepper }: { stepper: Stepper }) {
           <LightbulbIcon />
         </IconButton>
         <div className="ml-auto flex items-center gap-1">
-          <IconButton label="Replay this step" onClick={stepper.replay} disabled={index < 0}>
+          <IconButton label="Start again (R)" onClick={stepper.reset} disabled={index < 0}>
             <RotateIcon size={17} />
           </IconButton>
           <IconButton label="Show every step" onClick={stepper.showAll} disabled={done}>
@@ -203,7 +203,7 @@ function Controls({ stepper }: { stepper: Stepper }) {
         ))}
       </div>
       <p className="mt-2 hidden text-xs text-muted sm:block">
-        <kbd className="font-sans">→</kbd> next · <kbd className="font-sans">←</kbd> back · <kbd className="font-sans">H</kbd> hint
+        <kbd className="font-sans">→</kbd> next · <kbd className="font-sans">←</kbd> back · <kbd className="font-sans">H</kbd> hint · <kbd className="font-sans">R</kbd> start again
       </p>
     </div>
   );
@@ -244,6 +244,7 @@ function useKeyboard(stepper: Stepper, enabled: boolean) {
         e.preventDefault();
         s.prev();
       } else if (e.key.toLowerCase() === 'h') s.showHint();
+      else if (e.key.toLowerCase() === 'r') s.reset();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
