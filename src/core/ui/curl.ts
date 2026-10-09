@@ -150,8 +150,13 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
       const seen = frame.clientWidth;
       spare = Math.ceil((seen / 2) * (EDGE / Math.sin(EDGE) - 1)) + 12;
       el.style.marginLeft = el.style.marginRight = `-${spare}px`;
-      // …and pad the ends by the same, so the first and last topics still sit at the ends of the dial
-      el.style.paddingLeft = el.style.paddingRight = `${spare + 16}px`;
+      // Pad the ends so that, scrolled right to the start (or end), the first (or last) topic sits partly
+      // round the curl: fading, but still easy to read. That's about 0.86 radians round the drum.
+      const chips = el.querySelectorAll<HTMLElement>('[data-topic]');
+      const at = (seen / 2 / Math.sin(EDGE)) * 0.86; // flat distance from the middle to that point
+      const pad = (chip?: HTMLElement) => Math.max(8, Math.round(spare + seen / 2 - at - (chip?.offsetWidth ?? 0) / 2));
+      el.style.paddingLeft = `${pad(chips[0])}px`;
+      el.style.paddingRight = `${pad(chips[chips.length - 1])}px`;
       dpr = Math.min(2, window.devicePixelRatio || 1);
       const [w, h] = [el.clientWidth, el.clientHeight];
       flat.width = Math.round(w * dpr);

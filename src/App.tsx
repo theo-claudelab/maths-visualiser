@@ -137,6 +137,9 @@ function useHideOnScroll(active: boolean, key: string) {
     // Nothing more to see? Then hiding the bar would only be a distraction
     if (main.scrollHeight <= main.clientHeight + 4) return set(false);
     if (dy < 0 && main.scrollTop <= 0) return set(false);
+    // Near the top, don't hide: a phone's bounce at the top of a scroll springs back downwards, which
+    // would otherwise look like scrolling down and hide the bar straight after it reappeared
+    if (dy > 0 && main.scrollTop < 12) return;
     travel.current = Math.sign(dy) === Math.sign(travel.current) ? travel.current + dy : dy;
     if (travel.current > NUDGE) set(true);
     else if (travel.current < -NUDGE) set(false);
