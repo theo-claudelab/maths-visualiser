@@ -132,15 +132,24 @@ input[type='number']::-webkit-inner-spin-button {
 /* The topic strip scrolls sideways with soft faded edges and no scrollbar */
 .topic-strip {
   scrollbar-width: none;
-  /* The same soft fade on both edges, as wide as the side padding so the first and last chips start clear of it */
-  --fade: 1rem;
-  mask-image: linear-gradient(to right, transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
   /* When everything fits, sit in the middle; when it doesn't, start at the left */
   justify-content: safe center;
 }
+/* Soft fades on both edges, as wide as the strip's side padding, eased so chips melt away rather than being cut off */
+.topic-fade {
+  --fade: 1rem;
+  --edge: linear-gradient(to right, transparent, rgb(0 0 0 / 0.25) calc(var(--fade) * 0.35), rgb(0 0 0 / 0.7) calc(var(--fade) * 0.7), black var(--fade), black calc(100% - var(--fade)), rgb(0 0 0 / 0.7) calc(100% - var(--fade) * 0.7), rgb(0 0 0 / 0.25) calc(100% - var(--fade) * 0.35), transparent);
+  -webkit-mask-image: var(--edge);
+  mask-image: var(--edge);
+}
 @media (min-width: 40rem) {
-  .topic-strip {
+  .topic-fade {
     --fade: 3rem;
+  }
+}
+@media (min-width: 64rem) {
+  .topic-fade {
+    --fade: 6rem;
   }
 }
 .topic-strip::-webkit-scrollbar {

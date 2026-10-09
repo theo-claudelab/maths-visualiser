@@ -14,7 +14,7 @@ interface Props {
 
 const SWIPE = 36;
 /** Opening tour: wait, glide to the end, pause, glide back. */
-const TOUR = { delay: 900, seconds: 6, minSpeed: 60, pause: 1100, back: 700 };
+const TOUR = { delay: 1000, seconds: 14, minSpeed: 35, pause: 1400, back: 900 };
 
 /**
  * A scrollable strip of topics under the input box.
@@ -29,7 +29,6 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const touring = useRef(false);
   const stopTour = useRef<() => void>(() => {});
-  const [tour, setTour] = useState(false);
 
   const centreOn = (id: string | undefined, behavior: ScrollBehavior) => {
     const el = strip.current;
@@ -51,7 +50,6 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     let last = 0;
     const end = () => {
       touring.current = false;
-      setTour(false);
       cancelAnimationFrame(raf);
       clearTimeout(timer);
     };
@@ -72,7 +70,6 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     timer = window.setTimeout(() => {
       if (el.scrollWidth - el.clientWidth < 4) return end();
       touring.current = true;
-      setTour(true);
       x = el.scrollLeft;
       last = performance.now();
       raf = requestAnimationFrame(glide);
@@ -83,6 +80,41 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     return () => {
       end();
       for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.removeEventListener(ev, stop);
+    };
+  }, []);
+
+  // A mouse wheel over the strip scrolls it sideways. Each notch adds to a target that the strip
+  // eases towards, so it feels smooth with a clicky wheel and still follows a trackpad closely.
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    let target = el.scrollLeft;
+    let raf = 0;
+    const ease = () => {
+      const d = target - el.scrollLeft;
+      if (Math.abs(d) < 0.5) {
+        el.scrollLeft = target;
+        raf = 0;
+        return;
+      }
+      el.scrollLeft += d * 0.22;
+      raf = requestAnimationFrame(ease);
+    };
+    const onWheel = (e: WheelEvent) => {
+      // Sideways trackpad swipes already scroll the strip by themselves
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 0) return;
+      e.preventDefault();
+      const step = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientWidth : 1);
+      if (!raf) target = el.scrollLeft;
+      target = Math.max(0, Math.min(max, target + step));
+      if (!raf) raf = requestAnimationFrame(ease);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      cancelAnimationFrame(raf);
     };
   }, []);
 
@@ -148,15 +180,10 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
         className="group relative select-none"
         title="Tap a topic, or swipe down (or hover and press Enter) for every example"
       >
-        {/* A scroller clips anything outside it, shadows included, so pad it to give the glow room (negative margins keep the layout) */}
-        <div
-          ref={strip}
-          className={cx(
-            'topic-strip relative -mx-4 -my-5 flex scroll-px-4 gap-2 overflow-x-auto px-4 py-5 sm:-mx-12 sm:scroll-px-12 sm:px-12',
-            // Snapping would fight the slow glide of the opening tour
-            !tour && 'snap-x',
-          )}
-        >
+        {/* The fade lives on this still wrapper rather than the scroller itself (Safari can drop masks on scrolling boxes).
+            A scroller clips anything outside it, shadows included, so it is padded to give the glow room; negative margins keep the layout. */}
+        <div className="topic-fade -mx-4 -my-5 sm:-mx-12 lg:-mx-24">
+          <div ref={strip} className="topic-strip flex gap-2 overflow-x-auto px-4 py-5 sm:px-12 lg:px-24">
           {topics.map((t) => {
             const isOpen = open === t.id;
             const isActive = activeId === t.id;
@@ -168,8 +195,8 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
                 onClick={() => setOpen(isOpen ? null : t.id)}
                 aria-expanded={isOpen}
                 className={cx(
-                  'relative shrink-0 snap-start rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition',
-                  isOpen ? 'border-accent bg-accent text-accent-fg shadow-sm' : isActive ? 'border-accent/50 bg-accent-soft text-accent' : 'border-line bg-surface/70 text-muted backdrop-blur hover:border-accent/40 hover:text-fg',
+                  'relative shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition',
+                  isOpen ? 'border-accent bg-accent text-accent-fg shadow-sm' : isActive ? 'border-accent/50 bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:border-accent/40 hover:text-fg',
                   // In dark mode the selected topic glows softly purple
                   (isOpen || isActive) && 'dark:shadow-[0_0_12px_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_0_22px_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]',
                 )}
@@ -178,6 +205,7 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
               </button>
             );
           })}
+          </div>
         </div>
         <button
           type="button"
