@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { TopicModule } from '../topic';
 import { ChevronRightIcon, XIcon } from './icons';
 import { cx } from './primitives';
+import { useCurl } from './curl';
 import { SPRING } from './motion';
 
 type Open = null | 'all' | string;
@@ -43,42 +44,8 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   };
   const fade = useRef<HTMLDivElement>(null);
 
-  // The strip is a dial: chips tilt away and shrink a little towards the ends, as if wrapped round a drum.
-  // Done directly on scroll (not through React) so it keeps up with every frame of a swipe or the tour.
-  useEffect(() => {
-    const el = strip.current;
-    if (!el) return;
-    let raf = 0;
-    const curl = () => {
-      raf = 0;
-      const half = el.clientWidth / 2;
-      const centre = el.scrollLeft + half;
-      // The drum's radius: a chip at the edge of the view sits about 60° round it
-      const R = half / 1.05;
-      for (const chip of el.querySelectorAll<HTMLElement>('[data-topic]')) {
-        const d = chip.offsetLeft + chip.offsetWidth / 2 - centre;
-        const angle = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, d / R)); // radians round the drum
-        // Where that point of the drum appears on screen: chips bunch up as they curl away
-        const shift = R * Math.sin(angle) - d;
-        const facing = Math.cos(angle);
-        chip.style.transform = `perspective(700px) translateX(${shift.toFixed(1)}px) rotateY(${((angle * 180) / Math.PI).toFixed(1)}deg) scale(${(0.82 + 0.18 * facing).toFixed(3)})`;
-        // Fade out well before the side of the drum, so chips going round the back never pile up
-        chip.style.opacity = `${Math.max(0, Math.min(1, (facing - 0.22) / 0.55)).toFixed(3)}`;
-        chip.style.zIndex = `${Math.round(facing * 10)}`;
-        chip.style.pointerEvents = facing < 0.3 ? 'none' : '';
-      }
-    };
-    const schedule = () => (raf ||= requestAnimationFrame(curl));
-    curl();
-    el.addEventListener('scroll', schedule, { passive: true });
-    const ro = new ResizeObserver(schedule);
-    ro.observe(el);
-    return () => {
-      cancelAnimationFrame(raf);
-      el.removeEventListener('scroll', schedule);
-      ro.disconnect();
-    };
-  }, [topics.length]);
+  // The strip is a dial: its view bends smoothly round a drum (see curl.ts)
+  useCurl(strip);
 
   // Fade an edge only while there are more topics hidden past it
   useEffect(() => {
@@ -283,8 +250,7 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
                 onClick={() => setOpen(isOpen ? null : t.id)}
                 aria-expanded={isOpen}
                 className={cx(
-                  // Only colours transition: the dial's tilt follows the scroll directly, every frame
-                  'relative shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-[color,background-color,border-color,box-shadow] will-change-transform',
+                  'relative shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition',
                   isOpen ? 'border-accent bg-accent text-accent-fg shadow-sm' : isActive ? 'border-accent/50 bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:border-accent/40 hover:text-fg',
                   // In dark mode the selected topic glows softly purple
                   (isOpen || isActive) && 'dark:shadow-[0_0_12px_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_0_22px_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]',

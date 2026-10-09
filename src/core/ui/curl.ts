@@ -1,0 +1,195 @@
+import { useEffect } from 'react';
+
+/**
+ * Bends a horizontal strip of chips as if it were printed on a drum: the middle faces you, and towards
+ * each end it curls smoothly away, getting narrower, a little shorter and fainter. Every column of
+ * pixels is placed separately, so text and edges bend instead of turning into flat facets.
+ *
+ * How: the real chips stay where they are (invisible, so tapping, scrolling and focus all still work),
+ * and a canvas on top redraws them each frame, one thin vertical slice at a time, each slice moved to
+ * where it would sit on the drum. (An SVG displacement filter would be neater, but Safari ignores it.)
+ */
+
+/** How far round the drum the edges of the view are (radians). */
+const EDGE = 1.12;
+
+/** For a column x across the view (seen pixels wide, inside a strip w wide), the drum's geometry there. */
+function drum(w: number, seen: number) {
+  const cx = w / 2;
+  const R = seen / 2 / Math.sin(EDGE);
+  const angleAt = (x: number) => Math.asin(Math.max(-1, Math.min(1, (x - cx) / R)));
+  return {
+    /** Where in the flat strip the column at x comes from. */
+    source: (x: number) => cx + R * angleAt(x),
+    /** Things further round look shorter… */
+    squash: (x: number) => 0.8 + 0.2 * Math.cos(angleAt(x)),
+    /** …and fade out as they turn side-on. */
+    alpha: (x: number) => {
+      const a = Math.max(0, Math.min(1, (Math.cos(angleAt(x)) - 0.42) / 0.4));
+      return a * a * (3 - 2 * a);
+    },
+  };
+}
+
+/** Draw the chips as they are now (colours, borders, text and glow from their live styles) onto a flat canvas. */
+function paintFlat(strip: HTMLElement, ctx: CanvasRenderingContext2D, dpr: number) {
+  const { width, height } = ctx.canvas;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const left = strip.scrollLeft;
+  for (const chip of strip.querySelectorAll<HTMLElement>('[data-topic]')) {
+    const x = chip.offsetLeft - left;
+    const y = chip.offsetTop;
+    const w = chip.offsetWidth;
+    const h = chip.offsetHeight;
+    if (x + w < -40 || x > width / dpr + 40) continue;
+    const css = getComputedStyle(chip);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, h / 2);
+    // The selected chip's soft purple glow
+    if (css.boxShadow && css.boxShadow !== 'none') {
+      // Tailwind puts invisible shadows first; use the first colour you can actually see
+      const glow = [...css.boxShadow.matchAll(/rgba?\([^)]+\)|oklab\([^)]+\)|oklch\([^)]+\)|color\([^)]+\)|#[0-9a-f]+/gi)]
+        .map((m) => m[0])
+        .find((c) => !/[,/]\s*0\s*\)$/.test(c));
+      if (glow) {
+        // Canvas blur is in device pixels and ignores the scale, so size it for the screen; two passes for strength
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 14 * dpr;
+        ctx.fillStyle = css.backgroundColor;
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = css.backgroundColor;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = css.borderTopColor;
+    ctx.stroke();
+    ctx.fillStyle = css.color;
+    ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(chip.textContent ?? '', x + w / 2, y + h / 2 + 0.5);
+    ctx.restore();
+  }
+}
+
+/** Curl the element (a horizontal scroller of [data-topic] chips), and send taps to what's drawn under the finger. */
+export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true) {
+  useEffect(() => {
+    const el = ref.current;
+    const frame = el?.parentElement;
+    if (!el || !frame || !enabled) return;
+    const flat = document.createElement('canvas');
+    const flatCtx = flat.getContext('2d');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!flatCtx || !ctx || !('roundRect' in flatCtx)) return;
+
+    // Draw the strip wider than its frame, so there's real content to curl round the edges
+    const saved = { margin: [el.style.marginLeft, el.style.marginRight], padding: [el.style.paddingLeft, el.style.paddingRight], frame: [frame.style.overflow, frame.style.position, frame.style.maskImage] };
+    frame.style.overflow = 'hidden';
+    // The drawing does its own fading at the ends
+    frame.style.setProperty('mask-image', 'none');
+    frame.style.setProperty('-webkit-mask-image', 'none');
+    if (getComputedStyle(frame).position === 'static') frame.style.position = 'relative';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
+    frame.append(canvas);
+    // The real chips stay put for tapping and focus, but the canvas does the drawing
+    el.style.opacity = '0';
+
+    let geometry = drum(1, 1);
+    let spare = 0;
+    let dpr = 1;
+    let raf = 0;
+
+    // Each frame: paint the chips flat, then copy them across one thin column at a time
+    const draw = () => {
+      raf = 0;
+      paintFlat(el, flatCtx, dpr);
+      const H = canvas.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, H);
+      for (let px = 0; px < canvas.width; px++) {
+        const x = px / dpr + spare; // in the strip's coordinates
+        const a = geometry.alpha(x);
+        if (a <= 0.003) continue;
+        const k = geometry.squash(x);
+        ctx.globalAlpha = a;
+        ctx.drawImage(flat, geometry.source(x) * dpr, 0, 1, H, px, (H * (1 - k)) / 2, 1, H * k);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const schedule = () => {
+      raf ||= requestAnimationFrame(draw);
+    };
+
+    const layout = () => {
+      const seen = frame.clientWidth;
+      spare = Math.ceil((seen / 2) * (EDGE / Math.sin(EDGE) - 1)) + 12;
+      el.style.marginLeft = el.style.marginRight = `-${spare}px`;
+      // …and pad the ends by the same, so the first and last topics still sit at the ends of the dial
+      el.style.paddingLeft = el.style.paddingRight = `${spare + 16}px`;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const [w, h] = [el.clientWidth, el.clientHeight];
+      flat.width = Math.round(w * dpr);
+      flat.height = Math.round(h * dpr);
+      canvas.width = Math.round(seen * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${seen}px`;
+      canvas.style.height = `${h}px`;
+      canvas.style.top = `${el.offsetTop}px`;
+      geometry = drum(w, seen);
+      draw();
+    };
+
+    layout();
+    const ro = new ResizeObserver(layout);
+    ro.observe(frame);
+    el.addEventListener('scroll', schedule, { passive: true });
+    // Redraw when a chip changes (selected, opened, hovered)
+    const mo = new MutationObserver(schedule);
+    mo.observe(el, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded'], childList: true, characterData: true });
+    el.addEventListener('pointerover', schedule);
+    el.addEventListener('pointerout', schedule);
+    void document.fonts?.ready.then(schedule);
+
+    // The drawing is bent but the real chips are not, so send taps to the chip that's drawn under the pointer
+    let redirecting = false;
+    const onClick = (e: MouseEvent) => {
+      if (redirecting || !e.isTrusted) return;
+      const box = el.getBoundingClientRect();
+      const x = box.left + geometry.source(e.clientX - box.left);
+      const meant = document.elementFromPoint(x, e.clientY)?.closest('button');
+      const hit = (e.target as HTMLElement).closest('button');
+      if (!meant || meant === hit || !el.contains(meant)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      redirecting = true;
+      meant.click();
+      redirecting = false;
+    };
+    el.addEventListener('click', onClick, true);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      mo.disconnect();
+      el.removeEventListener('scroll', schedule);
+      el.removeEventListener('pointerover', schedule);
+      el.removeEventListener('pointerout', schedule);
+      el.removeEventListener('click', onClick, true);
+      canvas.remove();
+      el.style.opacity = '';
+      [el.style.marginLeft, el.style.marginRight] = saved.margin;
+      [el.style.paddingLeft, el.style.paddingRight] = saved.padding;
+      [frame.style.overflow, frame.style.position] = saved.frame;
+      frame.style.setProperty('mask-image', saved.frame[2]);
+      frame.style.removeProperty('-webkit-mask-image');
+    };
+  }, [ref, enabled]);
+}
