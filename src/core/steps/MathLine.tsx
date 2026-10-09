@@ -3,7 +3,8 @@ import { Tex } from '../ui/Tex';
 import { cx } from '../ui/primitives';
 import type { Line, TokenTone } from './types';
 
-const spring = { type: 'spring', stiffness: 260, damping: 26, mass: 0.9 } as const;
+// Terms sliding across the equals sign overshoot slightly and settle, like they have a bit of weight
+const spring = { type: 'spring', stiffness: 300, damping: 20, mass: 0.9 } as const;
 
 const toneClass: Record<TokenTone, string> = {
   new: 'text-accent bg-accent-soft',

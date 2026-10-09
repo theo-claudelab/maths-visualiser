@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useId } from 'react';
+import { SPRING_SNAPPY } from './motion';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 export { cx };
@@ -80,7 +81,7 @@ export function Segmented<T extends string>({
               <motion.span
                 layoutId={`seg-${id}`}
                 className="absolute inset-0 rounded-lg bg-surface shadow-sm ring-1 ring-line"
-                transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                transition={SPRING_SNAPPY}
               />
             )}
             <span className="relative">{o.label}</span>
@@ -119,7 +120,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
         <motion.span
           className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow"
           animate={{ x: checked ? 16 : 0 }}
-          transition={{ type: 'spring', stiffness: 600, damping: 35 }}
+          transition={SPRING_SNAPPY}
         />
       </button>
       {label}

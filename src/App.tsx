@@ -7,6 +7,7 @@ import { cx } from './core/ui/primitives';
 import { StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
 import { showcase, topics } from './topics';
+import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
 const PLACEHOLDERS = topics.flatMap((t) => t.examples.slice(0, 2).map((e) => e.input)).filter((p) => p.length < 32);
 /** The whole app: one box, and whatever it recognises plays out underneath. */
@@ -29,13 +30,13 @@ export default function App() {
       <motion.div
         ref={header}
         animate={{ marginTop: hidden ? -(header.current?.offsetHeight ?? 0) : 0, opacity: hidden ? 0 : 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 36 }}
+        transition={SPRING}
         className={cx('relative z-10 shrink-0 px-4 sm:px-6', hidden && 'pointer-events-none')}
         aria-hidden={hidden || undefined}
       >
         <motion.div
           layout
-          transition={{ type: 'spring', stiffness: 200, damping: 28 }}
+          transition={SPRING_SOFT}
           className={big ? 'mx-auto max-w-2xl pt-[14dvh] sm:pt-[20dvh]' : 'mx-auto max-w-3xl pt-4 sm:pt-5'}
         >
           <AnimatePresence>
@@ -72,7 +73,7 @@ export default function App() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12, transition: { duration: 0.15 } }}
-              transition={{ type: 'spring', stiffness: 180, damping: 26 }}
+              transition={SPRING_SOFT}
               className="mt-6"
             >
               <result.module.Scene problem={result.problem} />

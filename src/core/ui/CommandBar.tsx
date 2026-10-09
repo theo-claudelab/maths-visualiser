@@ -2,14 +2,15 @@ import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent }
 import { useEffect, useRef, useState } from 'react';
 import { SymbolsIcon, XIcon } from './icons';
 import { cx } from './primitives';
+import { SPRING, SPRING_SNAPPY } from './motion';
 
 /** The symbols drawer slides open, then its keys pop in one after another; closing folds them away in reverse. */
 const DRAWER = {
-  open: { height: 'auto', opacity: 1, transition: { height: { type: 'spring', stiffness: 380, damping: 32 }, opacity: { duration: 0.15 }, staggerChildren: 0.022, delayChildren: 0.05 } },
+  open: { height: 'auto', opacity: 1, transition: { height: SPRING, opacity: { duration: 0.15 }, staggerChildren: 0.022, delayChildren: 0.05 } },
   closed: { height: 0, opacity: 0, transition: { height: { duration: 0.22, ease: 'easeInOut' }, opacity: { duration: 0.2, delay: 0.05 }, staggerChildren: 0.012, staggerDirection: -1 } },
 } as const;
 const KEY = {
-  open: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 520, damping: 26 } },
+  open: { opacity: 1, y: 0, scale: 1, transition: SPRING_SNAPPY },
   closed: { opacity: 0, y: -10, scale: 0.6, transition: { duration: 0.12 } },
 } as const;
 

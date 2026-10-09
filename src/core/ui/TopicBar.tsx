@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { TopicModule } from '../topic';
 import { ChevronRightIcon, XIcon } from './icons';
 import { cx } from './primitives';
+import { SPRING } from './motion';
 
 type Open = null | 'all' | string;
 
@@ -277,7 +278,7 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+            transition={SPRING}
             className="overflow-hidden"
           >
             <div className="relative mt-2 max-h-[45dvh] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface/85 p-4 shadow-xl shadow-black/[0.04] backdrop-blur sm:p-5">
