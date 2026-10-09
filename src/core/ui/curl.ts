@@ -31,18 +31,25 @@ function drum(w: number, seen: number) {
   };
 }
 
+/**
+ * Where each chip is, measured from the strip's own box (so scrolling and the strip's offset in its
+ * frame are already taken into account). The drawing and the tap-matching both use this, so they agree.
+ */
+function chipBoxes(strip: HTMLElement) {
+  const s = strip.getBoundingClientRect();
+  return [...strip.querySelectorAll<HTMLElement>('[data-topic]')].map((chip) => {
+    const r = chip.getBoundingClientRect();
+    return { chip, x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+  });
+}
+
 /** Draw the chips as they are now (colours, borders, text and glow from their live styles) onto a flat canvas. */
 function paintFlat(strip: HTMLElement, ctx: CanvasRenderingContext2D, dpr: number) {
   const { width, height } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const left = strip.scrollLeft;
-  for (const chip of strip.querySelectorAll<HTMLElement>('[data-topic]')) {
-    const x = chip.offsetLeft - left;
-    const y = chip.offsetTop;
-    const w = chip.offsetWidth;
-    const h = chip.offsetHeight;
+  for (const { chip, x, y, w, h } of chipBoxes(strip)) {
     if (x + w < -40 || x > width / dpr + 40) continue;
     const css = getComputedStyle(chip);
     ctx.save();
@@ -153,27 +160,46 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
     el.addEventListener('scroll', schedule, { passive: true });
     // Redraw when a chip changes (selected, opened, hovered)
     const mo = new MutationObserver(schedule);
-    mo.observe(el, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded'], childList: true, characterData: true });
+    mo.observe(el, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'data-hover'], childList: true, characterData: true });
     el.addEventListener('pointerover', schedule);
     el.addEventListener('pointerout', schedule);
     void document.fonts?.ready.then(schedule);
 
-    // The drawing is bent but the real chips are not, so send taps to the chip that's drawn under the pointer
+    // The drawing is bent but the real chips are not. Work out which chip is drawn under the pointer
+    // (undo the bend, then look along the flat row) and send taps and hover there.
+    const chipAt = (clientX: number, clientY: number) => {
+      const s = el.getBoundingClientRect();
+      if (clientY < s.top || clientY > s.bottom) return null;
+      const x = geometry.source(clientX - s.left);
+      return chipBoxes(el).find((c) => x >= c.x - 3 && x <= c.x + c.w + 3)?.chip ?? null;
+    };
+    let hovered: HTMLElement | null = null;
+    const hover = (chip: HTMLElement | null) => {
+      if (chip === hovered) return;
+      hovered?.removeAttribute('data-hover');
+      chip?.setAttribute('data-hover', '');
+      hovered = chip;
+    };
+    const onMove = (e: PointerEvent) => hover(e.pointerType === 'mouse' ? chipAt(e.clientX, e.clientY) : null);
+    const onLeave = () => hover(null);
     let redirecting = false;
     const onClick = (e: MouseEvent) => {
       if (redirecting || !e.isTrusted) return;
-      const box = el.getBoundingClientRect();
-      const x = box.left + geometry.source(e.clientX - box.left);
-      const meant = document.elementFromPoint(x, e.clientY)?.closest('button');
-      const hit = (e.target as HTMLElement).closest('button');
-      if (!meant || meant === hit || !el.contains(meant)) return;
+      // Keyboard "clicks" (Enter / Space on a focused chip) have no position: leave them alone
+      if (e.detail === 0) return;
+      const meant = chipAt(e.clientX, e.clientY);
+      const hit = (e.target as HTMLElement).closest('[data-topic]');
+      if (meant === hit) return;
       e.preventDefault();
       e.stopPropagation();
+      if (!meant) return;
       redirecting = true;
       meant.click();
       redirecting = false;
     };
     el.addEventListener('click', onClick, true);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -183,6 +209,9 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
       el.removeEventListener('pointerover', schedule);
       el.removeEventListener('pointerout', schedule);
       el.removeEventListener('click', onClick, true);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+      hover(null);
       canvas.remove();
       el.style.opacity = '';
       [el.style.marginLeft, el.style.marginRight] = saved.margin;
