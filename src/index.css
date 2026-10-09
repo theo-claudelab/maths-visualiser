@@ -147,6 +147,15 @@ input[type='number']::-webkit-inner-spin-button {
   inherits: false;
   initial-value: 0px;
 }
+/* Text in the search bar fading into the badge and the buttons; the edges ease in and out (300ms) */
+.edge-fade {
+  --edge: linear-gradient(to right, transparent, black var(--fade-l), black calc(100% - var(--fade-r)), transparent);
+  -webkit-mask-image: var(--edge);
+  mask-image: var(--edge);
+  transition:
+    --fade-l 0.3s ease,
+    --fade-r 0.3s ease;
+}
 .topic-fade {
   --fade: 2rem;
   --edge: linear-gradient(

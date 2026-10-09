@@ -131,7 +131,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
             </motion.span>
           )}
         </AnimatePresence>
-        <div className="relative min-w-0 flex-1" style={maskFor(marquee ? marqueeEdges : fade.edges)}>
+        <div className="edge-fade relative min-w-0 flex-1" style={maskFor(marquee ? marqueeEdges : fade.edges)}>
           <input
             ref={ref}
             value={value}
@@ -251,12 +251,9 @@ type Edges = { left: boolean; right: boolean };
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Fade the text out at whichever edges it is cut off (right before the buttons, left into the badge). */
+/** The fade widths for each edge. The .edge-fade class turns them into a mask and eases them in and out, so an edge never snaps. */
 function maskFor(edges: Edges): React.CSSProperties {
-  if (!edges.left && !edges.right) return {};
-  const start = edges.left ? 'transparent 0, black 1.75rem' : 'black 0';
-  const end = edges.right ? 'black calc(100% - 2.75rem), transparent 100%' : 'black 100%';
-  const mask = `linear-gradient(to right, ${start}, ${end})`;
-  return { maskImage: mask, WebkitMaskImage: mask };
+  return { '--fade-l': edges.left ? '1.75rem' : '0px', '--fade-r': edges.right ? '2.75rem' : '0px' } as React.CSSProperties;
 }
 
 /** Track where the typed text is cut off, and by how much it overflows the box. */
@@ -353,7 +350,7 @@ function Suggestion({ text, className, onDone }: { text: string; className: stri
   });
 
   return (
-    <div ref={box} className="absolute inset-0 overflow-hidden" style={maskFor(edges)}>
+    <div ref={box} className="edge-fade absolute inset-0 overflow-hidden" style={maskFor(edges)}>
       <motion.span ref={span} style={{ x }} className={cx('absolute inset-y-0 left-0 flex items-center font-mono whitespace-pre text-muted/70', className)}>
         {text}
       </motion.span>
