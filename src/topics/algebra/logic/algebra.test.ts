@@ -163,5 +163,5 @@ describe('index laws', () => {
   ])('negative powers: %s → %s', (input, answer) => expect(solve(input).answer).toBe(answer));
 
   it('says what a negative power means', () => expect(solve('simplify x² ÷ x⁵').steps.at(-1)!.explanation).toMatch(/one over/));
-  it('refuses a negative power of a sum', () => expect(() => solve('simplify (x + 1)⁻¹')).toThrow(/negative power/));
+  it('handles a negative power of a sum as a fraction', () => expect(solve('simplify (x + 1)⁻¹').answer).toBe('\\frac{1}{x + 1}'));
 });

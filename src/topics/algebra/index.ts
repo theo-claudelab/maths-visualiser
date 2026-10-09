@@ -23,6 +23,9 @@ export const algebra: TopicModule<AlgebraSolution> = {
     { input: '3a + 2b when a = 4 and b = -1' },
     { input: 'make x the subject of y = 3x + 2' },
     { input: 'rearrange v = u + at for t' },
+    { input: 'simplify x³ × x⁴ ÷ x⁹' },
+    { input: 'simplify (x + 1)⁻²' },
+    { input: 'simplify (x² + 5x + 6)/(x + 2)' },
   ],
   recognise(input) {
     const req = readRequest(input);

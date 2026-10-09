@@ -11,6 +11,8 @@ import { collectTerms, isConstMono, monoDegree, monoKey, mtermTex, mtermsTex, mt
 import { ParseError, parseExpression, parseStatement } from '@/core/math/parser';
 import type { Line, Step } from '@/core/steps/types';
 import { lineLatex } from '@/core/steps/types';
+import { fractionSteps, needsFractions } from './fractions';
+import type { RationalFn } from './fractions';
 
 export class AlgebraError extends Error {
   name = 'AlgebraError';
@@ -29,6 +31,8 @@ export interface AlgebraSolution {
   value?: Fraction;
   subject?: { letter: string; equation: Statement; squared: boolean };
   factor?: { hcf: MTerm; inner: MTerm[] };
+  /** For algebraic fractions: the simplified answer and its letter. */
+  fraction?: { fn: RationalFn; v: string };
 }
 
 const wrap = <T,>(f: () => T): T => {
@@ -100,6 +104,18 @@ function simplifyExpression(text: string, kind: 'simplify' | 'expand'): AlgebraS
   const node = parseExpression(text);
   const vars = variablesIn(node);
   if (!vars.size) throw new AlgebraError('There are no letters in that. Try something like 3a + 2b − a.');
+  // A bracket on the bottom, or a negative power of a bracket: work with it as an algebraic fraction
+  if (needsFractions(node)) {
+    const v = [...vars][0];
+    const { start, steps, answer, result } = fractionSteps(node, v);
+    steps.push({
+      title: steps.length ? 'Answer' : 'Already simplified',
+      latex: answer,
+      explanation: steps.length ? undefined : "The top and bottom have no factor in common, so it can't be cancelled.",
+      tone: 'result',
+    });
+    return { kind: 'simplify', question: nodeToLatex(node), start, steps, answer, fraction: { fn: result, v } };
+  }
   const ws = Workspace.fromStatement(exprStatement(node), [...vars].sort()[0]);
   const start = ws.line();
   const steps: Step[] = [];

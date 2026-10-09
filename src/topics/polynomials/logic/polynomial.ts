@@ -634,12 +634,12 @@ function asciiPoly(c: Coefs, v: string): string {
   return parts.join(' ') || '0';
 }
 
-function evalExact(c: Coefs, x: Fraction): Fraction {
+export function evalExact(c: Coefs, x: Fraction): Fraction {
   return c.reduceRight((acc, k) => acc.mul(x).add(Fraction.of(k)), Fraction.ZERO);
 }
 
 /** Possible rational roots p/q (p divides the constant, q the leading coefficient), smallest first. */
-function candidates(c: Coefs): Fraction[] {
+export function candidates(c: Coefs): Fraction[] {
   const divisors = (n: bigint) => {
     const a = n < 0n ? -n : n;
     const out: bigint[] = [];
@@ -662,7 +662,7 @@ function candidates(c: Coefs): Fraction[] {
 }
 
 /** Exact division of c by a factor known to divide it. */
-function divide(c: Coefs, by: Coefs): Coefs {
+export function divide(c: Coefs, by: Coefs): Coefs {
   const out: bigint[] = new Array(c.length - by.length + 1).fill(0n);
   const r = [...c];
   const lead = by[by.length - 1];
@@ -686,4 +686,59 @@ function rootsAnswer(roots: PRoot[], v: string): string {
   if (each.length === 1) return each[0];
   if (each.length === 2) return each.join(' \\quad\\text{or}\\quad ');
   return `${each.slice(0, -1).join(',\\; ')} \\;\\text{or}\\; ${each[each.length - 1]}`;
+}
+
+export interface Factored {
+  /** A whole number in front (with the sign). */
+  content: bigint;
+  /** Linear factors (qx − p) and powers of x, each with how many times it appears. */
+  factors: { coefs: Coefs; power: number }[];
+  /** Whatever is left that has no rational roots (just [1] if nothing). */
+  rest: Coefs;
+}
+
+/** Split a whole-number polynomial into a number, linear factors and an unfactorisable rest: 2x³ − 2x → 2 · x · (x − 1) · (x + 1). */
+export function factorInt(c: Coefs): Factored {
+  const deg = degreeOf(c);
+  if (deg < 0) return { content: 0n, factors: [], rest: [1n] };
+  let rest = c.slice(0, deg + 1);
+  const g = rest.reduce((a, n) => gcd(a, n), 0n);
+  const content = rest[deg] < 0n ? -g : g;
+  rest = rest.map((n) => n / content);
+  const factors: { coefs: Coefs; power: number }[] = [];
+  const add = (f: Coefs) => {
+    const same = factors.find((x) => x.coefs.length === f.length && x.coefs.every((k, i) => k === f[i]));
+    if (same) same.power++;
+    else factors.push({ coefs: f, power: 1 });
+  };
+  const low = rest.findIndex((k) => k !== 0n);
+  if (low > 0) {
+    factors.push({ coefs: [0n, 1n], power: low });
+    rest = rest.slice(low);
+  }
+  for (let guard = 0; guard < 12 && degreeOf(rest) >= 1; guard++) {
+    const root = candidates(rest).find((x) => evalExact(rest, x).isZero());
+    if (!root) break;
+    const f: Coefs = [-root.n, root.d];
+    rest = divide(rest, f);
+    add(f);
+  }
+  return { content, factors, rest };
+}
+
+/** LaTeX for a factorised polynomial: 2x\left(x - 1\right)^{2}. */
+export function factoredTex(f: Factored, v: string): string {
+  const parts: string[] = [];
+  const restDeg = degreeOf(f.rest);
+  const pieces = f.factors.length + (restDeg > 0 ? 1 : 0);
+  for (const { coefs, power } of f.factors) {
+    const monomial = coefs[0] === 0n;
+    const body = polyTex(coefs, v);
+    const tex = monomial && power > 1 ? `${v}^{${power}}` : monomial ? body : pieces > 1 || power > 1 || f.content !== 1n ? `\\left(${body}\\right)` : body;
+    parts.push(power > 1 && !monomial ? `${tex}^{${power}}` : tex);
+  }
+  if (restDeg > 0) parts.push(pieces > 1 || f.content !== 1n ? `\\left(${polyTex(f.rest, v)}\\right)` : polyTex(f.rest, v));
+  const lead = f.content === 1n ? '' : f.content === -1n ? '-' : `${f.content}`;
+  if (!parts.length) return `${f.content * (f.rest[0] ?? 1n)}`;
+  return lead + parts.join('');
 }

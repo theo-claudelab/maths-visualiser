@@ -6,6 +6,7 @@ import { parseExpression } from '@/core/math/parser';
 import type { CheckResult } from '@/core/steps/types';
 import type { AlgebraSolution } from './algebra';
 import { hcfOf, termsKey } from './algebra';
+import { isSimplified, sameRational, toRational } from './fractions';
 
 const read = (text: string) => {
   try {
@@ -20,6 +21,18 @@ export function checkAlgebraAnswer(input: string, sol: AlgebraSolution): CheckRe
   if (!text) return { status: 'invalid', message: 'Type your answer first.' };
   const node = read(text);
   if (!node) return { status: 'invalid', message: "I couldn't read that." };
+
+  if (sol.fraction) {
+    let fn;
+    try {
+      fn = toRational(node, sol.fraction.v);
+    } catch {
+      return { status: 'invalid', message: "I couldn't read that expression." };
+    }
+    if (!sameRational(fn, sol.fraction.fn)) return { status: 'incorrect', message: "That isn't equal to the original. Check the factorising." };
+    if (!isSimplified(fn)) return { status: 'partial', message: 'That is equal, but it can be simplified further: cancel the common factors.' };
+    return { status: 'correct', message: 'Correct! Fully simplified.' };
+  }
 
   if (sol.kind === 'substitute') {
     let v: Fraction;
