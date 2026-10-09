@@ -16,7 +16,7 @@ export default function App() {
   const result = useMemo(() => route(debounced, topics), [debounced]);
   const matched = result.kind === 'match';
   const big = !matched;
-  const { header, hidden, handlers } = useHideOnScroll(matched, debounced);
+  const { header, hidden, handlers } = useHideOnScroll(matched, input);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and

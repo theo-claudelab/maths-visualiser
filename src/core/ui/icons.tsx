@@ -28,6 +28,19 @@ export const DiceIcon = (p: IconProps) =>
   base(p, <><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8.5" cy="8.5" r="1" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /></>);
 export const KeyboardIcon = (p: IconProps) =>
   base(p, <><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></>);
+/** Maths symbols: + − × ÷ in a little grid, for the symbols drawer. */
+export const SymbolsIcon = (p: IconProps) =>
+  base(
+    p,
+    <>
+      <path d="M7 3.8v6.4M3.8 7h6.4" />
+      <path d="M13.8 7h6.4" />
+      <path d="M4.7 14.7l4.6 4.6M9.3 14.7l-4.6 4.6" />
+      <path d="M13.8 17h6.4" />
+      <circle cx="17" cy="14" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="17" cy="20" r="0.9" fill="currentColor" stroke="none" />
+    </>,
+  );
 export const SlidersIcon = (p: IconProps) =>
   base(p, <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>);
 export const MenuIcon = (p: IconProps) => base(p, <path d="M4 7h16M4 12h16M4 17h16" />);

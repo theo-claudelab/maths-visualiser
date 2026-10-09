@@ -1,7 +1,17 @@
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardIcon, XIcon } from './icons';
+import { SymbolsIcon, XIcon } from './icons';
 import { cx } from './primitives';
+
+/** The symbols drawer slides open, then its keys pop in one after another; closing folds them away in reverse. */
+const DRAWER = {
+  open: { height: 'auto', opacity: 1, transition: { height: { type: 'spring', stiffness: 380, damping: 32 }, opacity: { duration: 0.15 }, staggerChildren: 0.022, delayChildren: 0.05 } },
+  closed: { height: 0, opacity: 0, transition: { height: { duration: 0.22, ease: 'easeInOut' }, opacity: { duration: 0.2, delay: 0.05 }, staggerChildren: 0.012, staggerDirection: -1 } },
+} as const;
+const KEY = {
+  open: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 520, damping: 26 } },
+  closed: { opacity: 0, y: -10, scale: 0.6, transition: { duration: 0.12 } },
+} as const;
 
 const POWER = 'xⁿ';
 const KEYS = ['<', '>', '≤', '≥', '=', '(', ')', '²', '³', POWER, '/', 'x', 'y', ','];
@@ -31,6 +41,27 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
   const [keypad, setKeypad] = useState(false);
   // Power mode (the xⁿ key): digits typed next come out raised, as a power, until something else is typed
   const [power, setPower] = useState(false);
+
+  // Typing anywhere on the page (outside another box) goes straight into the search bar
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      // Single printable characters only; space and the arrows still step through the working
+      if (e.key.length !== 1 || e.key === ' ') return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      const next = valueRef.current + e.key;
+      onChangeRef.current(next);
+      place(next.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const place = (pos: number) =>
     requestAnimationFrame(() => {
@@ -149,20 +180,33 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
             setKeypad((k) => !k);
             setPower(false);
           }}
-          aria-label="Symbols"
+          aria-label={keypad ? 'Hide maths symbols' : 'Show maths symbols'}
+          title="Maths symbols: < ≥ ( ) x² xⁿ …"
           aria-pressed={keypad}
           className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition', keypad ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg')}
         >
-          <KeyboardIcon size={19} />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={keypad ? 'close' : 'open'}
+              initial={{ rotate: keypad ? -90 : 90, scale: 0.4, opacity: 0 }}
+              animate={{ rotate: 0, scale: 1, opacity: 1 }}
+              exit={{ rotate: keypad ? 90 : -90, scale: 0.4, opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="inline-flex"
+            >
+              {keypad ? <XIcon size={18} /> : <SymbolsIcon size={20} />}
+            </motion.span>
+          </AnimatePresence>
         </button>
       </motion.div>
 
       <AnimatePresence>
         {keypad && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="flex flex-wrap justify-center gap-1.5 pt-3">
+          <motion.div variants={DRAWER} initial="closed" animate="open" exit="closed" className="overflow-hidden">
+            <div className="flex flex-wrap justify-center gap-1.5 pt-3 pb-1">
               {KEYS.map((k) => (
-                <button
+                <motion.button
+                  variants={KEY}
                   key={k}
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
@@ -171,12 +215,12 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
                   aria-pressed={k === POWER ? power : undefined}
                   title={k === POWER ? 'Tap, then type digits: x⁴, x¹⁰, x⁻¹' : undefined}
                   className={cx(
-                    'h-10 min-w-10 rounded-xl border px-3 font-mono text-base shadow-sm transition active:scale-95',
+                    'h-10 min-w-10 rounded-xl border px-3 font-mono text-base shadow-sm transition-colors active:scale-95',
                     k === POWER && power ? 'border-accent bg-accent text-accent-fg shadow-[0_0_12px_1px_color-mix(in_oklab,var(--accent)_55%,transparent)]' : 'border-line bg-surface hover:border-accent/50',
                   )}
                 >
                   {LABELS[k] ?? k}
-                </button>
+                </motion.button>
               ))}
             </div>
             <AnimatePresence>

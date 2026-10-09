@@ -19,6 +19,7 @@ One box for everything. Under it, a scrollable topic bar: tap a topic for its ex
 | Algebra | `3a + 2b - a + 5b`, `expand 4(a + 2b) - 3(a - b)`, `factorise 6x² - 9x`, `3a + 2b when a = 4 and b = -1`, `make x the subject of y = 3x + 2`, `simplify 12a³b² ÷ 4ab`, `simplify x² ÷ x⁵`, `simplify (x + 1)⁻²`, `simplify (x² + 5x + 6)/(x + 2)` |
 | Quadratics | `x² + 5x + 6 = 0`, `2x² + 3x - 2 = 0`, `x² + 4x + 1 = 0`, `factorise x² - 25`, `(x + 3)(x - 2)`, `complete the square 2x² - 8x + 3`, `x² + 4x - 3 = 0 by completing the square`, `turning point of y = x² - 2x - 8` |
 | Straight lines | `y = 2x + 1`, `2y + 4x = 8`, `(1, 3) and (4, 9)`, `gradient 3 through (2, 5)`, `parallel to y = 2x - 3 through (1, 6)`, `perpendicular to y = 2x + 1 through (4, 1)` |
+| Pythagoras | `pythagoras 3 and 4`, `a = 5, b = 7, find c`, `hypotenuse 13, side 5`, `distance between (1, 2) and (7, 10)`, `is 5, 12, 13 a right-angled triangle?` |
 | Trigonometry | `opposite 5, hypotenuse 10, find the angle`, `angle 40, adjacent 8, find the opposite`, `opposite 3, adjacent 4, find the hypotenuse`, `a = 7, b = 8, C = 60, find c`, `a = 5, b = 6, C = 30, find the area`, `sin 30`, `sin x = 0.5` |
 | Cubics & beyond | `x³ - 6x² + 11x - 6 = 0`, `x³ = 27`, `x⁴ - 5x² + 4 = 0`, `x³ - 2x - 5 = 0` (trial and improvement), `factorise x³ - 7x - 6` |
 | Simultaneous equations | `2x + 3y = 13, x - y = 4`, `y = 2x + 1, 3x + y = 11` |

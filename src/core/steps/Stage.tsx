@@ -170,11 +170,11 @@ function Controls({ stepper }: { stepper: Stepper }) {
           {done ? 'Done' : index < 0 ? 'Start' : <>Next<span className="hidden sm:inline"> step</span></>}
           {!done && <ChevronRightIcon size={18} />}
         </motion.button>
-        <IconButton label="Hint (H)" onClick={stepper.showHint} disabled={done || !nextHint || stepper.hintShown} accent>
+        <IconButton label="Hint" onClick={stepper.showHint} disabled={done || !nextHint || stepper.hintShown} accent>
           <LightbulbIcon />
         </IconButton>
         <div className="ml-auto flex items-center gap-1">
-          <IconButton label="Start again (R)" onClick={stepper.reset} disabled={index < 0}>
+          <IconButton label="Start again" onClick={stepper.reset} disabled={index < 0}>
             <RotateIcon size={17} />
           </IconButton>
           <IconButton label="Show every step" onClick={stepper.showAll} disabled={done}>
@@ -203,7 +203,7 @@ function Controls({ stepper }: { stepper: Stepper }) {
         ))}
       </div>
       <p className="mt-2 hidden text-xs text-muted sm:block">
-        <kbd className="font-sans">→</kbd> next · <kbd className="font-sans">←</kbd> back · <kbd className="font-sans">H</kbd> hint · <kbd className="font-sans">R</kbd> start again
+        <kbd className="font-sans">→</kbd> next · <kbd className="font-sans">←</kbd> back · type to ask something new
       </p>
     </div>
   );
@@ -243,8 +243,7 @@ function useKeyboard(stepper: Stepper, enabled: boolean) {
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         s.prev();
-      } else if (e.key.toLowerCase() === 'h') s.showHint();
-      else if (e.key.toLowerCase() === 'r') s.reset();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
