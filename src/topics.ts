@@ -1,6 +1,7 @@
 import type { TopicModule } from './core/topic';
 import { algebra } from './topics/algebra';
 import { factors } from './topics/factors';
+import { fractions } from './topics/fractions';
 import { frequencyTables } from './topics/frequency-tables';
 import { frequencyTrees } from './topics/frequency-trees';
 import { graph, linear, numberLine } from './topics/inequalities';
@@ -20,6 +21,7 @@ import { trigonometry } from './topics/trigonometry';
  */
 export const topics: TopicModule[] = [
   factors,
+  fractions,
   standardForm,
   pythagoras,
   frequencyTables,
@@ -38,4 +40,4 @@ export const topics: TopicModule[] = [
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, lines, pythagoras, trigonometry, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors];
+export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, lines, pythagoras, trigonometry, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions];
