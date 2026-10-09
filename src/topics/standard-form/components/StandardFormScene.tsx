@@ -56,8 +56,10 @@ function PointHop({ hop, active }: { hop: Hop; active: boolean }) {
   const leadingZeros = hop.digits.search(/[1-9]/);
   return (
     <div className="flex flex-col items-center">
-      <div className="max-w-full overflow-x-auto pb-1">
-        <div className="relative mx-auto pt-12" style={{ width: width + 8 }}>
+      {/* A scroller clips whatever pokes out of it, so pad it: room for the dot below the digits and its glow at both ends */}
+      <div className="max-w-full overflow-x-auto">
+        <div className="mx-auto w-fit px-4 pb-6">
+        <div className="relative pt-12" style={{ width: width + 8 }}>
           {/* Arcs for the hops made so far, numbered */}
           <svg className="pointer-events-none absolute top-0 left-0" width={width + 8} height={48} aria-hidden>
             {Array.from({ length: done }, (_, i) => {
@@ -93,8 +95,9 @@ function PointHop({ hop, active }: { hop: Hop; active: boolean }) {
             style={{ marginBottom: -6 }}
           />
         </div>
+        </div>
       </div>
-      <div className="mt-6 flex h-10 items-center gap-2 text-sm text-muted">
+      <div className="mt-1 flex h-10 items-center gap-2 text-sm text-muted">
         <span>
           {done} hop{done === 1 ? '' : 's'} {dir > 0 ? 'right' : dir < 0 ? 'left' : ''}
         </span>

@@ -71,3 +71,45 @@ describe('checking', () => {
   it('accepts an ordinary-number answer', () => expect(checkStandardForm('32000', solveStandardForm('3.2 × 10^4')).status).toBe('correct'));
   it('accepts 3 s.f. for rounded answers', () => expect(checkStandardForm('3.33 × 10^1', solveStandardForm('(1 × 10^4) ÷ (3 × 10^2)')).status).toBe('correct'));
 });
+
+describe('words and more ways of writing it', () => {
+  it.each([
+    ['7 billion', '7 \\times 10^{9}'],
+    ['3.2 million in standard form', '3.2 \\times 10^{6}'],
+    ['forty-five thousand in standard form', '4.5 \\times 10^{4}'],
+    ['two hundred and fifty thousand', '2.5 \\times 10^{5}'],
+    ['three point two million', '3.2 \\times 10^{6}'],
+    ['a million', '1 \\times 10^{6}'],
+    ['5 millionths in standard form', '5 \\times 10^{-6}'],
+    ['write 0.00032 in index form', '3.2 \\times 10^{-4}'],
+    ['3.2 times 10 to the power of 4', '32\\,000'],
+    ['4 × 10 to the power of minus 3', '0.004'],
+    ['3.2 · 10^4', '32\\,000'],
+    ['3.2 X 10^4', '32\\,000'],
+    ['3.2 ✕ 10^+4', '32\\,000'],
+    ['3.2 × 10**4', '32\\,000'],
+    ['3.2E-3', '0.0032'],
+    ['10^5', '100\\,000'],
+    ['10⁻²', '0.01'],
+    ['(3 × 10^4) times (2 × 10^3)', '6 \\times 10^{7}'],
+    ['6 × 10^5 divided by 2 × 10^2', '3 \\times 10^{3}'],
+    ['3 × 10^4 plus 5 × 10^3', '3.5 \\times 10^{4}'],
+    ['subtract 3 × 10^3 from 5 × 10^4', '4.7 \\times 10^{4}'],
+    ['multiply 2 × 10^3 by 4 × 10^5', '8 \\times 10^{8}'],
+    ['the product of 2 × 10^3 and 3 × 10^2', '6 \\times 10^{5}'],
+    ['the sum of 4 × 10^2 and 6 × 10^2', '1 \\times 10^{3}'],
+    ['what is 7 billion times 3 million', '2.1 \\times 10^{16}'],
+  ])('%s → %s', (s, expected) => expect(ans(s)).toBe(expected));
+
+  it.each([
+    ['(2 × 10^3) × (3 × 10^4) × (5 × 10^2)', '3 \\times 10^{10}'],
+    ['(8 × 10^6) ÷ (2 × 10^2) ÷ (4 × 10^1)', '1 \\times 10^{3}'],
+    ['(6 × 10^5) × (4 × 10^3) ÷ (3 × 10^2)', '8 \\times 10^{6}'],
+    ['(3 × 10^4) + (5 × 10^3) + (2 × 10^2)', '3.52 \\times 10^{4}'],
+    ['(5 × 10^4) - (3 × 10^3) + (1 × 10^3)', '4.8 \\times 10^{4}'],
+  ])('three numbers: %s → %s', (s, expected) => expect(ans(s)).toBe(expected));
+
+  it('explains mixing + with ×', () => expect(() => solveStandardForm('(3 × 10^4) + (5 × 10^3) × (2 × 10^2)')).toThrow(/one calculation at a time/));
+  it('still leaves plain sums alone', () => expect(readStandardForm('two plus three')).toBeNull());
+  it('accepts a word answer', () => expect(checkStandardForm('45 thousand', solveStandardForm('4.5 × 10^4')).status).toBe('correct'));
+});

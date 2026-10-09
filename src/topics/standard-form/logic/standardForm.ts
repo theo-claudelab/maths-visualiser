@@ -79,61 +79,134 @@ export const sfTex = (x: SF) => `${dec(x.m)} \\times 10^{${x.e}}`;
 // ─── Reading ────────────────────────────────────────────────────────────────
 
 const NUM = String.raw`-?\d+(?:\.\d+)?`;
-const TERM = new RegExp(String.raw`^\(?\s*(?:(${NUM})\s*(?:×|x|\*|·)\s*)?10\s*\^\s*\(?\s*([+-]?\d+)\s*\)?\s*\)?|^\(?\s*(${NUM})e([+-]?\d+)\s*\)?|^\(?\s*(${NUM})\s*\)?`, 'i');
+const TIMES = String.raw`(?:×|x|\*|·|⋅|∙|✕|✖)`;
+const TERM = new RegExp(
+  String.raw`^\(?\s*(?:(${NUM})\s*${TIMES}\s*)?10\s*(?:\^|\*\*)\s*\(?\s*([+-]?\d+)\s*\)?\s*\)?|^\(?\s*(${NUM})e([+-]?\d+)\s*\)?|^\(?\s*(${NUM})\s*\)?`,
+  'i',
+);
 
 export interface SFRequest {
   terms: { x: SF; sf: boolean }[];
-  op: Op | null;
+  ops: Op[];
   /** "as an ordinary number" / "in standard form" */
   want: 'sf' | 'ordinary' | null;
 }
 
+// Number words: "forty-five thousand", "seven billion", "three point two million"
+const SMALL: Record<string, number> = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const SCALES: Record<string, number> = { thousand: 3, million: 6, billion: 9, trillion: 12 };
+const PARTS: Record<string, number> = { tenth: 1, hundredth: 2, thousandth: 3, millionth: 6, billionth: 9 };
+const WORD = `(?:${[...Object.keys(SMALL), ...Object.keys(TENS), 'hundred', ...Object.keys(SCALES)].join('|')})`;
+const RUN = new RegExp(String.raw`\b(?:an?\s+(?=${Object.keys(SCALES).join('|')}|hundred))?${WORD}(?:(?:\s+and\s+|[\s-]+)${WORD})*(?:\s+point(?:\s+(?:${Object.keys(SMALL).slice(0, 10).join('|')}))+(?:\s+(?:${Object.keys(SCALES).join('|')}))?)?\b`, 'gi');
+
+/** "forty-five thousand" → "45000". */
+function wordsToNumber(run: string): string {
+  const [whole, decimals] = run.toLowerCase().split(/\s+point\s+/);
+  let total = 0n;
+  let current = 0n;
+  for (const w of whole.split(/[\s-]+/).filter((x) => x && x !== 'and')) {
+    if (w === 'a' || w === 'an') current = current || 1n;
+    else if (w in SMALL) current += BigInt(SMALL[w]);
+    else if (w in TENS) current += BigInt(TENS[w]);
+    else if (w === 'hundred') current = (current || 1n) * 100n;
+    else if (w in SCALES) {
+      total += (current || 1n) * 10n ** BigInt(SCALES[w]);
+      current = 0n;
+    }
+  }
+  const digits = (decimals ?? '').split(/\s+/).filter(Boolean).map((d) => SMALL[d]);
+  return `${total + current}${digits.length ? `.${digits.join('')}` : ''}`;
+}
+
+/** Turn words into maths: number words, "3.2 million", "10 to the power of 4", "times", "subtract a from b"… */
+export function wordsToMaths(input: string): string {
+  // Digits with a scale word first ("3.2 million"), so the word isn't read as a number on its own
+  let t = input.replace(/(\d+(?:\.\d+)?)\s*(thousand|million|billion|trillion)\b/gi, (_, n, w) => Fraction.parse(n).mul(TEN.pow(SCALES[w.toLowerCase()])).toDecimalString());
+  t = t.replace(RUN, (run: string, at: number, all: string) => {
+    // A lone "million" straight after a number belongs to it ("three point two million")
+    if (/^(thousand|million|billion|trillion)$/i.test(run) && /\d\s*$/.test(all.slice(0, at))) return run;
+    // "three point two million": the decimal words come before the scale
+    const m = /^(.*?\bpoint(?:\s+\w+)+?)\s+(thousand|million|billion|trillion)$/i.exec(run);
+    return m ? `${wordsToNumber(m[1])} ${m[2]}` : wordsToNumber(run);
+  });
+  // 3.2 million → 3200000, 5 millionths → 0.000005
+  t = t.replace(/(\d+(?:\.\d+)?)\s*(thousand|million|billion|trillion)\b/gi, (_, n, w) => Fraction.parse(n).mul(TEN.pow(SCALES[w.toLowerCase()])).toDecimalString());
+  t = t.replace(/(\d+(?:\.\d+)?)\s*(tenths?|hundredths?|thousandths?|millionths?|billionths?)\b/gi, (_, n, w) => Fraction.parse(n).div(TEN.pow(PARTS[w.toLowerCase().replace(/s$/, '')])).toDecimalString());
+  // Powers in words
+  t = t
+    .replace(/\b(?:raised\s+)?to\s+the\s+power\s+(?:of\s+)?(?:(minus|negative|-)\s*)?(\d+)/gi, (_, neg, n) => `^${neg ? '-' : ''}${n}`)
+    .replace(/\bto\s+the\s+(?:(minus|negative|-)\s*)?(\d+)(?:st|nd|rd|th)(?:\s+power)?/gi, (_, neg, n) => `^${neg ? '-' : ''}${n}`)
+    .replace(/\b10\s+squared\b/gi, '10^2')
+    .replace(/\b10\s+cubed\b/gi, '10^3');
+  // Calculations in words
+  const ops: [RegExp, string][] = [
+    [/\bsubtract\s+(.+?)\s+from\s+(.+)$/i, '$2 - $1'],
+    [/\btake\s+(.+?)\s+(?:away\s+)?from\s+(.+)$/i, '$2 - $1'],
+    [/\bmultiply\s+(.+?)\s+(?:by|and)\s+(.+)$/i, '$1 × $2'],
+    [/\bdivide\s+(.+?)\s+by\s+(.+)$/i, '$1 ÷ $2'],
+    [/\b(?:the\s+)?product\s+of\s+(.+?)\s+and\s+(.+)$/i, '$1 × $2'],
+    [/\b(?:the\s+)?sum\s+of\s+(.+?)\s+and\s+(.+)$/i, '$1 + $2'],
+    [/\badd\s+(.+?)\s+(?:and|to)\s+(.+)$/i, '$1 + $2'],
+    [/\b(?:the\s+)?difference\s+between\s+(.+?)\s+and\s+(.+)$/i, '$1 - $2'],
+  ];
+  for (const [re, to] of ops) t = t.replace(re, to);
+  return t
+    .replace(/\s+(?:multiplied\s+by|times)\s+/gi, ' × ')
+    .replace(/\s+(?:divided\s+by|over)\s+/gi, ' ÷ ')
+    .replace(/\s+(?:plus|add)\s+/gi, ' + ')
+    .replace(/\s+(?:minus|take\s+away|subtract)\s+/gi, ' - ');
+}
+
 export function readStandardForm(input: string): SFRequest | null {
-  let text = input
+  const raw = input
     .trim()
-    .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (sup) => '^' + [...sup].map((c) => SUPERSCRIPT_DIGITS[c]).join(''))
-    .replace(/[−–]/g, '-')
+    .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹⁺]+/g, (sup) => '^' + [...sup].map((c) => (c === '⁺' ? '' : SUPERSCRIPT_DIGITS[c])).join(''))
+    .replace(/[−–]/g, '-');
+  const lower = raw.toLowerCase();
+  const mentions = /standard\s*form|scientific\s+notation|index\s+form/.test(lower);
+  // Big and small number words ("7 billion", "five millionths") are a standard form question on their own
+  const scaleWord = /\b(thousand|million|billion|trillion)s?\b|\b(thousandths?|millionths?|billionths?)\b/.test(lower);
+  const want = /ordinary|decimal|normal number|as a number|in full|write (it )?out/.test(lower) ? 'ordinary' : (mentions || scaleWord) && !/from standard form/.test(lower) ? 'sf' : null;
+  let text = wordsToMaths(raw)
     .replace(/(\d),(?=\d{3}\b)/g, '$1')
-    .replace(/(\d)\s(?=\d{3}\b)/g, '$1');
-  const lower = text.toLowerCase();
-  const mentions = /standard\s*form|scientific notation/.test(lower);
-  const want = /ordinary|decimal|normal number|as a number|in full|write (it )?out/.test(lower) ? 'ordinary' : mentions && !/from standard form/.test(lower) ? 'sf' : null;
-  // Strip the words, keeping the maths
-  text = text
-    .replace(/\b(write|convert|express|give|work out|calculate|find|change|put|simplify|evaluate|the answer|your answer|answer)\b/gi, ' ')
-    .replace(/\b(in|into|as|to|from)\s+(standard\s*form|scientific notation|an?\s+ordinary\s+number|ordinary\s+numbers?|a\s+decimal|decimals?|a\s+normal\s+number|a\s+number|full)\b/gi, ' ')
-    .replace(/\b(standard\s*form|scientific notation)\b/gi, ' ')
-    .replace(/[:?]/g, ' ')
+    .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
+    // Strip the words, keeping the maths
+    .replace(/\b(write|convert|express|give|work out|calculate|find|change|put|simplify|evaluate|what is|the answer|your answer|answer|please)\b/gi, ' ')
+    .replace(/\b(in|into|as|to|from)\s+(standard\s*form|scientific notation|index form|an?\s+ordinary\s+number|ordinary\s+numbers?|a\s+decimal|decimals?|a\s+normal\s+number|a\s+number|full)\b/gi, ' ')
+    .replace(/\b(standard\s*form|scientific notation|index form)\b/gi, ' ')
+    .replace(/[:?=]/g, ' ')
     .trim();
   const terms: { x: SF; sf: boolean }[] = [];
-  let op: Op | null = null;
-  let rest = text;
-  for (let i = 0; i < 2; i++) {
-    rest = rest.trim();
-    const m = TERM.exec(rest);
-    if (!m) return null;
+  const ops: Op[] = [];
+  for (let i = 0; i < 8; i++) {
+    text = text.trim();
+    const m = TERM.exec(text);
+    if (!m || !m[0].trim()) return null;
     if (m[2] !== undefined) terms.push({ x: { m: Fraction.parse(m[1] ?? '1'), e: Number(m[2]) }, sf: true });
     else if (m[4] !== undefined) terms.push({ x: { m: Fraction.parse(m[3]), e: Number(m[4]) }, sf: true });
     else terms.push({ x: { m: Fraction.parse(m[5]), e: 0 }, sf: false });
-    rest = rest.slice(m[0].length).trim();
-    if (!rest) break;
-    if (i === 1) return null;
-    const o = /^(\+|-|×|x|\*|·|÷|\/)/i.exec(rest);
+    text = text.slice(m[0].length).trim();
+    if (!text) break;
+    const o = new RegExp(String.raw`^(\+|-|${TIMES}|÷|\/)`, 'i').exec(text);
     if (!o) return null;
-    op = o[1] === '+' ? '+' : o[1] === '-' ? '-' : o[1] === '÷' || o[1] === '/' ? '/' : '*';
-    rest = rest.slice(o[0].length);
+    ops.push(o[1] === '+' ? '+' : o[1] === '-' ? '-' : o[1] === '÷' || o[1] === '/' ? '/' : '*');
+    text = text.slice(o[0].length);
   }
-  if (op && terms.length < 2) return null;
+  if (text.trim() || ops.length !== terms.length - 1) return null;
   // Only claim it if standard form is involved: "2 + 3" or "45000" alone belong elsewhere
-  if (!mentions && !terms.some((t) => t.sf)) return null;
-  return { terms, op, want };
+  if (!mentions && !scaleWord && !terms.some((t) => t.sf)) return null;
+  return { terms, ops, want };
 }
 
 export function solveStandardForm(input: string): SFSolution {
   const req = readStandardForm(input);
   if (!req) throw new StandardFormError('Write it like 3.2 × 10^4, or "45000 in standard form".');
-  const [a, b] = req.terms;
-  if (req.op && b) return operate(a.x, b.x, req.op, req.want !== 'ordinary');
+  const [a] = req.terms;
+  if (req.ops.length) return operate(req.terms.map((t) => t.x), req.ops, req.want !== 'ordinary');
   if (!a.sf) return toSF(a.x.m);
   if (!isNormal(a.x) && req.want !== 'ordinary') return fixUp(a.x);
   return fromSF(a.x);
@@ -257,37 +330,42 @@ const paren = (n: number) => (n < 0 ? `(${n})` : `${n}`);
 const OP_TEX: Record<Op, string> = { '+': '+', '-': '-', '*': '\\times', '/': '\\div' };
 const OP_KIND: Record<Op, SFKind> = { '+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide' };
 
-function operate(a: SF, b: SF, op: Op, wantSF: boolean): SFSolution {
-  const q = `(${sfTex(a)}) ${OP_TEX[op]} (${sfTex(b)})`;
-  const start: Line = [
-    { id: 'a', tex: `\\left(${sfTex(a)}\\right)` },
-    { id: 'op', tex: OP_TEX[op] },
-    { id: 'b', tex: `\\left(${sfTex(b)}\\right)` },
-  ];
+function operate(xs: SF[], ops: Op[], wantSF: boolean): SFSolution {
+  const multiplying = ops.every((o) => o === '*' || o === '/');
+  if (!multiplying && !ops.every((o) => o === '+' || o === '-')) {
+    throw new StandardFormError('Mixing + or − with × or ÷ in one go isn\'t supported yet. Do one calculation at a time.');
+  }
+  const q = xs.map((x, i) => `${i ? `${OP_TEX[ops[i - 1]]} ` : ''}(${sfTex(x)})`).join(' ');
+  const start: Line = xs.flatMap((x, i) => [...(i ? [{ id: `op${i}`, tex: OP_TEX[ops[i - 1]] }] : []), { id: `t${i}`, tex: `\\left(${sfTex(x)}\\right)` }]);
   const steps: Step[] = [];
-  const kind = OP_KIND[op];
-  if (op === '/' && b.m.isZero()) throw new StandardFormError("You can't divide by 0.");
+  const kind: SFKind = ops.length === 1 ? OP_KIND[ops[0]] : multiplying ? (ops.includes('/') && !ops.includes('*') ? 'divide' : 'multiply') : ops.includes('-') && !ops.includes('+') ? 'subtract' : 'add';
+  const sign = (i: number) => (i ? ops[i - 1] : multiplying ? '*' : '+');
 
-  if (op === '*' || op === '/') {
-    const m = op === '*' ? a.m.mul(b.m) : a.m.div(b.m);
-    const e = op === '*' ? a.e + b.e : a.e - b.e;
+  if (multiplying) {
+    xs.forEach((x, i) => {
+      if (i && ops[i - 1] === '/' && x.m.isZero()) throw new StandardFormError("You can't divide by 0.");
+    });
+    const m = xs.reduce((acc, x, i) => (i === 0 ? x.m : sign(i) === '*' ? acc.mul(x.m) : acc.div(x.m)), Fraction.ZERO);
+    const e = xs.reduce((acc, x, i) => (i === 0 ? x.e : sign(i) === '*' ? acc + x.e : acc - x.e), 0);
     const rounded = !m.isTerminating();
-    const regroup = `\\left(${dec(a.m)} ${OP_TEX[op]} ${dec(b.m)}\\right) \\times \\left(10^{${a.e}} ${OP_TEX[op]} 10^{${b.e}}\\right)`;
+    const nums = xs.map((x, i) => `${i ? `${OP_TEX[sign(i)]} ` : ''}${dec(x.m)}`).join(' ');
+    const pows = xs.map((x, i) => `${i ? `${OP_TEX[sign(i)]} ` : ''}10^{${x.e}}`).join(' ');
+    const regroup = `\\left(${nums}\\right) \\times \\left(${pows}\\right)`;
     steps.push({
-      title: op === '*' ? 'Group the numbers and the powers of 10' : 'Split into the numbers and the powers of 10',
-      frames: [[{ id: 'a', tex: regroup, tone: 'focus' }]],
+      title: ops.includes('*') ? 'Group the numbers and the powers of 10' : 'Split into the numbers and the powers of 10',
+      frames: [[{ id: 't0', tex: regroup, tone: 'focus' }]],
       latex: regroup,
-      explanation: op === '*' ? 'Multiplying can be done in any order, so put the two numbers together and the two powers of 10 together.' : 'Divide the numbers, and divide the powers of 10, separately.',
+      explanation: ops.includes('*') ? 'Multiplying can be done in any order, so put the numbers together and the powers of 10 together.' : 'Divide the numbers, and divide the powers of 10, separately.',
       hint: 'Deal with the numbers and the powers of 10 separately.',
     });
-    const mTex = `${rounded ? '\\approx ' : ''}${dec(m)}`;
+    const powerSum = xs.map((x, i) => (i === 0 ? `${x.e}` : `${sign(i) === '*' ? '+' : '-'} ${paren(x.e)}`)).join(' ');
     const worked = `${dec(m)} \\times 10^{${e}}`;
     steps.push({
-      title: op === '*' ? 'Multiply the numbers, add the powers' : 'Divide the numbers, subtract the powers',
-      frames: [[{ id: 'a', tex: worked, tone: 'merge' }]],
+      title: ops.every((o) => o === '*') ? 'Multiply the numbers, add the powers' : ops.every((o) => o === '/') ? 'Divide the numbers, subtract the powers' : 'Work out the numbers, then the powers',
+      frames: [[{ id: 't0', tex: worked, tone: 'merge' }]],
       latex: worked,
-      explanation: `$${dec(a.m)} ${OP_TEX[op]} ${dec(b.m)} ${mTex.startsWith('\\approx') ? '' : '='} ${mTex}$ and $10^{${a.e}} ${OP_TEX[op]} 10^{${b.e}} = 10^{${a.e} ${op === '*' ? '+' : '-'} ${paren(b.e)}} = 10^{${e}}$. ${op === '*' ? 'Multiplying powers of 10 adds them.' : 'Dividing powers of 10 subtracts them.'}`,
-      hint: op === '*' ? 'Multiply the numbers, then add the powers.' : 'Divide the numbers, then subtract the powers.',
+      explanation: `$${nums} ${rounded ? '\\approx' : '='} ${dec(m)}$ and $${pows} = 10^{${powerSum}} = 10^{${e}}$. Multiplying powers of 10 **adds** them; dividing **subtracts** them.`,
+      hint: 'Multiply or divide the numbers. Add the powers for ×, subtract them for ÷.',
       tone: 'key',
     });
     const res: SF = { m, e };
@@ -295,31 +373,31 @@ function operate(a: SF, b: SF, op: Op, wantSF: boolean): SFSolution {
     return fixUp(res, steps, start, q, kind, rounded);
   }
 
-  // + and −: write both with the same power of 10, then add or subtract the numbers
-  const big = a.e >= b.e ? a : b;
-  const small = big === a ? b : a;
-  const shifted: SF = { m: small.m.div(TEN.pow(big.e - small.e)), e: big.e };
-  const [a2, b2] = big === a ? [a, shifted] : [shifted, b];
-  if (a.e !== b.e) {
-    const line = `\\left(${sfTex(a2)}\\right) ${OP_TEX[op]} \\left(${sfTex(b2)}\\right)`;
+  // + and −: write every number with the biggest power of 10, then add or subtract the numbers
+  const top = Math.max(...xs.map((x) => x.e));
+  const matched = xs.map((x) => ({ m: x.m.div(TEN.pow(top - x.e)), e: top }));
+  if (xs.some((x) => x.e !== top)) {
+    const moved = xs.filter((x) => x.e !== top);
+    const line: Line = matched.flatMap((x, i) => [...(i ? [{ id: `op${i}`, tex: OP_TEX[ops[i - 1]] }] : []), { id: `t${i}`, tex: `\\left(${sfTex(x)}\\right)`, tone: xs[i].e !== top ? ('new' as const) : undefined }]);
     steps.push({
-      title: `Write both with $10^{${big.e}}$`,
-      frames: [[{ id: 'a', tex: `\\left(${sfTex(a2)}\\right)`, tone: big === a ? undefined : 'new' }, { id: 'op', tex: OP_TEX[op] }, { id: 'b', tex: `\\left(${sfTex(b2)}\\right)`, tone: big === b ? undefined : 'new' }]],
-      latex: line,
-      explanation: `You can only add or subtract the numbers when the powers match. $${sfTex(small)} = ${sfTex(shifted)}$: the power went up by ${big.e - small.e}, so the number moves ${big.e - small.e} place${big.e - small.e === 1 ? '' : 's'} the other way.`,
-      hint: 'Make the powers of 10 the same first (or write both out as ordinary numbers).',
+      title: `Write ${xs.length > 2 ? 'them all' : 'both'} with $10^{${top}}$`,
+      frames: [line],
+      latex: line.map((t) => t.tex).join(' '),
+      explanation: `You can only add or subtract the numbers when the powers match. ${moved.map((x) => `$${sfTex(x)} = ${sfTex({ m: x.m.div(TEN.pow(top - x.e)), e: top })}$`).join(', ')}: when the power goes up, the number gets smaller to make up for it.`,
+      hint: 'Make the powers of 10 the same first (or write them all out as ordinary numbers).',
       tone: 'key',
     });
   }
-  const m = op === '+' ? a2.m.add(b2.m) : a2.m.sub(b2.m);
-  const res: SF = { m, e: big.e };
-  const worked = `${dec(m)} \\times 10^{${big.e}}`;
+  const m = matched.reduce((acc, x, i) => (i === 0 ? x.m : sign(i) === '+' ? acc.add(x.m) : acc.sub(x.m)), Fraction.ZERO);
+  const res: SF = { m, e: top };
+  const sum = matched.map((x, i) => `${i ? `${sign(i)} ` : ''}${dec(x.m)}`).join(' ');
+  const worked = `${dec(m)} \\times 10^{${top}}`;
   steps.push({
-    title: op === '+' ? 'Add the numbers' : 'Subtract the numbers',
-    frames: [[{ id: 'a', tex: worked, tone: 'merge' }]],
+    title: ops.every((o) => o === '+') ? 'Add the numbers' : ops.every((o) => o === '-') ? 'Subtract the numbers' : 'Add and subtract the numbers',
+    frames: [[{ id: 't0', tex: worked, tone: 'merge' }]],
     latex: worked,
-    explanation: `$${dec(a2.m)} ${op} ${dec(b2.m)} = ${dec(m)}$. The power of 10 stays the same, like adding $3$ thousand and $5$ thousand.`,
-    hint: `${op === '+' ? 'Add' : 'Subtract'} the numbers in front; keep the power.`,
+    explanation: `$${sum} = ${dec(m)}$. The power of 10 stays the same, like adding $3$ thousand and $5$ thousand.`,
+    hint: 'Work out the numbers in front; keep the power.',
   });
   if (m.isZero()) {
     steps.push({ title: 'Answer', latex: `${q} = 0`, tone: 'result' });
@@ -331,7 +409,7 @@ function operate(a: SF, b: SF, op: Op, wantSF: boolean): SFSolution {
 
 function toOrdinary(x: SF, steps: Step[], start: Line, q: string, kind: SFKind): SFSolution {
   const v = valueOf(x);
-  steps.push({ title: 'Write it as an ordinary number', frames: [[{ id: 'a', tex: ordinary(v), tone: 'new' }]], latex: ordinary(v), explanation: `Move the point ${Math.abs(x.e)} places ${x.e >= 0 ? 'right' : 'left'}.` });
+  steps.push({ title: 'Write it as an ordinary number', frames: [[{ id: 't0', tex: ordinary(v), tone: 'new' }]], latex: ordinary(v), explanation: `Move the point ${Math.abs(x.e)} places ${x.e >= 0 ? 'right' : 'left'}.` });
   steps.push({ title: 'Answer', latex: `${q} = ${ordinary(v)}`, tone: 'result' });
   return { kind, question: q, start, steps, answer: ordinary(v), value: v, wantSF: false, rounded: !v.isTerminating() };
 }
@@ -341,7 +419,7 @@ function toOrdinary(x: SF, steps: Step[], start: Line, q: string, kind: SFKind):
 /** Accepts 4.5 × 10^4, 4.5x10^4, 4.5e4, or an ordinary number like 45000 / 45,000. */
 export function checkStandardForm(input: string, sol: SFSolution): CheckResult {
   const req = readStandardForm(/\d/.test(input) && !/10\s*\^|e[+-]?\d|10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/i.test(input) ? `${input} standard form` : input);
-  if (!req || req.op || req.terms.length !== 1) return { status: 'invalid', message: 'Write a number like 4.5 × 10^4 or 45000.' };
+  if (!req || req.ops.length || req.terms.length !== 1) return { status: 'invalid', message: 'Write a number like 4.5 × 10^4 or 45000.' };
   const t = req.terms[0];
   const v = valueOf(t.x);
   const good = sol.rounded ? Math.abs(v.toNumber() - sol.value.toNumber()) <= Math.abs(sol.value.toNumber()) * 0.005 : v.eq(sol.value);

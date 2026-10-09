@@ -21,11 +21,13 @@ export const standardForm: TopicModule<SFSolution> = {
   examples: [
     { input: '45000 in standard form' },
     { input: '0.00032 in standard form' },
+    { input: '7.3 billion in standard form' },
     { input: '3.2 × 10⁻³ as an ordinary number' },
     { input: '(6 × 10⁵) × (4 × 10³)' },
     { input: '(8 × 10⁶) ÷ (2 × 10²)' },
     { input: '(3 × 10⁴) + (5 × 10³)' },
     { input: '(5 × 10⁴) - (3 × 10³)' },
+    { input: '3 million times 4 thousand' },
   ],
   recognise(input) {
     try {
