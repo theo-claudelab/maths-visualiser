@@ -132,9 +132,10 @@ export function Panel({ title, actions, children, className }: { title?: ReactNo
   return (
     <motion.section layout className={cx('rounded-3xl border border-line bg-surface/80 p-4 backdrop-blur sm:p-5', className)}>
       {(title || actions) && (
-        <header className="mb-3 flex items-center justify-between gap-2">
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {/* On a narrow screen the actions drop under the title rather than running off the edge */}
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</h3>
-          {actions && <div className="flex items-center gap-1">{actions}</div>}
+          {actions && <div className="flex max-w-full min-w-0 items-center gap-1">{actions}</div>}
         </header>
       )}
       {children}

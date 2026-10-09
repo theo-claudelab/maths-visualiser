@@ -8,7 +8,7 @@ export interface PTerm {
   deg: number;
 }
 
-const MAX_DEGREE = 4;
+const MAX_DEGREE = 8;
 
 const constOf = (terms: PTerm[]) => (terms.every((t) => t.deg === 0) ? terms.reduce((a, t) => a.add(t.coef), Fraction.ZERO) : null);
 

@@ -10,7 +10,7 @@ export function PercentScene({ problem }: { problem: PercentSolution }) {
   const stepper = useStepper(problem.steps);
   const visible = problem.bars.filter((b) => b.from <= stepper.index);
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={problem.unit === 'money' ? 'Got an answer? e.g. £92.00' : problem.unit === 'percent' ? 'Got an answer? e.g. 25%' : 'Got an answer? Type the number'} check={(s) => checkPercent(s, problem)} />

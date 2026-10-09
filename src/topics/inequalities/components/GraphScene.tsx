@@ -33,7 +33,7 @@ export function GraphScene({ problem }: { problem: { hps: HalfPlane[] } }) {
   const start: Line = hps.map((h, i) => ({ id: `q${i}`, tex: (i ? ',\\quad ' : '') + h.latex }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
       <div className="space-y-4 lg:order-2">
         <Stage stepper={stepper} start={start} />
         {solution.bounded && solution.points.length > 0 && (

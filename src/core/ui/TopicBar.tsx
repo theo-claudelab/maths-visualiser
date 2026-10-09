@@ -13,8 +13,11 @@ interface Props {
 }
 
 const SWIPE = 36;
-/** The idle tour: each sweep from one end to the other takes `seconds`, easing in and out, with a short rest at the ends. */
-const TOUR = { delay: 1000, seconds: 14, rest: 1200 };
+/**
+ * The idle tour: each sweep from one end to the other takes `seconds`, easing in and out, with a short
+ * rest at the ends. Any interaction pauses it; it picks up again after `idle` ms of leaving it alone.
+ */
+const TOUR = { delay: 1000, seconds: 14, rest: 1200, idle: 10000 };
 
 /**
  * A scrollable strip of topics under the input box.
@@ -27,8 +30,9 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   const hovered = useRef(false);
   const drag = useRef<{ x: number; y: number; done: boolean } | null>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const touring = useRef(false);
-  const stopTour = useRef<() => void>(() => {});
+  const tour = useRef({ pause: () => {}, idle: () => {}, interact: () => {} });
+  const openRef = useRef<Open>(null);
+  openRef.current = open;
 
   const centreOn = (id: string | undefined, behavior: ScrollBehavior) => {
     const el = strip.current;
@@ -59,47 +63,68 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   }, []);
 
   // When the site opens, the strip slowly sweeps back and forth across every topic, on a loop.
-  // Any touch, click, wheel or drag on it, or picking a topic by typing, stops it for good.
+  // Touching, clicking, scrolling, hovering or typing pauses it; after a while left alone it carries on.
   useEffect(() => {
     const el = strip.current;
     if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let raf = 0;
     let timer = 0;
-    let started = 0;
-    let forwards = true;
-    const end = () => {
-      touring.current = false;
+    let resume = 0;
+    let touring = false;
+    let leg = { from: 0, to: 0, ms: 1, started: 0 };
+    const glide = (now: number) => {
+      const p = Math.min(1, (now - leg.started) / leg.ms);
+      el.scrollLeft = leg.from + (leg.to - leg.from) * ((1 - Math.cos(Math.PI * p)) / 2);
+      if (p < 1) raf = requestAnimationFrame(glide);
+      else timer = window.setTimeout(nextLeg, TOUR.rest);
+    };
+    // Head for whichever end is further away, at the usual pace
+    const nextLeg = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      if (max < 4) return;
+      const to = el.scrollLeft > max / 2 ? 0 : max;
+      leg = { from: el.scrollLeft, to, ms: Math.max(800, (TOUR.seconds * 1000 * Math.abs(to - el.scrollLeft)) / max), started: performance.now() };
+      raf = requestAnimationFrame(glide);
+    };
+    const start = () => {
+      if (touring || hovered.current || openRef.current) return;
+      touring = true;
+      nextLeg();
+    };
+    const pause = () => {
+      touring = false;
       cancelAnimationFrame(raf);
       clearTimeout(timer);
+      clearTimeout(resume);
     };
-    stopTour.current = end;
-    const sweep = (now: number) => {
-      const max = el.scrollWidth - el.clientWidth;
-      const p = Math.min(1, (now - started) / (TOUR.seconds * 1000));
-      const eased = (1 - Math.cos(Math.PI * p)) / 2;
-      el.scrollLeft = max * (forwards ? eased : 1 - eased);
-      if (p < 1) {
-        raf = requestAnimationFrame(sweep);
-        return;
-      }
-      forwards = !forwards;
-      timer = window.setTimeout(begin, TOUR.rest);
+    const idle = () => {
+      clearTimeout(resume);
+      resume = window.setTimeout(start, TOUR.idle);
     };
-    const begin = () => {
-      if (el.scrollWidth - el.clientWidth < 4) return end();
-      touring.current = true;
-      started = performance.now();
-      raf = requestAnimationFrame(sweep);
+    const interact = () => {
+      pause();
+      idle();
     };
-    timer = window.setTimeout(begin, TOUR.delay);
-    const stop = () => touring.current && end();
+    tour.current = { pause, idle, interact };
+    timer = window.setTimeout(start, TOUR.delay);
     const opts = { passive: true } as const;
-    for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.addEventListener(ev, stop, opts);
+    for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.addEventListener(ev, interact, opts);
     return () => {
-      end();
-      for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.removeEventListener(ev, stop);
+      pause();
+      for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.removeEventListener(ev, interact);
     };
   }, []);
+
+  // While an examples list is open the strip stays put; closing it starts the idle countdown again
+  const firstOpen = useRef(true);
+  useEffect(() => {
+    if (firstOpen.current) {
+      firstOpen.current = false;
+      return;
+    }
+    if (open) tour.current.pause();
+    else tour.current.idle();
+  }, [open]);
 
   // A mouse wheel over the strip scrolls it sideways. Each notch adds to a target that the strip
   // eases towards, so it feels smooth with a clicky wheel and still follows a trackpad closely.
@@ -140,13 +165,13 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   const firstActive = useRef(true);
   useEffect(() => {
     // On load the tour gets the strip to itself (with reduced motion there is no tour, so jump
-    // straight to the topic). After that, a topic chosen by typing stops the tour.
+    // straight to the topic). After that, a topic chosen by typing pauses the tour.
     if (firstActive.current) {
       firstActive.current = false;
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) centreOn(activeId, 'auto');
       return;
     }
-    stopTour.current();
+    tour.current.interact();
     centreOn(activeId, 'smooth');
   }, [activeId]);
 
@@ -183,8 +208,14 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   return (
     <div className="mt-5">
       <div
-        onMouseEnter={() => (hovered.current = true)}
-        onMouseLeave={() => (hovered.current = false)}
+        onMouseEnter={() => {
+          hovered.current = true;
+          tour.current.pause();
+        }}
+        onMouseLeave={() => {
+          hovered.current = false;
+          if (!openRef.current) tour.current.idle();
+        }}
         // Mouse drags use pointer events; fingers use touch events, because the browser
         // cancels pointer tracking on touch screens as soon as it sees a sideways scroller
         onPointerDown={(e) => e.pointerType === 'mouse' && startDrag(e.clientX, e.clientY)}
@@ -263,7 +294,7 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
                           key={ex.input}
                           type="button"
                           onClick={() => pick(ex.input)}
-                          className="max-w-full min-w-0 truncate rounded-xl border border-line bg-surface px-3 py-1.5 text-left font-mono text-[13px] text-fg transition hover:border-accent/60 hover:bg-accent-soft"
+                          className="max-w-full min-w-0 rounded-xl border border-line bg-surface px-3 py-1.5 text-left font-mono text-[13px] break-words text-fg transition hover:border-accent/60 hover:bg-accent-soft"
                         >
                           {ex.label ?? ex.input}
                         </button>

@@ -45,7 +45,7 @@ function sizeFor(line: Line): string {
 export function MathLine({ line, layoutId = 'line' }: { line: Line; layoutId?: string }) {
   return (
     <LayoutGroup id={layoutId}>
-      <div className={cx('flex flex-wrap items-center justify-center gap-x-[0.32em] gap-y-3 leading-none', sizeFor(line))}>
+      <div className={cx('flex max-w-full flex-wrap items-center justify-center gap-x-[0.32em] gap-y-3 leading-none', sizeFor(line))}>
         <AnimatePresence mode="popLayout" initial={false}>
           {line.map((t) => (
             <motion.span
@@ -60,7 +60,11 @@ export function MathLine({ line, layoutId = 'line' }: { line: Line; layoutId?: s
               }}
               exit={{ opacity: 0, scale: 0.3, y: 16, transition: { duration: 0.25 } }}
               transition={spring}
-              className={cx('relative inline-flex items-center rounded-xl px-[0.12em] py-[0.08em] transition-colors duration-300', t.tone && toneClass[t.tone])}
+              // A single piece too wide for a phone (a long question line) scrolls sideways instead of spilling off the screen
+              className={cx(
+                'relative inline-flex max-w-full items-center overflow-x-auto overflow-y-hidden rounded-xl px-[0.12em] py-[0.08em] [scrollbar-width:none] transition-colors duration-300',
+                t.tone && toneClass[t.tone],
+              )}
             >
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span

@@ -28,7 +28,7 @@ export function QuadraticScene({ problem }: { problem: QuadraticSolution }) {
         : problem.kind === 'factorise' ? 'Got an answer? e.g. (x + 2)(x + 3)' : 'Got an answer? e.g. x^2 + 5x + 6';
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkQuadraticAnswer(s, problem)} />

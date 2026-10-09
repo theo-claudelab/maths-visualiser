@@ -19,7 +19,7 @@ export function LinearScene({ problem }: { problem: InequalitySolution }) {
   const equation = problem.kind === 'equation';
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={`Got an answer? Type it, e.g. ${v} ${equation ? '=' : '<'} 5`} check={(s) => checkInequalityAnswer(s, problem.set, v)} />

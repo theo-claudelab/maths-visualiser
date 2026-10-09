@@ -40,7 +40,7 @@ export function FrequencyScene({ problem }: { problem: FreqData }) {
       {result.ok ? (
         <Solved key={sig} data={data} setData={setData} sol={result.sol} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <Panel>
             <EditableTable data={data} setData={setData} sol={null} view={null} />
           </Panel>
@@ -58,7 +58,7 @@ function Solved({ data, setData, sol }: { data: FreqData; setData: (d: FreqData)
   const start: Line = [{ id: 'q', tex: `\\text{${sol.kind === 'grouped' ? 'Grouped frequency table' : 'Frequency table'}: } n = ${sol.n}` }];
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <Panel>
           <EditableTable data={data} setData={setData} sol={sol} view={view} />
         </Panel>

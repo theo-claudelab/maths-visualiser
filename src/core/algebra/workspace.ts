@@ -181,8 +181,13 @@ export class Workspace {
       keys.sort((a, b) => monoCompare(a.mono, b.mono));
       return keys.map((k) => ts.filter((t) => monoKey(t.mono) === k.key));
     });
-    const combines = grouped.some((groups) => groups.some((g) => g.length > 1 || g.some((t) => t.coef.isZero())));
-    if (!combines) return null;
+    const combines = grouped.some((groups) => groups.some((g) => g.length > 1));
+    if (!combines) {
+      // Nothing to combine: quietly drop zero terms (like the 0 in "… = 0", which is drawn as 0 anyway)
+      // rather than showing a step where nothing visibly changes
+      this.parts = this.parts.map((p) => p.filter((i) => i.kind !== 'term' || !i.coef.isZero()));
+      return null;
+    }
 
     const tones: Tones = {};
     for (const groups of grouped) {

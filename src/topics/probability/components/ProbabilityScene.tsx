@@ -18,7 +18,7 @@ export function ProbabilityScene({ problem }: { problem: ProbabilitySolution }) 
 
 function Layout({ stage, aside }: { stage: React.ReactNode; aside: React.ReactNode }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
       <div className="space-y-5">{stage}</div>
       <div className="space-y-5">{aside}</div>
     </div>

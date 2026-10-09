@@ -55,7 +55,7 @@ function SolveView({ tree, solution }: { tree: TreeInput; solution: TreeSolution
   const info = solution.info[stepper.index];
   const start: Line = [{ id: 'q', tex: '\\text{Fill in the tree}' }];
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
       <Panel>
         <TreeDiagram tree={tree} mode="solve" shown={shown} answers={solution.values} highlight={info} />
       </Panel>
