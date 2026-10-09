@@ -20,6 +20,7 @@ One box for everything. Under it, a scrollable topic bar: tap a topic for its ex
 | Quadratics | `x² + 5x + 6 = 0`, `2x² + 3x - 2 = 0`, `x² + 4x + 1 = 0`, `factorise x² - 25`, `(x + 3)(x - 2)`, `complete the square 2x² - 8x + 3`, `x² + 4x - 3 = 0 by completing the square`, `turning point of y = x² - 2x - 8` |
 | Straight lines | `y = 2x + 1`, `2y + 4x = 8`, `(1, 3) and (4, 9)`, `gradient 3 through (2, 5)`, `parallel to y = 2x - 3 through (1, 6)`, `perpendicular to y = 2x + 1 through (4, 1)` |
 | Fractions | `2/3 + 1/4`, `2 3/4 - 1 2/3`, `3/4 × 2/5`, `3/4 ÷ 2/5`, `simplify 18/24`, `17/5 as a mixed number`, `3/5 of 40`, `3/8 as a decimal` |
+| Ratio & proportion | `share £60 between Amy and Ben in the ratio 2:3`, `simplify 12:18`, `the ratio of boys to girls is 3:5. there are 24 boys. how many girls?`, `write 4:10 in the form 1:n`, `3 pens cost £4.20, how much do 7 cost?`, `4 workers take 6 days… how long would 3 workers take?` |
 | Factors & primes | `prime factors of 360`, `HCF of 84 and 120`, `LCM of 12 and 18`, `HCF and LCM of 24 and 36`, `factors of 36`, `is 91 prime?` |
 | Standard form | `45000 in standard form`, `0.00032 in standard form`, `3.2 × 10⁻³ as an ordinary number`, `(6 × 10⁵) × (4 × 10³)`, `(8 × 10⁶) ÷ (2 × 10²)`, `(3 × 10⁴) + (5 × 10³)` |
 | Pythagoras | `pythagoras 3 and 4`, `a = 5, b = 7, find c`, `hypotenuse 13, side 5`, `distance between (1, 2) and (7, 10)`, `is 5, 12, 13 a right-angled triangle?` |
