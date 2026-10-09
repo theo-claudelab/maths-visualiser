@@ -58,4 +58,4 @@ Solvers don't output strings: they mutate a `Workspace` whose terms have stable 
 
 ## Deploying
 
-The live site is **https://maths-visualiser-seven.vercel.app**. Vercel is connected to this repository, so every push to `main` builds and deploys it automatically (pushes to other branches get their own preview URLs).
+The live site is **https://sparx-visualizer.vercel.app** (the older maths-visualiser-seven.vercel.app address forwards there). Vercel is connected to this repository, so every push to `main` builds and deploys it automatically (pushes to other branches get their own preview URLs).
