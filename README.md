@@ -17,7 +17,8 @@ One box for everything. Under it, a scrollable topic bar: tap a topic for its ex
 | --- | --- |
 | Inequalities & equations | `3x - 5 < 10`, `-3 < 2x + 1 ≤ 7`, `3(x - 2) = x + 4` |
 | Algebra | `3a + 2b - a + 5b`, `expand 4(a + 2b) - 3(a - b)`, `factorise 6x² - 9x`, `3a + 2b when a = 4 and b = -1`, `make x the subject of y = 3x + 2` |
-| Quadratics | `x² + 5x + 6 = 0`, `2x² + 3x - 2 = 0`, `x² + 4x + 1 = 0`, `factorise x² - 25`, `(x + 3)(x - 2)` |
+| Quadratics | `x² + 5x + 6 = 0`, `2x² + 3x - 2 = 0`, `x² + 4x + 1 = 0`, `factorise x² - 25`, `(x + 3)(x - 2)`, `complete the square 2x² - 8x + 3`, `x² + 4x - 3 = 0 by completing the square`, `turning point of y = x² - 2x - 8` |
+| Straight lines | `y = 2x + 1`, `2y + 4x = 8`, `(1, 3) and (4, 9)`, `gradient 3 through (2, 5)`, `parallel to y = 2x - 3 through (1, 6)`, `perpendicular to y = 2x + 1 through (4, 1)` |
 | Simultaneous equations | `2x + 3y = 13, x - y = 4`, `y = 2x + 1, 3x + y = 11` |
 | Graphs | `y > 1, x ≥ 0, x + y ≤ 4` |
 | Number lines | `number line` |

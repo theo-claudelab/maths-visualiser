@@ -48,7 +48,29 @@ export function checkQuadraticAnswer(input: string, sol: QuadraticSolution): Che
   return { status: 'incorrect', message: `${wrong.map((f) => f.toString()).join(', ')} ${wrong.length === 1 ? "isn't a solution" : "aren't solutions"}. Try putting it back into the equation.` };
 }
 
+const POINT = /^\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)$/;
+
+/** The turning point of the solution's quadratic, exactly. */
+export function vertexOf(sol: QuadraticSolution): [Fraction, Fraction] | null {
+  if (!sol.poly) return null;
+  const x = sol.poly.coef(1).neg().div(sol.poly.coef(2).mul(2));
+  return [x, sol.poly.evaluate(x)];
+}
+
 function checkExpression(text: string, sol: QuadraticSolution): CheckResult {
+  const pt = sol.kind === 'square' ? POINT.exec(text.replace(/[−–]/g, '-')) : null;
+  if (pt) {
+    const v = vertexOf(sol)!;
+    let got: Fraction[];
+    try {
+      got = [pt[1], pt[2]].map((c) => evaluate(parseExpression(c), {}));
+    } catch {
+      return { status: 'invalid', message: "I couldn't read that point." };
+    }
+    if (got[0].eq(v[0]) && got[1].eq(v[1])) return { status: 'correct', message: 'Correct! That is the turning point.' };
+    if (got[0].eq(v[0].neg()) && got[1].eq(v[1])) return { status: 'incorrect', message: `Check the sign of the $${sol.variable}$ value: $(${sol.variable} + 3)^2$ is zero when $${sol.variable} = -3$.` };
+    return { status: 'incorrect', message: 'That isn\'t the turning point. Complete the square first.' };
+  }
   let node;
   let poly: Poly;
   try {
@@ -60,6 +82,12 @@ function checkExpression(text: string, sol: QuadraticSolution): CheckResult {
   const target = sol.poly ?? Poly.fromNode(parseExpression(sol.answer.replace(/\\left|\\right/g, '').replace(/\^\{(\d)\}/g, '^$1')), sol.variable);
   if (!poly.eq(target)) return { status: 'incorrect', message: "That isn't equal to the original. Expand it to check." };
   const hasBrackets = containsNode(node, (n) => n.type === 'group');
+  if (sol.kind === 'square') {
+    const squared = containsNode(node, (n) => n.type === 'pow' && n.base.type === 'group');
+    return squared
+      ? { status: 'correct', message: 'Correct! That is the completed square.' }
+      : { status: 'partial', message: `That is equal, but write it with a squared bracket, like $(${sol.variable} + a)^2 + b$.` };
+  }
   if (sol.kind === 'expand') {
     return hasBrackets
       ? { status: 'partial', message: 'That is equal, but it still has brackets. Multiply them out.' }

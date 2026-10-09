@@ -29,7 +29,7 @@ export interface PairSearch {
   found: [bigint, bigint] | null;
 }
 
-export type QuadraticKind = 'equation' | 'factorise' | 'expand';
+export type QuadraticKind = 'equation' | 'factorise' | 'expand' | 'square';
 
 export interface QuadraticSolution {
   kind: QuadraticKind;
@@ -45,14 +45,36 @@ export interface QuadraticSolution {
   /** The "two numbers that multiply to … and add to …" search, if factorising used it. */
   pairSearch?: PairSearch;
   pairStep?: number;
+  /** Solved (or rewritten) by completing the square. */
+  method?: 'square';
+  /** Step from which the turning point is marked on the graph. */
+  vertexStep?: number;
 }
 
 const COMMAND = /^\s*(solve|factorise|factorize|factor|expand|simplify|multiply out)\b\s*:?\s*/i;
+/** "complete the square", "by completing the square", "turning point of", "in the form (x + a)² + b"… */
+const SQUARE = /\b(?:(?:by|using)\s+)?complet(?:e|ing)\s+(?:the\s+)?square\b|\b(?:the\s+)?(?:turning|minimum|maximum|stationary)\s+point\b|\b(?:the\s+)?vertex\b|\bin\s+the\s+form\b.*$/gi;
+const FILLER = /^\s*(?:write|find|express|work\s+out|what\s+is|of|for|and|then|hence|:|,)\b\s*:?\s*/i;
 
-export function parseQuadraticInput(input: string): { stmt: Statement; v: string; command: string | null; degree: number } {
-  const m = COMMAND.exec(input);
-  const command = m ? m[1].toLowerCase() : null;
-  const text = m ? input.slice(m[0].length) : input;
+/** Strip the completing-the-square wording, leaving the maths. */
+function readSquare(input: string): { text: string; square: boolean } {
+  if (!new RegExp(SQUARE.source, 'i').test(input)) return { text: input, square: false };
+  let text = input.replace(SQUARE, ' ').trim();
+  for (let i = 0; i < 8; i++) {
+    const before = text;
+    text = text.replace(COMMAND, '').replace(FILLER, '').replace(/[\s,:.?]+$/, '').trim();
+    if (text === before) break;
+  }
+  // "turning point of y = x² + 4x + 1" is about the expression
+  text = text.replace(/^y\s*=\s*/i, '');
+  return { text, square: true };
+}
+
+export function parseQuadraticInput(input: string): { stmt: Statement; v: string; command: string | null; degree: number; square: boolean } {
+  const sq = readSquare(input);
+  const m = COMMAND.exec(sq.text);
+  const command = sq.square ? null : m ? m[1].toLowerCase() : null;
+  const text = m ? sq.text.slice(m[0].length) : sq.text;
   let stmt: Statement;
   try {
     stmt = parseStatement(text);
@@ -71,13 +93,14 @@ export function parseQuadraticInput(input: string): { stmt: Statement; v: string
     if (e instanceof NonLinearError) throw new QuadraticError(e.message);
     throw e;
   }
-  return { stmt, v, command, degree };
+  return { stmt, v, command, degree, square: sq.square };
 }
 
 /** Is this something the quadratics topic should handle? */
 export function isQuadraticInput(input: string): boolean {
   try {
-    const { stmt, v, command, degree } = parseQuadraticInput(input);
+    const { stmt, v, command, degree, square } = parseQuadraticInput(input);
+    if (square) return degree === 2 && stmt.ops.every((o) => o === '=') && stmt.ops.length <= 1;
     // Expressions: only ones with a squared term (simpler ones belong to the algebra topic).
     // With no constant term (6x² − 9x) it's a common-factor question, which algebra explains better
     if (stmt.ops.length === 0) return degree === 2 && command !== 'simplify' && !Poly.fromNode(stmt.parts[0], v).coef(0).isZero();
@@ -96,11 +119,13 @@ function hasBracketProduct(n: Node): boolean {
 }
 
 export function solveQuadratic(input: string): QuadraticSolution {
-  const { stmt, v, command, degree } = parseQuadraticInput(input);
+  const { stmt, v, command, degree, square } = parseQuadraticInput(input);
+  if (square && degree !== 2) throw new QuadraticError('Completing the square needs a quadratic, with an x² term.');
+  if (square && stmt.ops.length === 0) return completeSquareExpression(stmt, v);
   if (stmt.ops.length > 1 || stmt.ops.some((o) => o !== '=')) throw new QuadraticError('Quadratic inequalities are not supported yet.');
   if (stmt.ops.length === 1) {
     if (degree !== 2) throw new QuadraticError(degree > 2 ? 'Only quadratics (up to x²) can be solved for now.' : 'That is not a quadratic.');
-    return solveEquation(stmt, v);
+    return solveEquation(stmt, v, square);
   }
   if (command === 'expand' || command === 'multiply out' || command === 'simplify' || (command === null && hasBracketProduct(stmt.parts[0]))) {
     return expandExpression(stmt, v);
@@ -111,14 +136,14 @@ export function solveQuadratic(input: string): QuadraticSolution {
 
 // ─── Equations ──────────────────────────────────────────────────────────────
 
-function solveEquation(stmt: Statement, v: string): QuadraticSolution {
+function solveEquation(stmt: Statement, v: string, bySquare = false): QuadraticSolution {
   const ws = Workspace.fromStatement(stmt, v);
   const start = ws.line();
   const steps: Step[] = [];
   const question = statementToLatex(stmt);
 
   // Already factorised and equal to zero? Go straight to "each bracket = 0".
-  const factored = factorsOf(stmt, v);
+  const factored = bySquare ? null : factorsOf(stmt, v);
   if (factored) {
     const roots = factored.flatMap((f) => (f.a.isZero() ? [] : [rational(f.b.neg().div(f.a))]));
     zeroProductSteps(steps, factored.map((f) => ({ a: f.a, b: f.b })), v, start);
@@ -182,6 +207,10 @@ function solveEquation(stmt: Statement, v: string): QuadraticSolution {
   let pairSearch: PairSearch | undefined;
   let pairStep: number | undefined;
 
+  if (bySquare) {
+    const { roots: r, vertexStep } = squareEquationSteps(steps, ws, current, v);
+    return { ...finish(stmt, v, start, steps, r, poly), question, method: 'square', vertexStep };
+  }
   if (c === 0n) {
     // ax² + bx = 0 → x(ax + b) = 0
     const fac = `${v}\\left(${linTex(a, b, v)}\\right)`;
@@ -207,7 +236,14 @@ function solveEquation(stmt: Statement, v: string): QuadraticSolution {
 }
 
 function finish(stmt: Statement, v: string, start: Line, steps: Step[], roots: Root[], poly: Poly): QuadraticSolution {
-  const answer = roots.length === 0 ? '\\text{no real solutions}' : roots.map((r) => `${v} = ${rootTex(r)}`).join(' \\quad\\text{or}\\quad ');
+  // Two surd roots like −2 ± √7 read best as one answer (and don't wrap on a phone)
+  const conjugate = roots.length === 2 && !isRational(roots[0]) && roots[0].p === roots[1].p && roots[0].r === roots[1].r && roots[0].m === roots[1].m;
+  const answer =
+    roots.length === 0
+      ? '\\text{no real solutions}'
+      : conjugate
+        ? `${v} = ${pmTex(roots[0].p, roots[0].q < 0n ? -roots[0].q : roots[0].q, roots[0].m, roots[0].r)}`
+        : roots.map((r) => `${v} = ${rootTex(r)}`).join(' \\quad\\text{or}\\quad ');
   const decimals = roots.filter((r) => !isRational(r));
   steps.push({
     title: 'Answer',
@@ -564,6 +600,208 @@ function factoriseExpression(stmt: Statement, v: string): QuadraticSolution {
   return { kind: 'factorise', variable: v, question: statementToLatex(stmt), start, steps, answer, roots: [], poly, pairSearch, pairStep };
 }
 
+
+// ─── Completing the square ──────────────────────────────────────────────────
+
+/** ax² + bx + c = a(x + p)² + q. */
+export function completedSquare(a: Fraction, b: Fraction, c: Fraction): { p: Fraction; q: Fraction } {
+  const p = b.div(a.mul(2));
+  return { p, q: c.sub(a.mul(p).mul(p)) };
+}
+
+const bracketSq = (p: Fraction, v: string) => (p.isZero() ? `${v}^{2}` : `\\left(${linTexF(Fraction.ONE, p, v)}\\right)^{2}`);
+const lead = (a: Fraction) => (a.eq(1) ? '' : a.eq(-1) ? '-' : a.toLatex());
+const signed = (f: Fraction) => `${f.isNegative() ? '-' : '+'} ${f.abs().toLatex()}`;
+const sqTex = (a: Fraction, p: Fraction, q: Fraction, v: string) => `${lead(a)}${bracketSq(p, v)}${q.isZero() ? '' : ` ${signed(q)}`}`;
+
+/**
+ * The completing-the-square moves on ax² + bx + c (followed by `tail`, e.g. "= 0").
+ * Returns the final line, and the id of the token holding the number q.
+ */
+function squareSteps(steps: Step[], terms: { id: string; coef: Fraction; deg: number }[], tail: Line, v: string) {
+  const find = (d: number) => terms.find((t) => t.deg === d);
+  const [t2, t1, t0] = [find(2)!, find(1), find(0)];
+  const [a, b, c] = [t2.coef, t1?.coef ?? Fraction.ZERO, t0?.coef ?? Fraction.ZERO];
+  const [i2, i1, i0] = [t2.id, t1?.id ?? 'sq1', t0?.id ?? 'sq0'];
+  const { p, q } = completedSquare(a, b, c);
+  const qId = t0 ? i0 : i1;
+  const cTok: Line = t0 ? [{ id: i0, tex: signed(c) }] : [];
+  const current: Line = [{ id: i2, tex: termTex(a, 2, v, true) }, ...(t1 ? [{ id: i1, tex: termTex(b, 1, v, false) }] : []), ...cTok, ...tail];
+
+  if (b.isZero()) {
+    steps.push({
+      title: `There is no $${v}$ term`,
+      frames: [current],
+      latex: lineLatex(current),
+      explanation: `It is already in the form: $${termTex(a, 2, v, true)} ${c.isZero() ? '' : signed(c)} = ${lead(a)}(${v} + 0)^2 ${c.isZero() ? '' : signed(c)}$.`,
+    });
+    return { line: current, qId, a, p, q };
+  }
+
+  const half = b.div(a).div(2);
+  const sq = half.mul(half);
+  const bracket = bracketSq(p, v);
+  if (a.eq(1)) {
+    steps.push({
+      title: `Halve the coefficient of $${v}$`,
+      frames: [current.map((t) => (t.id === i1 ? { ...t, tone: 'focus' as const } : t))],
+      latex: lineLatex(current),
+      explanation: `Half of $${b.toLatex()}$ is $${half.toLatex()}$, so the bracket will be $(${linTexF(Fraction.ONE, p, v)})$.`,
+      hint: `What is half of the number in front of $${v}$?`,
+    });
+    const written: Line = [{ id: i2, tex: bracket, tone: 'new' }, { id: i1, tex: `- ${sq.toLatex()}`, tone: 'new' }, ...cTok, ...tail];
+    steps.push({
+      title: `Write $${bracket}$, then take away $${sq.toLatex()}$`,
+      frames: [written],
+      latex: lineLatex(written),
+      explanation: `$${bracket} = ${v}^2 ${signed(b)}${v} + ${sq.toLatex()}$. That's the $${v}^2 ${signed(b)}${v}$ we want, plus an extra $${sq.toLatex()}$, so take $${sq.toLatex()}$ away again to keep it equal.`,
+      hint: `Expand $${bracket}$. What is left over that you need to take away?`,
+      tone: 'key',
+    });
+  } else {
+    const inner = Poly.fromTerms([
+      { coef: Fraction.ONE, deg: 2 },
+      { coef: b.div(a), deg: 1 },
+    ]).toLatex(v);
+    const out: Line = [{ id: i2, tex: `${lead(a)}\\left(${inner}\\right)`, tone: 'new' }, ...cTok, ...tail];
+    steps.push({
+      title: `Take out $${a.toLatex()}$ from the $${v}^2$ and $${v}$ terms`,
+      frames: [out],
+      latex: lineLatex(out),
+      explanation: `$${termTex(a, 2, v, true)} ${termTex(b, 1, v, false)} = ${lead(a)}(${inner})$. The bracket now starts with just $${v}^2$, which is easy to complete.${t0 ? ` Leave the $${c.toLatex()}$ outside.` : ''}`,
+      hint: `Factorise $${a.toLatex()}$ out of the first two terms only.`,
+    });
+    const inside: Line = [{ id: i2, tex: `${lead(a)}\\left[${bracket} - ${sq.toLatex()}\\right]`, tone: 'new' }, ...cTok, ...tail];
+    steps.push({
+      title: 'Complete the square inside the bracket',
+      frames: [inside],
+      latex: lineLatex(inside),
+      explanation: `Half of $${b.div(a).toLatex()}$ is $${half.toLatex()}$. $${bracket}$ gives an extra $${sq.toLatex()}$, so take it away inside the bracket.`,
+      hint: `Halve the number in front of $${v}$ inside the bracket.`,
+      tone: 'key',
+    });
+    const outside = a.mul(sq).neg();
+    const multiplied: Line = [{ id: i2, tex: `${lead(a)}${bracket}` }, { id: i1, tex: signed(outside), tone: 'new' }, ...cTok, ...tail];
+    steps.push({
+      title: 'Multiply out the square bracket',
+      frames: [multiplied],
+      latex: lineLatex(multiplied),
+      explanation: `$${a.toLatex()} \\times ${bracket} = ${lead(a)}${bracket}$ and $${a.toLatex()} \\times \\left(-${sq.toLatex()}\\right) = ${outside.toLatex()}$.`,
+      hint: `Multiply both parts of the square bracket by $${a.toLatex()}$.`,
+    });
+  }
+  let line: Line = [{ id: i2, tex: `${lead(a)}${bracket}` }, { id: i1, tex: signed(a.mul(sq).neg()) }, ...cTok, ...tail];
+  if (t0) {
+    line = [{ id: i2, tex: `${lead(a)}${bracket}` }, ...(q.isZero() ? [] : [{ id: i0, tex: signed(q), tone: 'merge' as const }]), ...tail];
+    steps.push({
+      title: 'Tidy up the numbers',
+      frames: [line],
+      latex: lineLatex(line),
+      explanation: `$${a.mul(sq).neg().toLatex()} ${signed(c)} = ${q.toLatex()}$.`,
+      hint: 'Combine the two numbers.',
+    });
+  }
+  return { line: line.map(({ tone: _, ...t }) => t), qId, a, p, q };
+}
+
+function completeSquareExpression(stmt: Statement, v: string): QuadraticSolution {
+  const ws = Workspace.fromStatement(stmt, v);
+  const start = ws.line();
+  const steps: Step[] = [];
+  simplify(ws, steps);
+  const terms = ws.terms(0);
+  if (ws.hasRaw() || !terms.some((t) => t.deg === 2)) throw new QuadraticError(`Completing the square needs a $${v}^2$ term.`);
+  const { line, qId, a, p, q } = squareSteps(steps, terms, [], v);
+  const vx = p.neg();
+  const answer = sqTex(a, p, q, v);
+  const vertexStep = steps.length;
+  steps.push({
+    title: 'Read off the turning point',
+    frames: [line.map((t) => (t.id === qId || t.id === line[0].id ? { ...t, tone: 'focus' as const } : t))],
+    latex: lineLatex(line),
+    explanation: `$${bracketSq(p, v)}$ is never negative, and it is $0$ when $${v} = ${vx.toLatex()}$. ${
+      a.isNegative() ? `With the minus in front it's taken away, so the **highest**` : 'So the **lowest**'
+    } value is $${q.toLatex()}$, and the turning point is $(${vx.toLatex()}, ${q.toLatex()})$.`,
+    hint: `When is $${bracketSq(p, v)}$ equal to zero?`,
+    tone: 'key',
+  });
+  steps.push({
+    title: 'Answer',
+    latex: `\\begin{gathered}${answer} \\\\ \\text{turning point } (${vx.toLatex()}, ${q.toLatex()})\\end{gathered}`,
+    explanation: 'Expand the bracket to check you get back to the start.',
+    tone: 'result',
+  });
+  const poly = Poly.fromTerms(terms.map((t) => ({ coef: t.coef, deg: t.deg })));
+  return { kind: 'square', variable: v, question: statementToLatex(stmt), start, steps, answer, roots: [], poly, method: 'square', vertexStep };
+}
+
+/** Solve x² + bx + c = 0 (after dividing by a) by completing the square. */
+function squareEquationSteps(steps: Step[], ws: Workspace, current: Line, v: string): { roots: Root[]; vertexStep: number } {
+  const a = ws.coef(0, 2);
+  if (!a.eq(1)) {
+    push(steps, ws.divideAll(a, false), {
+      title: `Divide both sides by $${a.toLatex()}$`,
+      explanation: `Completing the square is simplest when it starts with just $${v}^2$. Zero divided by ${a.toLatex()} is still zero.`,
+      hint: `Make the $${v}^2$ term just $${v}^2$.`,
+      operation: `\\div ${a.toLatex()}`,
+    });
+    current = ws.line();
+  }
+  const relAt = current.findIndex((t) => t.id === 'rel0');
+  const rel = current[relAt];
+  const { line, qId, p, q } = squareSteps(steps, ws.terms(0), current.slice(relAt), v);
+  const vertexStep = steps.length - 1;
+  const k = q.neg();
+  const bracket = bracketSq(p, v);
+  const id2 = line[0].id;
+  const moved: Line = [{ id: id2, tex: bracket }, rel, { id: qId, tex: k.toLatex(), tone: 'new' }];
+  if (!q.isZero()) {
+    steps.push({
+      title: `${q.isNegative() ? 'Add' : 'Subtract'} $${q.abs().toLatex()}$ ${q.isNegative() ? 'to' : 'from'} both sides`,
+      frames: [moved],
+      latex: lineLatex(moved),
+      explanation: 'Get the squared bracket on its own.',
+      hint: 'Move the number to the other side.',
+    });
+  }
+  if (k.isNegative()) {
+    steps.push({ title: 'A square can never be negative', latex: lineLatex(moved), explanation: `Nothing squared gives $${k.toLatex()}$, so there are no real solutions.`, tone: 'warning' });
+    return { roots: [], vertexStep };
+  }
+  const sq = sqrtFraction(k);
+  const inner = linTexF(Fraction.ONE, p, v);
+  const rooted: Line = [{ id: id2, tex: inner }, rel, { id: qId, tex: k.isZero() ? '0' : `\\pm ${sq.tex}`, tone: 'focus' }];
+  steps.push({
+    title: 'Square root both sides',
+    frames: [rooted],
+    latex: lineLatex(rooted),
+    explanation: k.isZero() ? `Only $0$ squares to make $0$.` : `Remember the $\\pm$: both $${sq.tex}$ and $-${sq.tex}$ square to give $${k.toLatex()}$.`,
+    hint: 'Undo the square. How many answers are there?',
+    tone: 'key',
+  });
+  const P = p.neg();
+  if (!p.isZero()) {
+    const isolated: Line = [{ id: id2, tex: v }, rel, { id: qId, tex: k.isZero() ? P.toLatex() : `${P.toLatex()} \\pm ${sq.tex}`, tone: 'new' }];
+    steps.push({
+      title: `${p.isNegative() ? 'Add' : 'Subtract'} $${p.abs().toLatex()}$ ${p.isNegative() ? 'to' : 'from'} both sides`,
+      frames: [isolated],
+      latex: lineLatex(isolated),
+      explanation: `That leaves $${v}$ on its own.`,
+      hint: `Get $${v}$ on its own.`,
+    });
+  }
+  if (k.isZero()) return { roots: [rational(P)], vertexStep };
+  if (sq.m === 1n) {
+    const s = Fraction.of(sq.K, sq.D);
+    return { roots: uniqueRoots([rational(P.sub(s)), rational(P.add(s))]), vertexStep };
+  }
+  // −p ± K√m / D over a common denominator
+  const R = lcm(P.d, sq.D);
+  const [pp, qq] = [P.n * (R / P.d), sq.K * (R / sq.D)];
+  const g = gcd(gcd(pp, qq), R);
+  return { roots: uniqueRoots([1n, -1n].map((sgn) => ({ p: pp / g, q: (sgn * qq) / g, m: sq.m, r: R / g }))), vertexStep };
+}
+
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function lineStep(_from: Line, to: Line, step: Omit<Step, 'frames' | 'latex'>): Step {
@@ -602,14 +840,14 @@ export function simplifySqrt(n: bigint): [bigint, bigint] {
   return [k, m];
 }
 
-function sqrtFraction(f: Fraction) {
+export function sqrtFraction(f: Fraction) {
   // √(n/d) = √(n·d)/d
   const [k, m] = simplifySqrt(f.n * f.d);
   const d = f.d;
   const g = gcd(k, d);
   const [K, D] = [k / g, d / g];
   const tex = m === 1n ? Fraction.of(K, D).toLatex() : `${D === 1n ? '' : '\\frac{'}${K === 1n ? '' : K}\\sqrt{${m}}${D === 1n ? '' : `}{${D}}`}`;
-  return { tex, root: (sign: bigint): Root => (m === 1n ? { p: sign * K, q: 0n, m: 1n, r: D } : { p: 0n, q: sign * K, m, r: D }) };
+  return { tex, K, m, D, root: (sign: bigint): Root => (m === 1n ? { p: sign * K, q: 0n, m: 1n, r: D } : { p: 0n, q: sign * K, m, r: D }) };
 }
 
 function findPair(product: bigint, sum: bigint): [bigint, bigint] | null {

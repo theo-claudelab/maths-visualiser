@@ -3,6 +3,7 @@ import { algebra } from './topics/algebra';
 import { frequencyTables } from './topics/frequency-tables';
 import { frequencyTrees } from './topics/frequency-trees';
 import { graph, linear, numberLine } from './topics/inequalities';
+import { lines } from './topics/lines';
 import { percentages } from './topics/percentages';
 import { probability } from './topics/probability';
 import { quadratics } from './topics/quadratics';
@@ -18,6 +19,7 @@ export const topics: TopicModule[] = [
   percentages,
   probability,
   numberLine,
+  lines,
   simultaneous,
   graph,
   quadratics,
@@ -26,4 +28,4 @@ export const topics: TopicModule[] = [
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [linear, algebra, quadratics, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages];
+export const showcase: TopicModule[] = [linear, algebra, quadratics, lines, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages];

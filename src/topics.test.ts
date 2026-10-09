@@ -26,6 +26,14 @@ describe('routing', () => {
     ['two dice, sum of 8', 'probability'],
     ['red 0.5, blue x', 'probability'],
     ['1, 2, 2, 3, 3, 3, 4', 'frequency-tables'],
+    ['y = 3x - 2', 'lines'],
+    ['2x + 3y = 12', 'lines'],
+    ['line through (1, 2) and (3, 8)', 'lines'],
+    ['table of values for y = 2x + 1', 'lines'],
+    ['find the equation of the line with gradient -2 passing through (3, 1)', 'lines'],
+    ['complete the square x^2 + 2x', 'quadratics'],
+    ['solve x^2 + 4x + 1 = 0 by completing the square', 'quadratics'],
+    ['find the turning point of y = x^2 - 6x + 2', 'quadratics'],
   ])('%s → %s', (input, id) => {
     const r = route(input, topics);
     expect(r.kind === 'match' ? r.module.id : r.kind === 'error' ? `error: ${r.message}` : r.kind).toBe(id);
