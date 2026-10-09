@@ -237,9 +237,19 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
 
       <AnimatePresence>
         {error && (
-          <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-2.5 px-4 text-sm text-bad">
-            {error}
-          </motion.p>
+          // The space opens and closes smoothly too, so the topic bar below glides rather than jumps
+          <motion.div
+            key="error"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0, transition: { height: SPRING, opacity: { duration: 0.12 } } }}
+            transition={{ height: SPRING, opacity: { duration: 0.2, delay: 0.05 } }}
+            className="overflow-hidden"
+          >
+            <motion.p layout="position" className="px-4 pt-2.5 text-sm text-bad">
+              {error}
+            </motion.p>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

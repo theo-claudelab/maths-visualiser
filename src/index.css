@@ -74,8 +74,17 @@ body {
 }
 
 /* A fade at the top edge of the scrolling solution area, and a quiet scrollbar */
+/* The answer fades out where it scrolls under the floating search bar (--head is the bar's height,
+   or 0 when it has slid away); the edge eases along with the bar */
+@property --head {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 .scroll-area {
-  mask-image: linear-gradient(to bottom, transparent, black 1.25rem);
+  mask-image: linear-gradient(to bottom, transparent calc(var(--head) + 0.25rem), black calc(var(--head) + 1.75rem));
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--head) + 0.25rem), black calc(var(--head) + 1.75rem));
+  transition: --head 0.35s cubic-bezier(0.3, 1.25, 0.5, 1);
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }

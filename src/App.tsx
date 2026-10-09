@@ -17,21 +17,22 @@ export default function App() {
   const result = useMemo(() => route(debounced, topics), [debounced]);
   const matched = result.kind === 'match';
   const big = !matched;
-  const { header, hidden, handlers } = useHideOnScroll(matched, input);
+  const { header, headerHeight, hidden, handlers } = useHideOnScroll(matched, input);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
     // topic bar stay pinned at the top; only the solution area below scrolls, inside its own box.
-    <div className="backdrop flex h-dvh flex-col overflow-hidden">
+    <div className="backdrop relative h-dvh overflow-hidden">
       <StarField />
 
-      {/* Scrolling down through an answer slides the search bar (and symbols) up out of the way;
-          scrolling back up brings it back. Pulling it up by its own height hands the space to the answer. */}
+      {/* The search bar floats over the top of the answer. When a long answer is scrolled, it slides up out
+          of the way; scrolling back up brings it back. It never pushes the answer around: the answer sits
+          below it to start with (padding), and where it scrolls under the bar it fades out. */}
       <motion.div
         ref={header}
-        animate={{ marginTop: hidden ? -(header.current?.offsetHeight ?? 0) : 0, opacity: hidden ? 0 : 1 }}
+        animate={{ y: hidden ? -headerHeight - 12 : 0, opacity: hidden ? 0 : 1 }}
         transition={SPRING}
-        className={cx('relative z-10 shrink-0 px-4 sm:px-6', hidden && 'pointer-events-none')}
+        className={cx('absolute inset-x-0 top-0 z-10 px-4 sm:px-6', hidden && 'pointer-events-none')}
         aria-hidden={hidden || undefined}
       >
         <motion.div
@@ -60,12 +61,20 @@ export default function App() {
             placeholders={PLACEHOLDERS}
             big={big}
           />
-          <TopicBar topics={showcase} activeId={matched ? result.module.id : undefined} onPick={setInput} />
+          {/* Part of the layout animation too, so it glides when the title, an error or the symbols come and go */}
+          <motion.div layout="position" transition={SPRING_SOFT}>
+            <TopicBar topics={showcase} activeId={matched ? result.module.id : undefined} onPick={setInput} />
+          </motion.div>
         </motion.div>
       </motion.div>
 
-      <main {...handlers} className="scroll-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      <main
+        {...handlers}
+        className="scroll-area absolute inset-0 overflow-y-auto overscroll-contain"
+        // Where the answer starts fading out under the bar (0 once the bar has slid away)
+        style={{ '--head': `${hidden ? 0 : headerHeight}px` } as React.CSSProperties}
+      >
+        <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" style={{ paddingTop: headerHeight + 8 }}>
         <AnimatePresence mode="wait">
           {result.kind === 'match' && (
             <motion.div
@@ -86,21 +95,31 @@ export default function App() {
   );
 }
 
-const NUDGE = 4; // pixels of movement in one direction before the bar reacts: even a slight scroll counts
-const SETTLE = 450; // ms to ignore movement while the bar slides (the answer area resizing moves it too)
+const NUDGE = 6; // pixels of scrolling in one direction before the bar reacts
+const SETTLE = 350; // ms to ignore movement while the bar slides
 
 /**
- * Hide the header as soon as you scroll down over an answer, and bring it back as soon as you
- * scroll up. It listens to the gesture itself (wheel, finger), not just the scroll position, so it
- * still works when the answer is too short to scroll at all.
+ * Slide the floating search bar away while scrolling down through an answer, and back when scrolling
+ * up. Only when there's more answer than fits on the screen: if it all fits, the bar stays put.
  */
 function useHideOnScroll(active: boolean, key: string) {
   const header = useRef<HTMLDivElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
   const [hidden, setHidden] = useState(false);
   const lastScroll = useRef(0);
   const lastTouch = useRef<number | null>(null);
   const travel = useRef(0);
   const settling = useRef(0);
+
+  // The answer starts below the bar, so it needs to know how tall the bar is (it changes: big start
+  // screen, symbols open, examples open)
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setHeaderHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const set = (h: boolean) => {
     setHidden((was) => {
@@ -112,21 +131,23 @@ function useHideOnScroll(active: boolean, key: string) {
   // A new problem, or going back to the start screen, always shows the bar
   useEffect(() => set(false), [active, key]);
 
-  /** Some movement: positive is down (towards the end of the answer). */
-  const nudge = (dy: number) => {
+  /** Some movement over the answer: positive is down (towards the end). */
+  const nudge = (dy: number, main: HTMLElement) => {
     if (!active || !dy || performance.now() < settling.current) return;
-    // Count how far we've gone in the current direction; a change of direction starts again
+    // Nothing more to see? Then hiding the bar would only be a distraction
+    if (main.scrollHeight <= main.clientHeight + 4) return set(false);
+    if (dy < 0 && main.scrollTop <= 0) return set(false);
     travel.current = Math.sign(dy) === Math.sign(travel.current) ? travel.current + dy : dy;
     if (travel.current > NUDGE) set(true);
     else if (travel.current < -NUDGE) set(false);
   };
 
   const handlers = {
-    onWheel: (e: React.WheelEvent) => nudge(e.deltaY),
+    onWheel: (e: React.WheelEvent<HTMLElement>) => nudge(e.deltaY, e.currentTarget),
     onTouchStart: (e: React.TouchEvent) => (lastTouch.current = e.touches[0].clientY),
-    onTouchMove: (e: React.TouchEvent) => {
+    onTouchMove: (e: React.TouchEvent<HTMLElement>) => {
       const y = e.touches[0].clientY;
-      if (lastTouch.current !== null) nudge(lastTouch.current - y); // finger up = scrolling down
+      if (lastTouch.current !== null) nudge(lastTouch.current - y, e.currentTarget); // finger up = scrolling down
       lastTouch.current = y;
     },
     onTouchEnd: () => (lastTouch.current = null),
@@ -135,8 +156,8 @@ function useHideOnScroll(active: boolean, key: string) {
       const y = e.currentTarget.scrollTop;
       const dy = y - lastScroll.current;
       lastScroll.current = y;
-      nudge(dy);
+      nudge(dy, e.currentTarget);
     },
   };
-  return { header, hidden, handlers };
+  return { header, headerHeight, hidden, handlers };
 }
