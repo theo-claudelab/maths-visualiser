@@ -3,7 +3,7 @@ import { variablesIn } from '@/core/math/ast';
 import { Fraction, lcm } from '@/core/math/fraction';
 import { nodeToLatex } from '@/core/math/latex';
 import { NonLinearError, evaluate } from '@/core/math/linear';
-import { collectTerms, monoDegree, multiTerms } from '@/core/math/multi';
+import { collectTerms, isConstMono, monoDegree, multiTerms } from '@/core/math/multi';
 import { ParseError, parseStatement } from '@/core/math/parser';
 import type { CheckResult, Line, Step } from '@/core/steps/types';
 import { lineLatex } from '@/core/steps/types';
@@ -113,7 +113,7 @@ export function solveSimultaneous(input: string): SimultaneousSolution {
 function standardForm(s: Statement, v1: string, v2: string): StdEq {
   const terms = collectTerms([...multiTerms(s.parts[0]), ...multiTerms(s.parts[1]).map((t) => ({ ...t, coef: t.coef.neg() }))]);
   if (terms.some((t) => monoDegree(t.mono) > 1)) throw new NonLinearError('This has a squared term or two letters multiplied together.');
-  const coef = (v: string | null) => terms.filter((t) => (v ? t.mono[v] === 1 : monoDegree(t.mono) === 0)).reduce((a, t) => a.add(t.coef), Fraction.ZERO);
+  const coef = (v: string | null) => terms.filter((t) => (v ? t.mono[v] === 1 : isConstMono(t.mono))).reduce((a, t) => a.add(t.coef), Fraction.ZERO);
   return { a: coef(v1), b: coef(v2), c: coef(null).neg() };
 }
 
@@ -209,7 +209,7 @@ function eliminationSteps(stmts: Statement[], eqs: [StdEq, StdEq], vars: [string
   // Already in ax + by = c form?
   const standard = stmts.every((s) => {
     const r = multiTerms(s.parts[1]);
-    return r.every((t) => monoDegree(t.mono) === 0) && multiTerms(s.parts[0]).every((t) => monoDegree(t.mono) === 1);
+    return r.every((t) => isConstMono(t.mono)) && multiTerms(s.parts[0]).every((t) => monoDegree(t.mono) === 1);
   });
   if (!standard) {
     const t = table([row(e1, vars, lbl(1)), row(e2, vars, lbl(2))]);

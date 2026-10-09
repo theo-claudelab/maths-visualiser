@@ -3,7 +3,7 @@ import { variablesIn } from '../math/ast';
 import { Fraction } from '../math/fraction';
 import { REL_LATEX, nodeToLatex } from '../math/latex';
 import type { Mono } from '../math/multi';
-import { monoCompare, monoDegree, monoKey, mtermTex, mtermsToNode, multiTerms } from '../math/multi';
+import { isConstMono, monoCompare, monoDegree, monoKey, mtermTex, mtermsToNode, multiTerms } from '../math/multi';
 import type { Line, TokenTone } from '../steps/types';
 import { lineLatex } from '../steps/types';
 
@@ -298,7 +298,7 @@ function scalePiece(t: Node, k: Fraction): Node {
   const numNode = (f: Fraction): Node => ({ type: 'num', value: f, raw: f.toString() });
   const constant = (n: Node) => {
     const ts = multiTerms(n);
-    return ts.every((x) => monoDegree(x.mono) === 0) ? ts.reduce((a, x) => a.add(x.coef), Fraction.ZERO) : null;
+    return ts.every((x) => isConstMono(x.mono)) ? ts.reduce((a, x) => a.add(x.coef), Fraction.ZERO) : null;
   };
   if (t.type === 'div') {
     const d = constant(t.right);

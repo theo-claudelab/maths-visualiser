@@ -4,7 +4,7 @@ import { KeyboardIcon, XIcon } from './icons';
 import { cx } from './primitives';
 
 const POWER = 'xⁿ';
-const KEYS = ['<', '>', '≤', '≥', '=', '(', ')', '²', '³', POWER, '/', 'x', 'y', ',', '⌫'];
+const KEYS = ['<', '>', '≤', '≥', '=', '(', ')', '²', '³', POWER, '/', 'x', 'y', ','];
 /** What a key shows, when it differs from what it types: ² types just the power, after the letter you already typed. */
 const LABELS: Record<string, string> = { '²': 'x²', '³': 'x³' };
 const SUPERSCRIPT: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
@@ -66,12 +66,12 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
       ref.current?.focus();
       return;
     }
-    if (sym !== '⌫') setPower(false);
+    setPower(false);
     const el = ref.current;
     const start = el?.selectionStart ?? value.length;
     const end = el?.selectionEnd ?? value.length;
-    const text = sym === '⌫' ? '' : sym;
-    const from = sym === '⌫' && start === end ? Math.max(0, start - 1) : start;
+    const text = sym;
+    const from = start;
     onChange(value.slice(0, from) + text + value.slice(end));
     place(from + text.length);
   };

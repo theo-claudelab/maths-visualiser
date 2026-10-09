@@ -4,7 +4,7 @@ import { push, simplify } from '@/core/algebra/simplify';
 import { Workspace } from '@/core/algebra/workspace';
 import { Fraction } from '@/core/math/fraction';
 import { statementToLatex } from '@/core/math/latex';
-import { monoDegree, mtermTex, multiTerms } from '@/core/math/multi';
+import { isConstMono, monoDegree, mtermTex, multiTerms } from '@/core/math/multi';
 import { ParseError, parseStatement } from '@/core/math/parser';
 import type { CheckResult, Line, Step } from '@/core/steps/types';
 import { lineLatex } from '@/core/steps/types';
@@ -120,7 +120,7 @@ function readEquation(text: string): Statement | null {
 /** y = mx + c from any linear equation in x and y, without showing working. */
 export function lineOf(stmt: Statement): StraightLine {
   const terms = [...multiTerms(stmt.parts[0]), ...multiTerms(stmt.parts[1]).map((t) => ({ ...t, coef: t.coef.neg() }))];
-  const coef = (v?: string) => terms.filter((t) => (v ? t.mono[v] === 1 : monoDegree(t.mono) === 0)).reduce((a, t) => a.add(t.coef), Fraction.ZERO);
+  const coef = (v?: string) => terms.filter((t) => (v ? t.mono[v] === 1 : isConstMono(t.mono))).reduce((a, t) => a.add(t.coef), Fraction.ZERO);
   const [a, b, k] = [coef('x'), coef('y'), coef()];
   // ax + by + k = 0
   if (b.isZero()) {
@@ -214,7 +214,7 @@ function fromEquation(stmt: Statement): LinesSolution {
   // The rearranged line, as tokens that keep the workspace's ids
   const tokens = ws.line();
   const xTerm = ws.terms(1).find((t) => t.mono.x === 1);
-  const cTerm = ws.terms(1).find((t) => monoDegree(t.mono) === 0);
+  const cTerm = ws.terms(1).find((t) => isConstMono(t.mono));
   const tones: Record<string, 'focus'> = {};
   if (xTerm) tones[xTerm.id] = 'focus';
   if (cTerm) tones[cTerm.id] = 'focus';

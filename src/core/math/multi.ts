@@ -22,13 +22,19 @@ export function monoKey(m: Mono): string {
     .join('');
 }
 
+/** A number with no letters (x⁰ is just 1, so zero powers never appear). Not the same as degree 0: xy⁻¹ has degree 0. */
+export const isConstMono = (m: Mono) => Object.keys(m).length === 0;
+
 export function monoDegree(m: Mono): number {
   return Object.values(m).reduce((a, b) => a + b, 0);
 }
 
 export function monoMul(a: Mono, b: Mono): Mono {
   const out: Record<string, number> = { ...a };
-  for (const [v, p] of Object.entries(b)) out[v] = (out[v] ?? 0) + p;
+  for (const [v, p] of Object.entries(b)) {
+    out[v] = (out[v] ?? 0) + p;
+    if (out[v] === 0) delete out[v]; // x³ × x⁻³ = 1
+  }
   return out;
 }
 
@@ -70,7 +76,7 @@ export function mtermsTex(terms: MTerm[], opts: { decimals?: boolean } = {}): st
   return terms.length ? terms.map((t, i) => mtermTex(t.coef, t.mono, i === 0, opts)).join(' ') : '0';
 }
 
-const isConst = (ts: MTerm[]) => ts.every((t) => monoDegree(t.mono) === 0);
+const isConst = (ts: MTerm[]) => ts.every((t) => isConstMono(t.mono));
 const constValue = (ts: MTerm[]) => ts.reduce((a, t) => a.add(t.coef), Fraction.ZERO);
 
 /**
@@ -106,12 +112,23 @@ export function multiTerms(node: Node): MTerm[] {
       const e = multiTerms(node.exp);
       if (!isConst(e)) throw new NonLinearError('Powers containing letters are not supported.');
       const n = constValue(e);
-      if (!n.isInteger() || n.isNegative()) throw new NonLinearError('Only whole-number powers are supported.');
+      if (!n.isInteger()) throw new NonLinearError('Only whole-number powers are supported.');
       const base = multiTerms(node.base);
       if (isConst(base)) {
         const b = constValue(base);
-        if (b.isZero() && n.isZero()) throw new NonLinearError('0 to the power 0 is undefined.');
+        if (b.isZero() && !n.isNegative() && n.isZero()) throw new NonLinearError('0 to the power 0 is undefined.');
+        if (b.isZero() && n.isNegative()) throw new NonLinearError('0 to a negative power would divide by zero.');
         return [{ coef: b.pow(Number(n.n)), mono: {} }];
+      }
+      if (n.isNegative()) {
+        // A negative power of a single term: (2x)⁻² = ¼x⁻²
+        const one = collectTerms(base);
+        if (one.length !== 1) throw new NonLinearError('A negative power of a bracket with several terms is not supported.');
+        const k = Number(n.n);
+        if (-k > MAX_POWER) throw new NonLinearError('That power is too high.');
+        const mono: Record<string, number> = {};
+        for (const [v, p] of Object.entries(one[0].mono)) mono[v] = p * k;
+        return [{ coef: one[0].coef.pow(k), mono }];
       }
       if (Number(n.n) > MAX_POWER) throw new NonLinearError('That power is too high.');
       let out: MTerm[] = [{ coef: Fraction.ONE, mono: {} }];
@@ -133,7 +150,7 @@ function mulTerms(l: MTerm[], r: MTerm[]): MTerm[] {
   }
   const out: MTerm[] = [];
   for (const a of l) for (const b of r) out.push({ coef: a.coef.mul(b.coef), mono: monoMul(a.mono, b.mono) });
-  if (out.some((t) => Object.values(t.mono).some((p) => p > MAX_POWER))) throw new NonLinearError('That power is too high.');
+  if (out.some((t) => Object.values(t.mono).some((p) => Math.abs(p) > MAX_POWER))) throw new NonLinearError('That power is too high.');
   if (out.length > MAX_TERMS) throw new NonLinearError('That expands to too many terms to show.');
   return out;
 }
@@ -143,7 +160,6 @@ function divideByTerm(terms: MTerm[], by: MTerm): MTerm[] {
     const mono: Record<string, number> = { ...t.mono };
     for (const [v, p] of Object.entries(by.mono)) {
       const left = (mono[v] ?? 0) - p;
-      if (left < 0) throw new NonLinearError("That leaves a letter on the bottom of a fraction (a negative power), which isn't supported yet.");
       if (left === 0) delete mono[v];
       else mono[v] = left;
     }

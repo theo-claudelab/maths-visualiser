@@ -153,5 +153,15 @@ describe('index laws', () => {
     ['simplify x^10 ÷ x^4', 'x^{6}'],
   ])('%s → %s', (input, answer) => expect(solve(input).answer).toBe(answer));
 
-  it('explains a negative power is not supported yet', () => expect(() => solve('simplify x² ÷ x⁵')).toThrow(/negative power/));
+  it.each([
+    ['simplify x² ÷ x⁵', 'x^{-3}'],
+    ['simplify x⁻² × x⁵', 'x^{3}'],
+    ['simplify x³ × x⁻³', '1'],
+    ['simplify 6a² ÷ 3a⁴', '2a^{-2}'],
+    ['simplify (2x)⁻²', '\\frac{1}{4}x^{-2}'],
+    ['simplify (x⁻²)³', 'x^{-6}'],
+  ])('negative powers: %s → %s', (input, answer) => expect(solve(input).answer).toBe(answer));
+
+  it('says what a negative power means', () => expect(solve('simplify x² ÷ x⁵').steps.at(-1)!.explanation).toMatch(/one over/));
+  it('refuses a negative power of a sum', () => expect(() => solve('simplify (x + 1)⁻¹')).toThrow(/negative power/));
 });

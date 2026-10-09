@@ -7,7 +7,7 @@ import { Fraction, gcd } from '@/core/math/fraction';
 import { nodeToLatex, statementToLatex } from '@/core/math/latex';
 import { NonLinearError, evaluate } from '@/core/math/linear';
 import type { MTerm, Mono } from '@/core/math/multi';
-import { collectTerms, monoDegree, monoKey, mtermTex, mtermsTex, mtermsToNode, multiTerms } from '@/core/math/multi';
+import { collectTerms, isConstMono, monoDegree, monoKey, mtermTex, mtermsTex, mtermsToNode, multiTerms } from '@/core/math/multi';
 import { ParseError, parseExpression, parseStatement } from '@/core/math/parser';
 import type { Line, Step } from '@/core/steps/types';
 import { lineLatex } from '@/core/steps/types';
@@ -104,6 +104,8 @@ function simplifyExpression(text: string, kind: 'simplify' | 'expand'): AlgebraS
   const start = ws.line();
   const steps: Step[] = [];
   const hasBrackets = containsNode(node, (n) => n.type === 'group');
+  // Powers being multiplied, divided or raised: the index laws
+  const indexLaws = containsNode(node, (n) => (n.type === 'pow' && variablesIn(n.base).size > 0) || (n.type === 'div' && variablesIn(n.right).size > 0));
   const twoBrackets = /\\right\)\s*\\left\(/.test(nodeToLatex(node)) || containsNode(node, (n) => n.type === 'pow' && n.base.type === 'group');
   const expanded = ws.expand();
   if (expanded) {
@@ -113,8 +115,10 @@ function simplifyExpression(text: string, kind: 'simplify' | 'expand'): AlgebraS
         ? 'Multiply **each** term in the first bracket by **each** term in the second.'
         : hasBrackets
           ? 'Multiply every term inside the bracket by what is outside it. A minus outside changes every sign inside.'
-          : 'Multiply the numbers together, then write the letters together.',
-      hint: hasBrackets ? 'Multiply out the brackets first.' : 'Multiply the numbers, then the letters.',
+          : indexLaws
+            ? 'Use the index laws: multiplying **adds** the powers ($x^3 \\times x^4 = x^7$), dividing **subtracts** them ($x^5 \\div x^2 = x^3$), and a power of a power **multiplies** them ($(x^2)^3 = x^6$). Deal with the numbers separately.'
+            : 'Multiply the numbers together, then write the letters together.',
+      hint: hasBrackets ? 'Multiply out the brackets first.' : indexLaws ? 'Add the powers when multiplying, subtract them when dividing.' : 'Multiply the numbers, then the letters.',
     });
   }
   const collected = ws.collect();
@@ -129,10 +133,20 @@ function simplifyExpression(text: string, kind: 'simplify' | 'expand'): AlgebraS
   steps.push({
     title: steps.length ? 'Answer' : 'Already simplified',
     latex: answer,
-    explanation: steps.length ? undefined : 'There are no brackets and no like terms to collect. To take out a common factor, type "factorise" first.',
+    explanation: steps.length
+      ? negativePowerNote(collectTerms(multiTerms(node)))
+      : 'There are no brackets and no like terms to collect. To take out a common factor, type "factorise" first.',
     tone: 'result',
   });
   return { kind: steps.length > 1 && hasBrackets ? 'expand' : kind, question: nodeToLatex(node), start, steps, answer, terms: collectTerms(multiTerms(node)) };
+}
+
+/** "x⁻³ means 1/x³", for answers with negative powers. */
+function negativePowerNote(terms: MTerm[]): string | undefined {
+  const t = terms.find((x) => Object.values(x.mono).some((p) => p < 0));
+  if (!t) return undefined;
+  const [v, p] = Object.entries(t.mono).find(([, q]) => q < 0)!;
+  return `A negative power means one over: $${v}^{${p}} = \\dfrac{1}{${v}${p === -1 ? '' : `^{${-p}}`}}$. Either way of writing it is correct.`;
 }
 
 // ─── Factorise ──────────────────────────────────────────────────────────────
@@ -171,7 +185,7 @@ function factoriseExpression(text: string): AlgebraSolution {
   const inner = terms.map((t) => ({ coef: t.coef.div(hcf.coef), mono: divideMono(t.mono, hcf.mono) }));
   const before = ws.line();
 
-  if (hcf.coef.eq(1) && monoDegree(hcf.mono) === 0) {
+  if (hcf.coef.eq(1) && isConstMono(hcf.mono)) {
     steps.push({
       title: "There's no common factor",
       latex: lineLatex(before),
@@ -382,7 +396,7 @@ function changeSubject(text: string, s: string): AlgebraSolution {
 
   const single = coefTerms.length === 1;
   const c = single ? coefTerms[0] : null;
-  const numericCoef = c && monoDegree(c.mono) === 0 ? c.coef : null;
+  const numericCoef = c && isConstMono(c.mono) ? c.coef : null;
   let result: string;
   if (numericCoef && numericCoef.eq(1)) {
     result = mtermsTex(rhs);
