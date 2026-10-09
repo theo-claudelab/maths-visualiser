@@ -135,21 +135,40 @@ input[type='number']::-webkit-inner-spin-button {
   /* When everything fits, sit in the middle; when it doesn't, start at the left */
   justify-content: safe center;
 }
-/* Soft fades on both edges, as wide as the strip's side padding, eased so chips melt away rather than being cut off */
+/* Soft, eased fades on the edges, so chips melt away rather than being cut off. Each side is only
+   faded while more topics are hidden past it (TopicBar sets --fade-l / --fade-r), and slides in and out. */
+@property --fade-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 .topic-fade {
-  --fade: 1rem;
-  --edge: linear-gradient(to right, transparent, rgb(0 0 0 / 0.25) calc(var(--fade) * 0.35), rgb(0 0 0 / 0.7) calc(var(--fade) * 0.7), black var(--fade), black calc(100% - var(--fade)), rgb(0 0 0 / 0.7) calc(100% - var(--fade) * 0.7), rgb(0 0 0 / 0.25) calc(100% - var(--fade) * 0.35), transparent);
+  --fade: 2rem;
+  --edge: linear-gradient(
+    to right,
+    transparent,
+    rgb(0 0 0 / 0.25) calc(var(--fade-l) * 0.35),
+    rgb(0 0 0 / 0.7) calc(var(--fade-l) * 0.7),
+    black var(--fade-l),
+    black calc(100% - var(--fade-r)),
+    rgb(0 0 0 / 0.7) calc(100% - var(--fade-r) * 0.7),
+    rgb(0 0 0 / 0.25) calc(100% - var(--fade-r) * 0.35),
+    transparent
+  );
   -webkit-mask-image: var(--edge);
   mask-image: var(--edge);
+  transition:
+    --fade-l 0.3s ease,
+    --fade-r 0.3s ease;
 }
 @media (min-width: 40rem) {
   .topic-fade {
-    --fade: 3rem;
-  }
-}
-@media (min-width: 64rem) {
-  .topic-fade {
-    --fade: 6rem;
+    --fade: 4.5rem;
   }
 }
 .topic-strip::-webkit-scrollbar {

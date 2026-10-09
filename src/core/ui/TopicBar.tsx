@@ -13,8 +13,8 @@ interface Props {
 }
 
 const SWIPE = 36;
-/** Opening tour: wait, glide to the end, pause, glide back. */
-const TOUR = { delay: 1000, seconds: 14, minSpeed: 35, pause: 1400, back: 900 };
+/** The idle tour: each sweep from one end to the other takes `seconds`, easing in and out, with a short rest at the ends. */
+const TOUR = { delay: 1000, seconds: 14, rest: 1200 };
 
 /**
  * A scrollable strip of topics under the input box.
@@ -36,44 +36,62 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     if (!el || !chip) return el?.scrollTo({ left: 0, behavior });
     el.scrollTo({ left: Math.max(0, chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2), behavior });
   };
-  const activeRef = useRef(activeId);
-  activeRef.current = activeId;
+  const fade = useRef<HTMLDivElement>(null);
 
-  // When the site opens, the strip slowly scrolls past every topic, then glides back.
-  // Any touch, click, wheel or drag on it stops the tour straight away.
+  // Fade an edge only while there are more topics hidden past it
+  useEffect(() => {
+    const el = strip.current;
+    const wrap = fade.current;
+    if (!el || !wrap) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      wrap.style.setProperty('--fade-l', el.scrollLeft > 2 ? 'var(--fade)' : '0px');
+      wrap.style.setProperty('--fade-r', el.scrollLeft < max - 2 ? 'var(--fade)' : '0px');
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', update);
+      ro.disconnect();
+    };
+  }, []);
+
+  // When the site opens, the strip slowly sweeps back and forth across every topic, on a loop.
+  // Any touch, click, wheel or drag on it, or picking a topic by typing, stops it for good.
   useEffect(() => {
     const el = strip.current;
     if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let raf = 0;
     let timer = 0;
-    let x = 0;
-    let last = 0;
+    let started = 0;
+    let forwards = true;
     const end = () => {
       touring.current = false;
       cancelAnimationFrame(raf);
       clearTimeout(timer);
     };
     stopTour.current = end;
-    const glide = (now: number) => {
+    const sweep = (now: number) => {
       const max = el.scrollWidth - el.clientWidth;
-      const speed = Math.max(TOUR.minSpeed, max / TOUR.seconds);
-      x = Math.min(max, x + (speed * (now - last)) / 1000);
-      last = now;
-      el.scrollLeft = x;
-      if (x < max) raf = requestAnimationFrame(glide);
-      else
-        timer = window.setTimeout(() => {
-          centreOn(activeRef.current, 'smooth');
-          timer = window.setTimeout(end, TOUR.back);
-        }, TOUR.pause);
+      const p = Math.min(1, (now - started) / (TOUR.seconds * 1000));
+      const eased = (1 - Math.cos(Math.PI * p)) / 2;
+      el.scrollLeft = max * (forwards ? eased : 1 - eased);
+      if (p < 1) {
+        raf = requestAnimationFrame(sweep);
+        return;
+      }
+      forwards = !forwards;
+      timer = window.setTimeout(begin, TOUR.rest);
     };
-    timer = window.setTimeout(() => {
+    const begin = () => {
       if (el.scrollWidth - el.clientWidth < 4) return end();
       touring.current = true;
-      x = el.scrollLeft;
-      last = performance.now();
-      raf = requestAnimationFrame(glide);
-    }, TOUR.delay);
+      started = performance.now();
+      raf = requestAnimationFrame(sweep);
+    };
+    timer = window.setTimeout(begin, TOUR.delay);
     const stop = () => touring.current && end();
     const opts = { passive: true } as const;
     for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.addEventListener(ev, stop, opts);
@@ -121,8 +139,8 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   // Slide the selected topic into view (set scrollLeft directly: scrollIntoView could also move the locked page)
   const firstActive = useRef(true);
   useEffect(() => {
-    // On load the tour runs first and ends on the active topic (with reduced motion there is no tour,
-    // so jump straight there). After that, a topic chosen by typing interrupts the tour.
+    // On load the tour gets the strip to itself (with reduced motion there is no tour, so jump
+    // straight to the topic). After that, a topic chosen by typing stops the tour.
     if (firstActive.current) {
       firstActive.current = false;
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) centreOn(activeId, 'auto');
@@ -180,10 +198,11 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
         className="group relative select-none"
         title="Tap a topic, or swipe down (or hover and press Enter) for every example"
       >
-        {/* The fade lives on this still wrapper rather than the scroller itself (Safari can drop masks on scrolling boxes).
-            A scroller clips anything outside it, shadows included, so it is padded to give the glow room; negative margins keep the layout. */}
-        <div className="topic-fade -mx-4 -my-5 sm:-mx-12 lg:-mx-24">
-          <div ref={strip} className="topic-strip flex gap-2 overflow-x-auto px-4 py-5 sm:px-12 lg:px-24">
+        {/* Exactly as wide as the search bar. The fade lives on this still wrapper rather than the scroller itself
+            (Safari can drop masks on scrolling boxes). The scroller is padded so the glow has room (a scroller clips
+            shadows), with the chips lining up with the text inside the search bar. */}
+        <div ref={fade} className="topic-fade -my-5">
+          <div ref={strip} className="topic-strip flex gap-2 overflow-x-auto px-4 py-5">
           {topics.map((t) => {
             const isOpen = open === t.id;
             const isActive = activeId === t.id;
