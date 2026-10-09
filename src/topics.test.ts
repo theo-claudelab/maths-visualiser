@@ -32,6 +32,8 @@ describe('routing', () => {
     ['table of values for y = 2x + 1', 'lines'],
     ['find the equation of the line with gradient -2 passing through (3, 1)', 'lines'],
     ['complete the square x^2 + 2x', 'quadratics'],
+    ['simplify x³ × x⁴', 'algebra'],
+    ['simplify xy + 2xy', 'algebra'],
     ['solve x^2 + 4x + 1 = 0 by completing the square', 'quadratics'],
     ['find the turning point of y = x^2 - 6x + 2', 'quadratics'],
   ])('%s → %s', (input, id) => {

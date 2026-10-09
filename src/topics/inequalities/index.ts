@@ -45,6 +45,8 @@ export const graph: TopicModule<{ hps: HalfPlane[] }> = {
     { input: '2x + 3y ≤ 12, x ≥ 0, y ≥ 0' },
   ],
   recognise(input) {
+    // Graphs here are of inequalities: without a sign like < or ≥ it's something else (a line, or "simplify xy")
+    if (!/[<>≤≥⩽⩾]/.test(input)) return null;
     const parts = input.split(/[,;]|\band\b/).map((p) => p.trim()).filter(Boolean);
     const looksLikeGraph =
       parts.length > 1 ||

@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { route } from './core/router';
 import { CommandBar } from './core/ui/CommandBar';
 import { useDebounced, useStoredState } from './core/ui/hooks';
+import { cx } from './core/ui/primitives';
 import { StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
 import { showcase, topics } from './topics';
@@ -15,6 +16,7 @@ export default function App() {
   const result = useMemo(() => route(debounced, topics), [debounced]);
   const matched = result.kind === 'match';
   const big = !matched;
+  const { header, hidden, onScroll } = useHideOnScroll(matched, debounced);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
@@ -22,7 +24,15 @@ export default function App() {
     <div className="backdrop flex h-dvh flex-col overflow-hidden">
       <StarField />
 
-      <div className="relative shrink-0 px-4 sm:px-6">
+      {/* Scrolling down through an answer slides the search bar (and symbols) up out of the way;
+          scrolling back up brings it back. Pulling it up by its own height hands the space to the answer. */}
+      <motion.div
+        ref={header}
+        animate={{ marginTop: hidden ? -(header.current?.offsetHeight ?? 0) : 0, opacity: hidden ? 0 : 1 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 36 }}
+        className={cx('relative z-10 shrink-0 px-4 sm:px-6', hidden && 'pointer-events-none')}
+        aria-hidden={hidden || undefined}
+      >
         <motion.div
           layout
           transition={{ type: 'spring', stiffness: 200, damping: 28 }}
@@ -51,9 +61,9 @@ export default function App() {
           />
           <TopicBar topics={showcase} activeId={matched ? result.module.id : undefined} onPick={setInput} />
         </motion.div>
-      </div>
+      </motion.div>
 
-      <main className="scroll-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <main onScroll={onScroll} className="scroll-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <AnimatePresence mode="wait">
           {result.kind === 'match' && (
@@ -73,4 +83,39 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+const NUDGE = 8; // pixels of scrolling in one direction before the bar reacts
+const SETTLE = 450; // ms to ignore scrolling while the bar slides (the answer area resizing moves it too)
+
+/** Hide the header while scrolling down through an answer; show it when scrolling up or near the top. */
+function useHideOnScroll(active: boolean, key: string) {
+  const header = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState(false);
+  const last = useRef(0);
+  const travel = useRef(0);
+  const settling = useRef(0);
+
+  const set = (h: boolean) => {
+    setHidden((was) => {
+      if (was !== h) settling.current = performance.now() + SETTLE;
+      return h;
+    });
+    travel.current = 0;
+  };
+  // A new problem, or going back to the start screen, always shows the bar
+  useEffect(() => set(false), [active, key]);
+
+  const onScroll = (e: React.UIEvent<HTMLElement>) => {
+    const y = e.currentTarget.scrollTop;
+    const dy = y - last.current;
+    last.current = y;
+    if (!active || performance.now() < settling.current) return;
+    if (y < 24) return set(false);
+    // Count how far we've gone in the current direction; a change of direction starts again
+    travel.current = Math.sign(dy) === Math.sign(travel.current) ? travel.current + dy : dy;
+    if (travel.current > NUDGE) set(true);
+    else if (travel.current < -NUDGE) set(false);
+  };
+  return { header, hidden, onScroll };
 }

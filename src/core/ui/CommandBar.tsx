@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardIcon, XIcon } from './icons';
 import { cx } from './primitives';
 
-const KEYS = ['<', '>', '≤', '≥', '=', '(', ')', '²', '/', 'x', 'y', ',', '⌫'];
+const POWER = 'xⁿ';
+const KEYS = ['<', '>', '≤', '≥', '=', '(', ')', '²', '³', POWER, '/', 'x', 'y', ',', '⌫'];
+/** What a key shows, when it differs from what it types: ² types just the power, after the letter you already typed. */
+const LABELS: Record<string, string> = { '²': 'x²', '³': 'x³' };
+const SUPERSCRIPT: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
 
 interface Props {
   value: string;
@@ -25,21 +29,51 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
   const marquee = !focused && !!value && fade.overflow > 4 && !reducedMotion();
   const textSize = big ? 'text-xl sm:text-2xl' : 'text-lg';
   const [keypad, setKeypad] = useState(false);
+  // Power mode (the xⁿ key): digits typed next come out raised, as a power, until something else is typed
+  const [power, setPower] = useState(false);
+
+  const place = (pos: number) =>
+    requestAnimationFrame(() => {
+      ref.current?.focus();
+      ref.current?.setSelectionRange(pos, pos);
+    });
+
+  const change = (next: string) => {
+    if (power) {
+      // Work out what was just typed: everything between the unchanged start and end
+      let a = 0;
+      while (a < value.length && a < next.length && value[a] === next[a]) a++;
+      let b = 0;
+      while (b < value.length - a && b < next.length - a && value[value.length - 1 - b] === next[next.length - 1 - b]) b++;
+      const typed = next.slice(a, next.length - b);
+      if (/^[0-9-]+$/.test(typed)) {
+        const raised = [...typed].map((c) => SUPERSCRIPT[c]).join('');
+        onChange(next.slice(0, a) + raised + next.slice(next.length - b));
+        place(a + raised.length);
+        return;
+      }
+      if (typed) setPower(false);
+    }
+    onChange(next);
+  };
   // The suggestions take turns; each one says when it has been shown long enough (long ones glide first)
   const [turn, setTurn] = useState(0);
   const placeholder = placeholders[turn % placeholders.length] ?? '';
 
   const insert = (sym: string) => {
+    if (sym === POWER) {
+      setPower((p) => !p);
+      ref.current?.focus();
+      return;
+    }
+    if (sym !== '⌫') setPower(false);
     const el = ref.current;
     const start = el?.selectionStart ?? value.length;
     const end = el?.selectionEnd ?? value.length;
     const text = sym === '⌫' ? '' : sym;
     const from = sym === '⌫' && start === end ? Math.max(0, start - 1) : start;
     onChange(value.slice(0, from) + text + value.slice(end));
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(from + text.length, from + text.length);
-    });
+    place(from + text.length);
   };
 
   return (
@@ -69,7 +103,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
           <input
             ref={ref}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => change(e.target.value)}
             onScroll={fade.update}
             onSelect={fade.update}
             onKeyUp={fade.update}
@@ -111,7 +145,10 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
         )}
         <button
           type="button"
-          onClick={() => setKeypad((k) => !k)}
+          onClick={() => {
+            setKeypad((k) => !k);
+            setPower(false);
+          }}
           aria-label="Symbols"
           aria-pressed={keypad}
           className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition', keypad ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg')}
@@ -130,12 +167,25 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => insert(k)}
-                  className="h-10 min-w-10 rounded-xl border border-line bg-surface px-3 font-mono text-base shadow-sm transition hover:border-accent/50 active:scale-95"
+                  aria-label={k === POWER ? 'Power: type the next digits as a power' : LABELS[k] ? `Power ${k === '²' ? 'squared' : 'cubed'}` : undefined}
+                  aria-pressed={k === POWER ? power : undefined}
+                  title={k === POWER ? 'Tap, then type digits: x⁴, x¹⁰, x⁻¹' : undefined}
+                  className={cx(
+                    'h-10 min-w-10 rounded-xl border px-3 font-mono text-base shadow-sm transition active:scale-95',
+                    k === POWER && power ? 'border-accent bg-accent text-accent-fg shadow-[0_0_12px_1px_color-mix(in_oklab,var(--accent)_55%,transparent)]' : 'border-line bg-surface hover:border-accent/50',
+                  )}
                 >
-                  {k}
+                  {LABELS[k] ?? k}
                 </button>
               ))}
             </div>
+            <AnimatePresence>
+              {power && (
+                <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="pt-2 text-center text-xs text-accent">
+                  Now type the power, like 4 for x⁴. Type anything else to carry on as normal.
+                </motion.p>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

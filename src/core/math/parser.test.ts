@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseExpression, parseStatement, ParseError } from './parser';
+import { normaliseInput, parseExpression, parseStatement, ParseError } from './parser';
 import { nodeToLatex, statementToLatex } from './latex';
 
 const tex = (s: string) => nodeToLatex(parseExpression(s));
@@ -36,4 +36,21 @@ describe('parser', () => {
     expect(() => parseStatement('')).toThrow(ParseError);
     expect(() => parseStatement('2 3 > x')).toThrow(/operator/);
   });
+});
+
+describe('superscript powers', () => {
+  it.each([
+    ['x²', 'x^2'],
+    ['x³ + 2x⁴', 'x^3 + 2x^4'],
+    ['y¹⁰', 'y^10'],
+    ['x⁻¹', 'x^-1'],
+  ])('%s → %s', (input, out) => expect(normaliseInput(input)).toBe(out));
+});
+
+describe('÷ divides by the whole term after it', () => {
+  it.each([
+    ['12a^3b^2 ÷ 4ab', '\\frac{12a^{3}b^{2}}{4ab}'],
+    ['6 ÷ 2 + 1', '\\frac{6}{2} + 1'],
+    ['2/3x', '\\frac{2}{3}x'],
+  ])('%s', (input, tex) => expect(nodeToLatex(parseExpression(input))).toBe(tex));
 });

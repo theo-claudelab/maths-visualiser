@@ -70,7 +70,11 @@ export function parseInequality(input: string): { stmt: Statement; variable: str
 
   try {
     for (const p of stmt.parts) {
-      if (polyTerms(p, variable).some((t) => t.deg > 1)) {
+      const top = Math.max(0, ...polyTerms(p, variable).map((t) => t.deg));
+      if (top > 2) {
+        throw new NonLinearError(`This has ${variable} to the power ${top}. Equations and inequalities with powers above 2 aren't supported yet.`);
+      }
+      if (top > 1) {
         throw new NonLinearError(
           stmt.ops.includes('=') ? 'This has a squared term, so it is a quadratic.' : 'This is not linear: quadratic inequalities are not supported yet.',
         );

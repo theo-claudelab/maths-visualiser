@@ -14,19 +14,33 @@ export class ParseError extends Error {
 type Token =
   | { kind: 'num'; raw: string; pos: number }
   | { kind: 'var'; name: string; pos: number }
-  | { kind: 'op'; op: '+' | '-' | '*' | '/' | '^'; pos: number }
+  | { kind: 'op'; op: '+' | '-' | '*' | '/' | '^'; pos: number; whole?: boolean }
   | { kind: 'lparen' | 'rparen'; pos: number }
   | { kind: 'rel'; op: RelOp; pos: number }
   | { kind: 'end'; pos: number };
+
+/** Superscript characters and the plain characters they stand for. */
+export const SUPERSCRIPT_DIGITS: Record<string, string> = {
+  '⁻': '-',
+  '⁰': '0',
+  '¹': '1',
+  '²': '2',
+  '³': '3',
+  '⁴': '4',
+  '⁵': '5',
+  '⁶': '6',
+  '⁷': '7',
+  '⁸': '8',
+  '⁹': '9',
+};
 
 /** Map the many ways people type maths symbols onto one canonical form. */
 export function normaliseInput(s: string): string {
   return s
     .replace(/[−–—]/g, '-')
     .replace(/[×·∙⋅]/g, '*')
-    .replace(/÷/g, '/')
-    .replace(/²/g, '^2')
-    .replace(/³/g, '^3')
+    // Superscript powers, any length: x² → x^2, x¹⁰ → x^10, x⁻¹ → x^-1
+    .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (sup) => '^' + [...sup].map((c) => SUPERSCRIPT_DIGITS[c]).join(''))
     .replace(/[≤⩽]/g, '<=')
     .replace(/[≥⩾]/g, '>=')
     .replace(/=</g, '<=')
@@ -53,6 +67,10 @@ export function tokenize(input: string): Token[] {
       i++;
     } else if ('+-*/^'.includes(c)) {
       tokens.push({ kind: 'op', op: c as '+', pos: i });
+      i++;
+    } else if (c === '÷') {
+      // "12a³b² ÷ 4ab" divides by the whole of 4ab, as it's read aloud
+      tokens.push({ kind: 'op', op: '/', pos: i, whole: true });
       i++;
     } else if (c === '(') {
       tokens.push({ kind: 'lparen', pos: i++ });
@@ -123,7 +141,7 @@ class Parser {
       const t = this.peek();
       if (t.kind === 'op' && (t.op === '*' || t.op === '/')) {
         this.next();
-        const right = this.unary();
+        const right = t.whole ? this.implicitProduct() : this.unary();
         left =
           t.op === '*'
             ? { type: 'mul', left, right, implicit: false }
@@ -138,6 +156,15 @@ class Parser {
         return left;
       }
     }
+  }
+
+  /** A term glued together by implicit multiplication only, like 4ab or 3x², for the right of ÷. */
+  private implicitProduct(): Node {
+    let left = this.unary();
+    for (let t = this.peek(); t.kind === 'var' || t.kind === 'lparen' || (t.kind === 'num' && endsWithBracket(left)); t = this.peek()) {
+      left = { type: 'mul', left, right: this.power(), implicit: true };
+    }
+    return left;
   }
 
   private unary(): Node {

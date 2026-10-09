@@ -142,3 +142,16 @@ describe('checking answers', () => {
     expect(checkAlgebraAnswer('x = y - 2', s).status).toBe('incorrect');
   });
 });
+
+describe('index laws', () => {
+  it.each([
+    ['simplify x³ × x⁴', 'x^{7}'],
+    ['simplify x⁵ ÷ x²', 'x^{3}'],
+    ['simplify 12a³b² ÷ 4ab', '3a^{2}b'],
+    ['simplify (x²)³', 'x^{6}'],
+    ['simplify 2x × 3x⁴', '6x^{5}'],
+    ['simplify x^10 ÷ x^4', 'x^{6}'],
+  ])('%s → %s', (input, answer) => expect(solve(input).answer).toBe(answer));
+
+  it('explains a negative power is not supported yet', () => expect(() => solve('simplify x² ÷ x⁵')).toThrow(/negative power/));
+});

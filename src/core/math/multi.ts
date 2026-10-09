@@ -11,7 +11,9 @@ export interface MTerm {
   mono: Mono;
 }
 
-const MAX_POWER = 6;
+const MAX_POWER = 20;
+/** Expanding something like (a + b + c)^9 would give hundreds of terms: too many to show. */
+const MAX_TERMS = 60;
 
 export function monoKey(m: Mono): string {
   return Object.keys(m)
@@ -93,6 +95,8 @@ export function multiTerms(node: Node): MTerm[] {
       return mulTerms(multiTerms(node.left), multiTerms(node.right));
     case 'div': {
       const r = multiTerms(node.right);
+      // Dividing by a single term like 2x² uses the index laws: x⁵ ÷ x² = x³
+      if (!isConst(r) && collectTerms(r).length === 1) return divideByTerm(multiTerms(node.left), collectTerms(r)[0]);
       if (!isConst(r)) throw new NonLinearError('Dividing by an expression containing a letter is not supported.');
       const d = constValue(r);
       if (d.isZero()) throw new NonLinearError('This divides by zero.');
@@ -111,7 +115,7 @@ export function multiTerms(node: Node): MTerm[] {
       }
       if (Number(n.n) > MAX_POWER) throw new NonLinearError('That power is too high.');
       let out: MTerm[] = [{ coef: Fraction.ONE, mono: {} }];
-      for (let i = 0; i < Number(n.n); i++) out = mulTerms(out, base);
+      for (let i = 0; i < Number(n.n); i++) out = collectTerms(mulTerms(out, base));
       return out;
     }
   }
@@ -130,7 +134,21 @@ function mulTerms(l: MTerm[], r: MTerm[]): MTerm[] {
   const out: MTerm[] = [];
   for (const a of l) for (const b of r) out.push({ coef: a.coef.mul(b.coef), mono: monoMul(a.mono, b.mono) });
   if (out.some((t) => Object.values(t.mono).some((p) => p > MAX_POWER))) throw new NonLinearError('That power is too high.');
+  if (out.length > MAX_TERMS) throw new NonLinearError('That expands to too many terms to show.');
   return out;
+}
+
+function divideByTerm(terms: MTerm[], by: MTerm): MTerm[] {
+  return terms.map((t) => {
+    const mono: Record<string, number> = { ...t.mono };
+    for (const [v, p] of Object.entries(by.mono)) {
+      const left = (mono[v] ?? 0) - p;
+      if (left < 0) throw new NonLinearError("That leaves a letter on the bottom of a fraction (a negative power), which isn't supported yet.");
+      if (left === 0) delete mono[v];
+      else mono[v] = left;
+    }
+    return { coef: t.coef.div(by.coef), mono };
+  });
 }
 
 /** Combine like terms, drop zeros, and sort conventionally. */
