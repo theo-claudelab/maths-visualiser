@@ -1,9 +1,11 @@
-import type { NodeId, TreeInput } from './tree';
+import { MAX_BRANCHES } from './tree';
+import type { TreeInput } from './tree';
 
 /**
  * A best-effort reader for Sparx-style frequency tree questions, e.g.
  * "120 people were asked if they like tea or coffee. 70 of the people were
  * male. 40 of the males like tea. 35 of the females like coffee."
+ * Any number of categories works: "walk, bus or car".
  *
  * It fills what it understands; the tree stays editable so anything it
  * misreads can be fixed by hand.
@@ -29,13 +31,11 @@ export function keyOf(phrase: string): string {
     .replace(/ing$/, '');
 }
 
-const tidyLabel = (phrase: string) =>
-  phrase
-    .trim()
-    .replace(/^(are|were|is|was|who|that|said they|said|say|went|go|goes)\s+/i, '')
-    .replace(/\s+/g, ' ')
-    .replace(/[,]+$/, '')
-    .trim();
+/** "take the bus" → "bus", "walk to school" → "walk", "like tea" → "tea": the words that name the group. */
+const tidyLabel = (phrase: string) => {
+  const words = phrase.replace(/[^a-z\s'-]/gi, ' ').split(/\s+/).filter((w) => w && !FILLER.has(w.toLowerCase()));
+  return words.length ? words.join(' ') : phrase.trim();
+};
 
 export function parseTreeQuestion(text: string): TreeInput | null {
   const sentences = text
@@ -48,33 +48,27 @@ export function parseTreeQuestion(text: string): TreeInput | null {
   const first = new RegExp(String.raw`(\d+)\s+([a-z]+)`, 'i').exec(sentences[0]);
   if (!first) return null;
   const rootNoun = first[2].toLowerCase();
-  const labels = { root: rootNoun, b0: '', b1: '', c0: '', c1: '' };
-  const values: Partial<Record<NodeId, string>> = { root: first[1] };
+  const levels: string[][] = [[], []];
+  const values: Record<string, string> = { root: first[1] };
 
-  // "…tea or coffee…" gives names for a pair of branches
-  const pairs: [string, string][] = [];
-  for (const s of sentences) {
-    const m = /(\w+(?:\s\w+)?)\s+or\s+(?:by\s+|a\s+|the\s+)?(\w+)/i.exec(s);
-    if (m) pairs.push([m[1].split(' ').pop()!, m[2]]);
+  // "…tea or coffee…" or "…walk, bus or car…" gives names for a set of branches
+  const lists: string[][] = [];
+  for (const s of text.replace(/\s+/g, ' ').split(/(?<=[.!?;\n])\s*/)) {
+    const m = /((?:\w+\s*,\s*)*\w+(?:\s\w+)?)\s+or\s+(?:by\s+|a\s+|the\s+)?(\w+)/i.exec(s);
+    if (m) lists.push([...m[1].split(/\s*,\s*/).map((x) => x.split(' ').pop()!), m[2]]);
   }
 
-  const branchKeys = () => [labels.b0, labels.b1].map(keyOf);
-  const leafKeys = () => [labels.c0, labels.c1].map(keyOf);
   const sameKey = (a: string, b: string) => !!a && !!b && (a === b || a.startsWith(b) || b.startsWith(a));
 
-  /** Find (or claim) the slot for a label at one level of the tree. */
-  const slot = (level: 'b' | 'c', phrase: string): 0 | 1 | null => {
+  /** Find (or add) the category for a phrase at one level of the tree. */
+  const slot = (level: number, phrase: string): number | null => {
     const k = keyOf(phrase);
     if (!k) return null;
-    const keys = level === 'b' ? branchKeys() : leafKeys();
-    for (const i of [0, 1] as const) if (sameKey(keys[i], k)) return i;
-    // Not seen yet: does an "A or B" pair tell us which slot it belongs in?
-    const free = keys[0] ? (keys[1] ? null : 1) : 0;
-    if (free === null) return null;
-    const label = tidyLabel(phrase);
-    if (level === 'b') labels[`b${free}`] = label;
-    else labels[`c${free}`] = label;
-    return free;
+    const i = levels[level].findIndex((l) => sameKey(keyOf(l), k));
+    if (i >= 0) return i;
+    if (levels[level].length >= MAX_BRANCHES) return null;
+    levels[level].push(tidyLabel(phrase));
+    return levels[level].length - 1;
   };
 
   let facts = 0;
@@ -100,58 +94,53 @@ export function parseTreeQuestion(text: string): TreeInput | null {
     const parentIsRoot = !parentPhrase || sameKey(keyOf(parentPhrase), keyOf(rootNoun)) || /^(them|those|these)$/i.test(parentPhrase);
 
     if (parentIsRoot) {
-      // Either a first-level branch, or (if it names a leaf) an "in total" fact
+      // Either a first-level branch, or (if it names a second-level category) an "in total" fact
       const k = keyOf(rest);
-      const leafIdx = leafKeys().findIndex((lk) => sameKey(lk, k));
+      const leafIdx = levels[1].findIndex((l) => sameKey(keyOf(l), k));
       if (inTotal || leafIdx >= 0) {
-        const i = leafIdx >= 0 ? leafIdx : slot('c', rest);
+        const i = leafIdx >= 0 ? leafIdx : slot(1, rest);
         if (i !== null) {
-          values[`t${i}` as NodeId] = value;
+          values[`t${i}`] = value;
           facts++;
         }
       } else {
-        const i = slot('b', rest);
+        const i = slot(0, rest);
         if (i !== null) {
-          values[`b${i}` as NodeId] = value;
+          values[`${i}`] = value;
           facts++;
         }
       }
     } else {
-      const b = slot('b', parentPhrase!);
-      const c = slot('c', rest);
+      const b = slot(0, parentPhrase!);
+      const c = slot(1, rest);
       if (b !== null && c !== null) {
-        values[`b${b}c${c}` as NodeId] = value;
+        values[`${b}-${c}`] = value;
         facts++;
       }
     }
   }
+  if (!facts) return null;
 
-  // Name any missing sibling from an "A or B" phrase, or as "not A"
-  for (const level of ['b', 'c'] as const) {
-    const [l0, l1] = level === 'b' ? [labels.b0, labels.b1] : [labels.c0, labels.c1];
-    if (l0 && l1) continue;
-    const known = l0 || l1;
-    const pair = pairs.find(([x, y]) => sameKey(keyOf(x), keyOf(known)) || sameKey(keyOf(y), keyOf(known)));
-    let other = '';
-    if (pair) other = sameKey(keyOf(pair[0]), keyOf(known)) ? pair[1] : pair[0];
-    else if (!known && pairs.length) {
+  // Complete each level from an "A, B or C" list that mentions it, or as "not A"
+  const used = new Set<string[]>();
+  for (const level of [0, 1]) {
+    const cats = levels[level];
+    const list = lists.find((l) => !used.has(l) && l.some((x) => cats.some((c) => sameKey(keyOf(c), keyOf(x)))));
+    if (list) {
+      used.add(list);
+      for (const x of list) if (!cats.some((c) => sameKey(keyOf(c), keyOf(x))) && cats.length < MAX_BRANCHES) cats.push(x);
+    } else if (!cats.length) {
       // e.g. "…like tea or coffee" with no fact naming either yet
-      const unused = pairs.find(([x, y]) => ![labels.b0, labels.b1, labels.c0, labels.c1].some((lb) => sameKey(keyOf(lb), keyOf(x)) || sameKey(keyOf(lb), keyOf(y))));
+      const unused = lists.find((l) => !used.has(l) && !levels.flat().some((c) => l.some((x) => sameKey(keyOf(c), keyOf(x)))));
       if (unused) {
-        if (level === 'b') [labels.b0, labels.b1] = unused;
-        else [labels.c0, labels.c1] = unused;
-        continue;
+        used.add(unused);
+        cats.push(...unused);
       }
     }
-    const fallback = known ? other || `not ${known}` : level === 'b' ? 'A' : 'X';
-    if (level === 'b') {
-      if (!labels.b0) labels.b0 = known ? fallback : 'A';
-      if (!labels.b1) labels.b1 = known ? fallback : 'B';
-    } else {
-      if (!labels.c0) labels.c0 = known ? fallback : 'X';
-      if (!labels.c1) labels.c1 = known ? fallback : 'Y';
-    }
+    if (cats.length === 1) cats.push(`not ${cats[0]}`);
   }
-
-  return facts ? { labels, values } : null;
+  if (!levels[0].length) levels[0].push('A', 'B');
+  // Nothing about a second split at all: a one-level tree
+  const twoLevels = levels[1].length > 0;
+  return { root: rootNoun, levels: twoLevels ? levels : [levels[0]], values };
 }
