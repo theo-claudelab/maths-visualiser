@@ -23,8 +23,7 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
  * other (an elastic collision, so they head back the way they came along the
  * line between them), leaving a soft ripple like a drop in water. They also
  * bounce off the edges of the screen.
- * Colours come from the --star CSS variable: light stars in dark mode,
- * dark "inverted" stars in light mode.
+ * Colours come from the --star CSS variable.
  */
 export function StarField() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -164,12 +163,6 @@ export function StarField() {
     const still = reducedMotion();
     readTheme();
     resize();
-    // Follow theme changes (the "dark" class on <html>); a still sky needs redrawing by hand
-    const observer = new MutationObserver(() => {
-      readTheme();
-      if (still) draw(0);
-    });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', resize);
 
     let raf = 0;
@@ -185,7 +178,6 @@ export function StarField() {
 
     return () => {
       cancelAnimationFrame(raf);
-      observer.disconnect();
       window.removeEventListener('resize', resize);
     };
   }, []);

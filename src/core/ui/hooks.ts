@@ -35,23 +35,6 @@ export function useStoredState<T>(key: string, initial: T): [T, (v: T | ((prev: 
   return [value, setValue];
 }
 
-export function useTheme(): [boolean, () => void] {
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
-  const toggle = useCallback(() => {
-    setDark((d) => {
-      const next = !d;
-      document.documentElement.classList.toggle('dark', next);
-      try {
-        localStorage.setItem('theme', next ? 'dark' : 'light');
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
-  return [dark, toggle];
-}
-
 /** Debounce a fast-changing value (e.g. typing) so expensive work runs once typing pauses. */
 export function useDebounced<T>(value: T, ms = 150): T {
   const [v, setV] = useState(value);

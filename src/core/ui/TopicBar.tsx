@@ -13,6 +13,8 @@ interface Props {
 }
 
 const SWIPE = 36;
+/** Opening tour: wait, glide to the end, pause, glide back. */
+const TOUR = { delay: 900, seconds: 6, minSpeed: 60, pause: 1100, back: 700 };
 
 /**
  * A scrollable strip of topics under the input box.
@@ -25,14 +27,77 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   const hovered = useRef(false);
   const drag = useRef<{ x: number; y: number; done: boolean } | null>(null);
   const strip = useRef<HTMLDivElement>(null);
+  const touring = useRef(false);
+  const stopTour = useRef<() => void>(() => {});
+  const [tour, setTour] = useState(false);
 
-  // Slide the selected topic into view (set scrollLeft directly: scrollIntoView could also move the locked page)
+  const centreOn = (id: string | undefined, behavior: ScrollBehavior) => {
+    const el = strip.current;
+    const chip = el?.querySelector<HTMLElement>(`[data-topic="${id}"]`);
+    if (!el || !chip) return el?.scrollTo({ left: 0, behavior });
+    el.scrollTo({ left: Math.max(0, chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2), behavior });
+  };
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
+
+  // When the site opens, the strip slowly scrolls past every topic, then glides back.
+  // Any touch, click, wheel or drag on it stops the tour straight away.
   useEffect(() => {
     const el = strip.current;
-    const chip = el?.querySelector<HTMLElement>(`[data-topic="${activeId}"]`);
-    if (!el || !chip) return;
-    const target = chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2;
-    el.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    let timer = 0;
+    let x = 0;
+    let last = 0;
+    const end = () => {
+      touring.current = false;
+      setTour(false);
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+    stopTour.current = end;
+    const glide = (now: number) => {
+      const max = el.scrollWidth - el.clientWidth;
+      const speed = Math.max(TOUR.minSpeed, max / TOUR.seconds);
+      x = Math.min(max, x + (speed * (now - last)) / 1000);
+      last = now;
+      el.scrollLeft = x;
+      if (x < max) raf = requestAnimationFrame(glide);
+      else
+        timer = window.setTimeout(() => {
+          centreOn(activeRef.current, 'smooth');
+          timer = window.setTimeout(end, TOUR.back);
+        }, TOUR.pause);
+    };
+    timer = window.setTimeout(() => {
+      if (el.scrollWidth - el.clientWidth < 4) return end();
+      touring.current = true;
+      setTour(true);
+      x = el.scrollLeft;
+      last = performance.now();
+      raf = requestAnimationFrame(glide);
+    }, TOUR.delay);
+    const stop = () => touring.current && end();
+    const opts = { passive: true } as const;
+    for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.addEventListener(ev, stop, opts);
+    return () => {
+      end();
+      for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.removeEventListener(ev, stop);
+    };
+  }, []);
+
+  // Slide the selected topic into view (set scrollLeft directly: scrollIntoView could also move the locked page)
+  const firstActive = useRef(true);
+  useEffect(() => {
+    // On load the tour runs first and ends on the active topic (with reduced motion there is no tour,
+    // so jump straight there). After that, a topic chosen by typing interrupts the tour.
+    if (firstActive.current) {
+      firstActive.current = false;
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) centreOn(activeId, 'auto');
+      return;
+    }
+    stopTour.current();
+    centreOn(activeId, 'smooth');
   }, [activeId]);
 
   // Enter while hovering the strip opens (or closes) the full list, even if the input box has focus
@@ -84,7 +149,14 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
         title="Tap a topic, or swipe down (or hover and press Enter) for every example"
       >
         {/* A scroller clips anything outside it, shadows included, so pad it to give the glow room (negative margins keep the layout) */}
-        <div ref={strip} className="topic-strip relative -mx-4 -my-5 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-5">
+        <div
+          ref={strip}
+          className={cx(
+            'topic-strip relative -mx-4 -my-5 flex scroll-px-4 gap-2 overflow-x-auto px-4 py-5 sm:-mx-12 sm:scroll-px-12 sm:px-12',
+            // Snapping would fight the slow glide of the opening tour
+            !tour && 'snap-x',
+          )}
+        >
           {topics.map((t) => {
             const isOpen = open === t.id;
             const isActive = activeId === t.id;

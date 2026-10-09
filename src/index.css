@@ -2,37 +2,8 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Dark only: there is no light theme */
 :root {
-  --bg: #f6f6f3;
-  --surface: #ffffff;
-  --surface-2: #f1f1ed;
-  --line: #e4e3dd;
-  --fg: #1b1b1f;
-  --muted: #6d6c75;
-  --accent: #4f46e5;
-  --accent-fg: #ffffff;
-  --accent-soft: #eceafd;
-  --warn: #b45309;
-  --warn-soft: #fff6e5;
-  --good: #047857;
-  --good-soft: #e7f7ef;
-  --bad: #be123c;
-  --bad-soft: #fdecef;
-  --grid: #e9e8e2;
-  --axis: #8a8993;
-  --s1: #4f46e5;
-  --s2: #0d9488;
-  --s3: #d97706;
-  --s4: #db2777;
-  --s5: #0284c7;
-  --s6: #65a30d;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
-  /* Background stars: in light mode the sky is "inverted", with soft indigo dots */
-  --star: 67, 56, 202;
-  --star-strength: 0.42;
-}
-
-.dark {
   --bg: #0d0e12;
   --surface: #16181e;
   --surface-2: #1d2027;
@@ -161,7 +132,16 @@ input[type='number']::-webkit-inner-spin-button {
 /* The topic strip scrolls sideways with soft faded edges and no scrollbar */
 .topic-strip {
   scrollbar-width: none;
-  mask-image: linear-gradient(to right, transparent, black 1rem, black calc(100% - 2rem), transparent);
+  /* The same soft fade on both edges, as wide as the side padding so the first and last chips start clear of it */
+  --fade: 1rem;
+  mask-image: linear-gradient(to right, transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+  /* When everything fits, sit in the middle; when it doesn't, start at the left */
+  justify-content: safe center;
+}
+@media (min-width: 40rem) {
+  .topic-strip {
+    --fade: 3rem;
+  }
 }
 .topic-strip::-webkit-scrollbar {
   display: none;
