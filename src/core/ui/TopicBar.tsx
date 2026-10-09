@@ -16,11 +16,11 @@ interface Props {
 
 const SWIPE = 36;
 /**
- * The idle tour steps from topic to topic: a gentle `glide` ms to bring the next one to the middle of the
- * dial (where it's flattest and easiest to read), then `dwell` ms resting there. It turns round at the
- * ends. Any interaction pauses it; it picks up again after `idle` ms of leaving it alone.
+ * The idle tour glides slowly and steadily through the topics at `speed` px/s, with no stops: it eases
+ * into a gentle turn at each end (over about `turn` seconds) and heads back. Any interaction pauses it;
+ * it picks up again after `idle` ms of leaving it alone.
  */
-const TOUR = { delay: 1200, glide: 1100, dwell: 1600, idle: 10000 };
+const TOUR = { delay: 1200, speed: 26, turn: 1.2, idle: 10000 };
 
 /**
  * A scrollable strip of topics under the input box.
@@ -77,37 +77,34 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     let timer = 0;
     let resume = 0;
     let touring = false;
-    let leg = { from: 0, to: 0, ms: 1, started: 0 };
-    let forwards = true;
+    // A steady glide: speed up to full speed, keep it, and slow down smoothly just in time to turn
+    // round at each end. Kept as a float so slow speeds don't get lost to whole-pixel rounding.
+    let dir = 1;
+    let v = 0;
+    let x = 0;
+    let last = 0;
+    const accel = TOUR.speed / TOUR.turn;
     const glide = (now: number) => {
-      const p = Math.min(1, (now - leg.started) / leg.ms);
-      el.scrollLeft = leg.from + (leg.to - leg.from) * ((1 - Math.cos(Math.PI * p)) / 2);
-      if (p < 1) raf = requestAnimationFrame(glide);
-      else timer = window.setTimeout(nextLeg, TOUR.dwell);
-    };
-    /** Scroll positions that put each topic in the middle (the ends can't go past the start or end). */
-    const stops = () => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
       const max = el.scrollWidth - el.clientWidth;
-      const all = [...el.querySelectorAll<HTMLElement>('[data-topic]')].map((c) => {
-        const box = el.getBoundingClientRect();
-        const r = c.getBoundingClientRect();
-        const centre = r.left - box.left + el.scrollLeft + r.width / 2;
-        return Math.max(0, Math.min(max, Math.round(centre - el.clientWidth / 2)));
-      });
-      return [...new Set(all)].sort((a, b) => a - b);
+      // Something else moved the strip (a resize, say): carry on from there
+      if (Math.abs(el.scrollLeft - x) > 2) x = el.scrollLeft;
+      const ahead = dir > 0 ? max - x : x;
+      // Distance needed to stop from this speed: start slowing once we're that close to the end
+      const stopping = (v * v) / (2 * accel);
+      const want = ahead <= stopping + 0.5 ? 0 : TOUR.speed;
+      v = want > v ? Math.min(want, v + accel * dt) : Math.max(want, v - accel * dt);
+      if (v === 0 && want === 0) dir = -dir; // stopped at the end: turn round
+      x = Math.max(0, Math.min(max, x + dir * v * dt));
+      el.scrollLeft = x;
+      raf = requestAnimationFrame(glide);
     };
-    // On to the next topic in the current direction, turning round at the ends
     const nextLeg = () => {
-      const list = stops();
-      if (list.length < 2) return;
-      const here = el.scrollLeft;
-      let to = forwards ? list.find((x) => x > here + 40) : [...list].reverse().find((x) => x < here - 40);
-      if (to === undefined) {
-        forwards = !forwards;
-        to = forwards ? list.find((x) => x > here + 40) : [...list].reverse().find((x) => x < here - 40);
-      }
-      if (to === undefined) return;
-      leg = { from: here, to, ms: TOUR.glide, started: performance.now() };
+      if (el.scrollWidth - el.clientWidth < 4) return;
+      x = el.scrollLeft;
+      v = 0;
+      last = performance.now();
       raf = requestAnimationFrame(glide);
     };
     const start = () => {
