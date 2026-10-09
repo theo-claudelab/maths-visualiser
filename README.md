@@ -55,3 +55,7 @@ Solvers don't output strings: they mutate a `Workspace` whose terms have stable 
 2. Write a `Scene` component using `useStepper`, `Stage`, `CheckBar` and the `core/viz` pieces.
 3. Export a `TopicModule` (with `recognise()` and examples) from `index.ts` and add it to `src/topics.ts`.
 4. `src/topics.test.ts` checks that every example routes to its own topic, and `src/frames.test.ts` checks every animation frame. Both pick up new topics automatically.
+
+## Deploying
+
+The live site is **https://maths-visualiser-seven.vercel.app**. Vercel is connected to this repository, so every push to `main` builds and deploys it automatically (pushes to other branches get their own preview URLs).
