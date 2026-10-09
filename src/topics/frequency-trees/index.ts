@@ -1,0 +1,30 @@
+import type { TopicModule } from '@/core/topic';
+import { TreeScene } from './components/TreeScene';
+import { parseTreeQuestion } from './logic/parse';
+import { emptyTree } from './logic/tree';
+import type { TreeInput } from './logic/tree';
+
+type Problem = { tree: TreeInput; mode: 'setup' | 'solve' };
+
+export const frequencyTrees: TopicModule<Problem> = {
+  id: 'frequency-trees',
+  name: 'Frequency trees',
+  examples: [
+    { label: 'Blank frequency tree', input: 'frequency tree' },
+    {
+      label: '120 people… tea or coffee',
+      input: '120 people were asked if they like tea or coffee. 70 of the people were male. 40 of the males like tea. 35 of the females like coffee.',
+    },
+    { label: '80 students… walk or bus', input: '80 students. 35 are boys. 12 of the boys walk. 20 of the girls take the bus. 37 students walk in total.' },
+  ],
+  recognise(input) {
+    const mentionsTree = /\b(frequency\s*)?tree\b/i.test(input);
+    const text = input.replace(/\b(frequency\s*)?tree\b:?/gi, '').trim();
+    const words = text.split(/\s+/).filter((w) => /[a-z]/i.test(w)).length;
+    const parsed = words >= 4 ? parseTreeQuestion(text) : null;
+    if (parsed && (mentionsTree || Object.keys(parsed.values).length >= 3)) return { problem: { tree: parsed, mode: 'solve' }, badge: 'Frequency tree' };
+    if (mentionsTree) return { problem: { tree: emptyTree(), mode: 'setup' }, badge: 'Frequency tree' };
+    return null;
+  },
+  Scene: TreeScene,
+};

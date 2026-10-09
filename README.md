@@ -1,0 +1,57 @@
+# Maths Visualiser
+
+One box, any GCSE problem. Type an inequality, equation, quadratic, graph inequalities or a frequency tree question, and the working plays out step by step: terms slide across the sign, cancel, merge and flip.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # unit tests for all the maths
+npm run build    # typecheck + production build into dist/
+```
+
+## What you can type
+
+One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or hover it and press Enter) for every example.
+
+| Topic | Try typing |
+| --- | --- |
+| Inequalities & equations | `3x - 5 < 10`, `-3 < 2x + 1 ≤ 7`, `3(x - 2) = x + 4` |
+| Algebra | `3a + 2b - a + 5b`, `expand 4(a + 2b) - 3(a - b)`, `factorise 6x² - 9x`, `3a + 2b when a = 4 and b = -1`, `make x the subject of y = 3x + 2` |
+| Quadratics | `x² + 5x + 6 = 0`, `2x² + 3x - 2 = 0`, `x² + 4x + 1 = 0`, `factorise x² - 25`, `(x + 3)(x - 2)` |
+| Simultaneous equations | `2x + 3y = 13, x - y = 4`, `y = 2x + 1, 3x + y = 11` |
+| Graphs | `y > 1, x ≥ 0, x + y ≤ 4` |
+| Number lines | `number line` |
+| Frequency tables | `x: 0, 1, 2, 3 f: 3, 7, 5, 4`, `0<x≤10: 4, 10<x≤20: 9`, `3, 5, 2, 5, 7, 3`, `frequency table` |
+| Frequency trees | `frequency tree`, or paste a question |
+| Probability | `red 0.2, blue 0.35, green x, yellow 2x`, `3 red and 5 blue, two picked without replacement`, `two dice, total of 7` |
+| Percentages | `increase £80 by 15%`, `percentage change from 40 to 50`, `after a 20% increase it costs £60`, `£2000 at 3% compound interest for 5 years` |
+
+## Structure
+
+```
+src/
+  App.tsx            the single screen: CommandBar + whichever Scene matched
+  topics.ts          the topic modules: routing order, and display order for the topic bar
+  core/
+    math/            Fraction (exact bigint), parser, LaTeX printer, single- and multi-letter expansion   ← pure, tested
+    algebra/         Workspace: a line of working where every term keeps an id across steps          ← pure, tested
+    steps/           Step/Token types, useStepper, Stage (the animated working), MathLine
+    ui/              CommandBar, TopicBar, CheckBar, primitives, hooks
+    viz/             NumberLine, Plot, Chart
+    router.ts        asks each topic whether it recognises the input
+  topics/<topic>/
+    logic/           pure solvers returning Step[] with animation frames (+ *.test.ts)
+    components/      the Scene for that topic
+    index.ts         exports a TopicModule
+```
+
+### How the animation works
+
+Solvers don't output strings: they mutate a `Workspace` whose terms have stable ids. Each operation (`addToAll`, `divideAll`, `collect`, `expand`, `reverse`, …) returns a few frames. For example: "+5 appears on both sides", then "−5 and +5 cancel", then "10 + 5 becomes 15", with the token that started as `10` keeping its id. `MathLine` renders tokens with motion layout animations keyed by id, so tokens move instead of being redrawn.
+
+### Adding a topic
+
+1. Write pure logic in `src/topics/<id>/logic/` returning `Step[]`. Use `Workspace` for algebra so you get frames for free. Add tests next to it.
+2. Write a `Scene` component using `useStepper`, `Stage`, `CheckBar` and the `core/viz` pieces.
+3. Export a `TopicModule` (with `recognise()` and examples) from `index.ts` and add it to `src/topics.ts`.
+4. `src/topics.test.ts` checks that every example routes to its own topic, and `src/frames.test.ts` checks every animation frame. Both pick up new topics automatically.

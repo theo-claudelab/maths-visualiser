@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { route } from './core/router';
+import { topics } from './topics';
+
+/** Every example must be recognised by the topic that offers it: this catches topics stealing each other's inputs. */
+describe('routing', () => {
+  for (const t of topics) {
+    for (const ex of t.examples) {
+      it(`${t.id}: ${ex.input}`, () => {
+        const r = route(ex.input, topics);
+        expect(r.kind === 'match' ? r.module.id : r.kind === 'error' ? `error: ${r.message}` : r.kind).toBe(t.id);
+      });
+    }
+  }
+
+  it.each([
+    ['3x - 5 = 10', 'linear'],
+    ['expand 3(x + 2)', 'algebra'],
+    ['factorise 6x + 9', 'algebra'],
+    ['factorise x^2 + 5x + 6', 'quadratics'],
+    ['(x + 3)(x - 2)', 'quadratics'],
+    ['y > 2x + 1, x < 3', 'graph'],
+    ['2x + y = 7, x - y = 2', 'simultaneous'],
+    ['15% of 80', 'percentages'],
+    ['40 people. 25 are boys. 10 of the boys walk. 5 of the girls walk.', 'frequency-trees'],
+    ['two dice, sum of 8', 'probability'],
+    ['red 0.5, blue x', 'probability'],
+    ['1, 2, 2, 3, 3, 3, 4', 'frequency-tables'],
+  ])('%s → %s', (input, id) => {
+    const r = route(input, topics);
+    expect(r.kind === 'match' ? r.module.id : r.kind === 'error' ? `error: ${r.message}` : r.kind).toBe(id);
+  });
+});

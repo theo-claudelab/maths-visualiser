@@ -1,0 +1,29 @@
+import type { TopicModule } from './core/topic';
+import { algebra } from './topics/algebra';
+import { frequencyTables } from './topics/frequency-tables';
+import { frequencyTrees } from './topics/frequency-trees';
+import { graph, linear, numberLine } from './topics/inequalities';
+import { percentages } from './topics/percentages';
+import { probability } from './topics/probability';
+import { quadratics } from './topics/quadratics';
+import { simultaneous } from './topics/simultaneous';
+
+/**
+ * Every kind of problem the box understands, asked in this order whether
+ * they recognise the input, so the most specific come first.
+ */
+export const topics: TopicModule[] = [
+  frequencyTables,
+  frequencyTrees,
+  percentages,
+  probability,
+  numberLine,
+  simultaneous,
+  graph,
+  quadratics,
+  algebra,
+  linear,
+];
+
+/** The order topics appear in the topic bar. */
+export const showcase: TopicModule[] = [linear, algebra, quadratics, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages];
