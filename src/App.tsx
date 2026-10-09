@@ -16,7 +16,7 @@ export default function App() {
   const result = useMemo(() => route(debounced, topics), [debounced]);
   const matched = result.kind === 'match';
   const big = !matched;
-  const { header, hidden, onScroll } = useHideOnScroll(matched, debounced);
+  const { header, hidden, handlers } = useHideOnScroll(matched, debounced);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
@@ -63,7 +63,7 @@ export default function App() {
         </motion.div>
       </motion.div>
 
-      <main onScroll={onScroll} className="scroll-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <main {...handlers} className="scroll-area relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <AnimatePresence mode="wait">
           {result.kind === 'match' && (
@@ -85,14 +85,19 @@ export default function App() {
   );
 }
 
-const NUDGE = 8; // pixels of scrolling in one direction before the bar reacts
-const SETTLE = 450; // ms to ignore scrolling while the bar slides (the answer area resizing moves it too)
+const NUDGE = 4; // pixels of movement in one direction before the bar reacts: even a slight scroll counts
+const SETTLE = 450; // ms to ignore movement while the bar slides (the answer area resizing moves it too)
 
-/** Hide the header while scrolling down through an answer; show it when scrolling up or near the top. */
+/**
+ * Hide the header as soon as you scroll down over an answer, and bring it back as soon as you
+ * scroll up. It listens to the gesture itself (wheel, finger), not just the scroll position, so it
+ * still works when the answer is too short to scroll at all.
+ */
 function useHideOnScroll(active: boolean, key: string) {
   const header = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState(false);
-  const last = useRef(0);
+  const lastScroll = useRef(0);
+  const lastTouch = useRef<number | null>(null);
   const travel = useRef(0);
   const settling = useRef(0);
 
@@ -106,16 +111,31 @@ function useHideOnScroll(active: boolean, key: string) {
   // A new problem, or going back to the start screen, always shows the bar
   useEffect(() => set(false), [active, key]);
 
-  const onScroll = (e: React.UIEvent<HTMLElement>) => {
-    const y = e.currentTarget.scrollTop;
-    const dy = y - last.current;
-    last.current = y;
-    if (!active || performance.now() < settling.current) return;
-    if (y < 24) return set(false);
+  /** Some movement: positive is down (towards the end of the answer). */
+  const nudge = (dy: number) => {
+    if (!active || !dy || performance.now() < settling.current) return;
     // Count how far we've gone in the current direction; a change of direction starts again
     travel.current = Math.sign(dy) === Math.sign(travel.current) ? travel.current + dy : dy;
     if (travel.current > NUDGE) set(true);
     else if (travel.current < -NUDGE) set(false);
   };
-  return { header, hidden, onScroll };
+
+  const handlers = {
+    onWheel: (e: React.WheelEvent) => nudge(e.deltaY),
+    onTouchStart: (e: React.TouchEvent) => (lastTouch.current = e.touches[0].clientY),
+    onTouchMove: (e: React.TouchEvent) => {
+      const y = e.touches[0].clientY;
+      if (lastTouch.current !== null) nudge(lastTouch.current - y); // finger up = scrolling down
+      lastTouch.current = y;
+    },
+    onTouchEnd: () => (lastTouch.current = null),
+    // Dragging the scrollbar and other scrolling with no wheel or finger
+    onScroll: (e: React.UIEvent<HTMLElement>) => {
+      const y = e.currentTarget.scrollTop;
+      const dy = y - lastScroll.current;
+      lastScroll.current = y;
+      nudge(dy);
+    },
+  };
+  return { header, hidden, handlers };
 }
