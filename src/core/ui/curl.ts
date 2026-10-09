@@ -131,8 +131,19 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
       }
       ctx.globalAlpha = 1;
     };
+    // Chips fade their colours and glow in and out (CSS transitions). Keep redrawing every frame until
+    // they've finished, otherwise the drawing would freeze on the first frame of the fade.
+    let busyUntil = 0;
     const schedule = () => {
-      raf ||= requestAnimationFrame(draw);
+      raf ||= requestAnimationFrame(tick);
+    };
+    const tick = (now: number) => {
+      draw();
+      if (now < busyUntil) raf = requestAnimationFrame(tick);
+    };
+    const busy = (ms = 450) => {
+      busyUntil = Math.max(busyUntil, performance.now() + ms);
+      schedule();
     };
 
     const layout = () => {
@@ -159,10 +170,12 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
     ro.observe(frame);
     el.addEventListener('scroll', schedule, { passive: true });
     // Redraw when a chip changes (selected, opened, hovered)
-    const mo = new MutationObserver(schedule);
+    const mo = new MutationObserver(() => busy());
     mo.observe(el, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'data-hover'], childList: true, characterData: true });
-    el.addEventListener('pointerover', schedule);
-    el.addEventListener('pointerout', schedule);
+    // A transition starting anywhere in the strip (hover, select, open) keeps the drawing live until it ends
+    const onTransition = (e: TransitionEvent) => busy(e.elapsedTime ? 100 : 500);
+    el.addEventListener('transitionrun', onTransition);
+    el.addEventListener('transitionend', onTransition);
     void document.fonts?.ready.then(schedule);
 
     // The drawing is bent but the real chips are not. Work out which chip is drawn under the pointer
@@ -206,8 +219,8 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
       ro.disconnect();
       mo.disconnect();
       el.removeEventListener('scroll', schedule);
-      el.removeEventListener('pointerover', schedule);
-      el.removeEventListener('pointerout', schedule);
+      el.removeEventListener('transitionrun', onTransition);
+      el.removeEventListener('transitionend', onTransition);
       el.removeEventListener('click', onClick, true);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
