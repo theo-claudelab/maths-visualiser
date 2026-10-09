@@ -9,6 +9,7 @@ import { polynomials } from './topics/polynomials';
 import { probability } from './topics/probability';
 import { quadratics } from './topics/quadratics';
 import { simultaneous } from './topics/simultaneous';
+import { trigonometry } from './topics/trigonometry';
 
 /**
  * Every kind of problem the box understands, asked in this order whether
@@ -18,6 +19,7 @@ export const topics: TopicModule[] = [
   frequencyTables,
   frequencyTrees,
   percentages,
+  trigonometry,
   probability,
   numberLine,
   lines,
@@ -30,4 +32,4 @@ export const topics: TopicModule[] = [
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, lines, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages];
+export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, lines, trigonometry, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages];
