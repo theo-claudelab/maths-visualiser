@@ -23,6 +23,8 @@ export const CheckIcon = (p: IconProps) => base(p, <path d="m5 12 5 5 9-10" />);
 export const XIcon = (p: IconProps) => base(p, <path d="M6 6l12 12M18 6 6 18" />);
 export const AlertIcon = (p: IconProps) =>
   base(p, <><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v4M12 17h.01" /></>);
+/** Share: a box with an arrow coming up out of it. */
+export const ShareIcon = (p: IconProps) => base(p, <><path d="M12 15V3M8 7l4-4 4 4" /><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" /></>);
 export const PlusIcon = (p: IconProps) => base(p, <path d="M12 5v14M5 12h14" />);
 export const DiceIcon = (p: IconProps) =>
   base(p, <><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8.5" cy="8.5" r="1" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /></>);

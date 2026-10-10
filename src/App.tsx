@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { route } from './core/router';
+import { sharedQuestion, syncAddress } from './core/share';
 import { CommandBar } from './core/ui/CommandBar';
 import { useDebounced, useStoredState } from './core/ui/hooks';
 import { cx } from './core/ui/primitives';
@@ -12,7 +13,8 @@ import { SPRING, SPRING_SOFT } from './core/ui/motion';
 const PLACEHOLDERS = topics.flatMap((t) => t.examples.slice(0, 2).map((e) => e.input)).filter((p) => p.length < 32);
 /** The whole app: one box, and whatever it recognises plays out underneath. */
 export default function App() {
-  const [input, setInput] = useStoredState('input', '');
+  // A share link's question wins over the one remembered from last time
+  const [input, setInput] = useStoredState('input', '', sharedQuestion);
   const debounced = useDebounced(input, 300);
   const result = useMemo(() => route(debounced, topics), [debounced]);
   const matched = result.kind === 'match';
@@ -20,6 +22,7 @@ export default function App() {
   const { header, headerHeight, hidden, handlers } = useHideOnScroll(matched, input);
   const main = useRef<HTMLElement>(null);
   useScrollKeys(main);
+  useEffect(() => syncAddress(matched ? debounced : null), [matched, debounced]);
   // Enter shows the first step. If it's pressed straight after typing, wait until the question has been read
   // and its working is on screen (child effects run first, so the stage is listening by the time this runs).
   const [startPending, setStartPending] = useState(false);

@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RichText, Tex } from '../ui/Tex';
 import { cx } from '../ui/primitives';
-import { AlertIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, LightbulbIcon, RotateIcon } from '../ui/icons';
+import { AlertIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, LightbulbIcon, RotateIcon, ShareIcon } from '../ui/icons';
+import { shareLink } from '../share';
 import { MathLine } from './MathLine';
 import type { Line } from './types';
 import { lineLatex } from './types';
@@ -203,10 +204,48 @@ function Controls({ stepper }: { stepper: Stepper }) {
           </button>
         ))}
       </div>
-      <p className="mt-2 hidden text-xs text-muted sm:block">
-        <kbd className="font-sans">→</kbd> next · <kbd className="font-sans">←</kbd> back · type to ask something new
-      </p>
+      <div className="mt-2 flex items-center">
+        <p className="hidden text-xs text-muted sm:block">
+          <kbd className="font-sans">→</kbd> next · <kbd className="font-sans">←</kbd> back · type to ask something new
+        </p>
+        <ShareButton step={index} />
+      </div>
     </div>
+  );
+}
+
+/** Copies a link that opens this question at this step (or uses the phone's share sheet). */
+function ShareButton({ step }: { step: number }) {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = shareLink(step);
+    // Phones and tablets: the system share sheet
+    if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ url, title: 'Maths walkthrough' });
+      } catch {
+        /* closed without sharing */
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('Copy this link:', url);
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+  return (
+    <button type="button" onClick={share} title="Copy a link to this step" className="ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-muted transition hover:bg-surface-2 hover:text-fg">
+      <ShareIcon size={14} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span key={copied ? 'done' : 'share'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>
+          {copied ? 'Link copied' : 'Share'}
+        </motion.span>
+      </AnimatePresence>
+    </button>
   );
 }
 

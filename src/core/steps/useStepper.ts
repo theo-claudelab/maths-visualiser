@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { takeSharedStep } from '../share';
 import type { Line, Step } from './types';
 import { lineLatex } from './types';
 
@@ -29,8 +30,10 @@ export interface Stepper {
 
 /** State for stepping through a solution, auto-playing each step's animation frames. */
 export function useStepper(steps: Step[]): Stepper {
-  const [index, setIndex] = useState(-1);
-  const [frame, setFrame] = useState(0);
+  // A share link can open the first walkthrough at a particular step (with its animation already finished)
+  const [shared] = useState(() => takeSharedStep(steps.length));
+  const [index, setIndex] = useState(shared ?? -1);
+  const [frame, setFrame] = useState(() => (shared === null ? 0 : Math.max(0, (steps[shared]?.frames?.length ?? 1) - 1)));
   const [hintFor, setHintFor] = useState<number | null>(null);
 
   const step = steps[index];
