@@ -23,6 +23,7 @@ One box for everything. Under it, a scrollable topic bar: tap a topic for its ex
 | Ratio & proportion | `share £60 between Amy and Ben in the ratio 2:3`, `simplify 12:18`, `the ratio of boys to girls is 3:5. there are 24 boys. how many girls?`, `write 4:10 in the form 1:n`, `3 pens cost £4.20, how much do 7 cost?`, `4 workers take 6 days… how long would 3 workers take?` |
 | Surds | `simplify √72`, `√12 + √27`, `2√3 × 5√6`, `(2 + √3)(1 − √3)`, `(3 + √5)²`, `rationalise 5/√2`, `6/(3 + √2)` |
 | Area & volume | `area of a circle with radius 5 cm`, `area of a trapezium parallel sides 3 and 5 height 4`, `sector radius 6 cm angle 60°`, `volume of a cylinder radius 3 height 10`, `surface area of a cone r = 3, h = 4`, `volume of a sphere radius 6 in terms of π` |
+| Sequences | `nth term of 3, 7, 11, 15`, `nth term of 2, 6, 12, 20, 30`, `next two terms of 3, 6, 12, 24`, `20th term of 3, 7, 11, 15`, `is 151 in the sequence 3, 7, 11, 15?`, `first 5 terms of n² + 3` |
 | Averages | `mean, median, mode and range of 4, 7, 7, 9, 12`, `median of 12, 5, 9, 3`, `mode of 2, 3, 3, 5, 5, 6`, `mean of 6, 7, 9, 10 and x is 8` |
 | Rounding | `round 3.14159 to 2 decimal places`, `round 45678 to 3 significant figures`, `0.004567 to 2 sf`, `round 3456 to the nearest 100`, `estimate 4.87 × 21.3 ÷ 0.48`, `error interval for 7.4 rounded to 1 dp` |
 | Factors & primes | `prime factors of 360`, `HCF of 84 and 120`, `LCM of 12 and 18`, `HCF and LCM of 24 and 36`, `factors of 36`, `is 91 prime?` |

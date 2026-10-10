@@ -13,6 +13,7 @@ import { pythagoras } from './topics/pythagoras';
 import { quadratics } from './topics/quadratics';
 import { area } from './topics/area';
 import { averages } from './topics/averages';
+import { sequences } from './topics/sequences';
 import { ratio } from './topics/ratio';
 import { rounding } from './topics/rounding';
 import { simultaneous } from './topics/simultaneous';
@@ -27,6 +28,7 @@ import { trigonometry } from './topics/trigonometry';
 export const topics: TopicModule[] = [
   area,
   averages,
+  sequences,
   rounding,
   surds,
   factors,
@@ -50,4 +52,4 @@ export const topics: TopicModule[] = [
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];
+export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];
