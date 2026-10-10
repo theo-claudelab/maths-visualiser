@@ -21,6 +21,7 @@ One box for everything. Under it, a scrollable topic bar: tap a topic for its ex
 | Straight lines | `y = 2x + 1`, `2y + 4x = 8`, `(1, 3) and (4, 9)`, `gradient 3 through (2, 5)`, `parallel to y = 2x - 3 through (1, 6)`, `perpendicular to y = 2x + 1 through (4, 1)` |
 | Fractions | `2/3 + 1/4`, `2 3/4 - 1 2/3`, `3/4 × 2/5`, `3/4 ÷ 2/5`, `simplify 18/24`, `17/5 as a mixed number`, `3/5 of 40`, `3/8 as a decimal` |
 | Ratio & proportion | `share £60 between Amy and Ben in the ratio 2:3`, `simplify 12:18`, `the ratio of boys to girls is 3:5. there are 24 boys. how many girls?`, `write 4:10 in the form 1:n`, `3 pens cost £4.20, how much do 7 cost?`, `4 workers take 6 days… how long would 3 workers take?` |
+| Surds | `simplify √72`, `√12 + √27`, `2√3 × 5√6`, `(2 + √3)(1 − √3)`, `(3 + √5)²`, `rationalise 5/√2`, `6/(3 + √2)` |
 | Rounding | `round 3.14159 to 2 decimal places`, `round 45678 to 3 significant figures`, `0.004567 to 2 sf`, `round 3456 to the nearest 100`, `estimate 4.87 × 21.3 ÷ 0.48`, `error interval for 7.4 rounded to 1 dp` |
 | Factors & primes | `prime factors of 360`, `HCF of 84 and 120`, `LCM of 12 and 18`, `HCF and LCM of 24 and 36`, `factors of 36`, `is 91 prime?` |
 | Standard form | `45000 in standard form`, `0.00032 in standard form`, `3.2 × 10⁻³ as an ordinary number`, `(6 × 10⁵) × (4 × 10³)`, `(8 × 10⁶) ÷ (2 × 10²)`, `(3 × 10⁴) + (5 × 10³)` |
