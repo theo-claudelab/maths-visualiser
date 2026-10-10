@@ -11,6 +11,7 @@ import { polynomials } from './topics/polynomials';
 import { probability } from './topics/probability';
 import { pythagoras } from './topics/pythagoras';
 import { quadratics } from './topics/quadratics';
+import { area } from './topics/area';
 import { ratio } from './topics/ratio';
 import { rounding } from './topics/rounding';
 import { simultaneous } from './topics/simultaneous';
@@ -23,6 +24,7 @@ import { trigonometry } from './topics/trigonometry';
  * they recognise the input, so the most specific come first.
  */
 export const topics: TopicModule[] = [
+  area,
   rounding,
   surds,
   factors,
@@ -46,4 +48,4 @@ export const topics: TopicModule[] = [
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, lines, pythagoras, trigonometry, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];
+export const showcase: TopicModule[] = [linear, algebra, quadratics, polynomials, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];
