@@ -21,7 +21,6 @@ export const algebra: TopicModule<AlgebraSolution> = {
     { input: 'expand 4(a + 2b) - 3(a - b)' },
     { input: 'factorise 6x² - 9x' },
     { input: '3a + 2b when a = 4 and b = -1' },
-    { input: 'make x the subject of y = 3x + 2' },
     { input: 'rearrange v = u + at for t' },
     { input: 'simplify x³ × x⁴ ÷ x⁹' },
     { input: 'simplify (x + 1)⁻²' },
