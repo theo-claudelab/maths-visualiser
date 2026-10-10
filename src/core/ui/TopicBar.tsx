@@ -303,8 +303,8 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
                 }}
                 aria-expanded={isOpen}
                 className={cx(
-                  'relative shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition',
-                  isOpen ? 'border-accent bg-accent text-accent-fg shadow-sm' : isActive ? 'border-accent/50 bg-accent-soft text-accent' : 'border-line bg-surface text-muted data-[hover]:border-accent/40 data-[hover]:text-fg focus-visible:border-accent focus-visible:text-fg',
+                  'relative shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition data-[hover]:scale-105',
+                  isOpen ? 'border-accent bg-accent text-accent-fg shadow-sm' : isActive ? 'border-accent/50 bg-accent-soft text-accent' : 'border-line bg-surface text-muted data-[hover]:border-accent/40 data-[hover]:text-fg data-[hover]:shadow-[0_0_10px_1px_color-mix(in_oklab,var(--accent)_40%,transparent)] focus-visible:border-accent focus-visible:text-fg',
                   // In dark mode the selected topic glows softly purple
                   (isOpen || isActive) && 'dark:shadow-[0_0_12px_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_0_22px_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]',
                 )}

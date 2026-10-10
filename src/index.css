@@ -192,3 +192,24 @@ input[type='number']::-webkit-inner-spin-button {
 .topic-strip::-webkit-scrollbar {
   display: none;
 }
+
+/*
+ * Every button glows softly and grows a little under the mouse. This uses the separate `scale` property and a
+ * drop-shadow filter, so it adds to each button's own shadow and to motion's transforms rather than replacing
+ * them. Only for real hover (not taps, which would leave a button stuck big). The topic chips are drawn on the
+ * dial instead (see curl.ts), so they get the same look through data-hover.
+ */
+@media (hover: hover) {
+  button:not(:disabled):not(.topic-strip button) {
+    transition-property: color, background-color, border-color, outline-color, box-shadow, opacity, scale, filter;
+    transition-duration: 0.18s, 0.18s, 0.18s, 0.18s, 0.18s, 0.18s, 0.32s, 0.25s;
+    transition-timing-function: ease, ease, ease, ease, ease, ease, cubic-bezier(0.34, 1.56, 0.64, 1), ease;
+  }
+  button:not(:disabled):not(.topic-strip button):hover {
+    scale: 1.05;
+    filter: drop-shadow(0 0 8px color-mix(in oklab, var(--accent) 45%, transparent));
+  }
+  button:not(:disabled):not(.topic-strip button):active {
+    scale: 0.97;
+  }
+}

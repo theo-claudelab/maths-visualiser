@@ -15,6 +15,7 @@ const KEY = {
 } as const;
 
 const POWER = 'xⁿ';
+// 15 keys: one row of 15 on wider screens, two rows of 8 on phones (see the drawer's grid). Keep the grid in step if keys change.
 const KEYS = ['<', '>', '≤', '≥', '=', '(', ')', '²', '³', POWER, '√', '/', 'x', 'y', ','];
 /** What a key shows, when it differs from what it types: ² types just the power, after the letter you already typed. */
 const LABELS: Record<string, string> = { '²': 'x²', '³': 'x³' };
@@ -225,7 +226,8 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
       <AnimatePresence>
         {keypad && (
           <motion.div variants={DRAWER} initial="closed" animate="open" exit="closed" className="overflow-hidden">
-            <div className="flex flex-wrap justify-center gap-1.5 pt-3 pb-1">
+            {/* Every key on one row on wider screens, two rows on phones: the keys share the width rather than wrapping */}
+            <div className="grid grid-cols-8 gap-1.5 pt-3 pb-1 sm:grid-cols-15">
               {KEYS.map((k) => (
                 <motion.button
                   variants={KEY}
@@ -237,7 +239,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
                   aria-pressed={k === POWER ? power : undefined}
                   title={k === POWER ? 'Tap, then type digits: x⁴, x¹⁰, x⁻¹' : undefined}
                   className={cx(
-                    'h-10 min-w-10 rounded-xl border px-3 font-mono text-base shadow-sm transition-colors active:scale-95',
+                    'h-10 min-w-0 rounded-xl border px-0 font-mono text-base shadow-sm transition-colors active:scale-95',
                     k === POWER && power ? 'border-accent bg-accent text-accent-fg shadow-[0_0_12px_1px_color-mix(in_oklab,var(--accent)_55%,transparent)]' : 'border-line bg-surface hover:border-accent/50',
                   )}
                 >
