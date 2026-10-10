@@ -18,6 +18,16 @@ export default function App() {
   const matched = result.kind === 'match';
   const big = !matched;
   const { header, headerHeight, hidden, handlers } = useHideOnScroll(matched, input);
+  const main = useRef<HTMLElement>(null);
+  useScrollKeys(main);
+  // Enter shows the first step. If it's pressed straight after typing, wait until the question has been read
+  // and its working is on screen (child effects run first, so the stage is listening by the time this runs).
+  const [startPending, setStartPending] = useState(false);
+  useEffect(() => {
+    if (!startPending || input !== debounced) return;
+    setStartPending(false);
+    if (matched) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+  }, [startPending, input, debounced, matched]);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
@@ -55,7 +65,7 @@ export default function App() {
           <CommandBar
             value={input}
             onChange={setInput}
-            onSubmit={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))}
+            onSubmit={() => setStartPending(true)}
             badge={matched ? result.badge : undefined}
             error={result.kind === 'error' && input === debounced ? result.message : undefined}
             placeholders={PLACEHOLDERS}
@@ -69,6 +79,7 @@ export default function App() {
       </motion.div>
 
       <main
+        ref={main}
         {...handlers}
         className="scroll-area absolute inset-0 overflow-y-auto overscroll-contain"
         // Where the answer starts fading out under the bar (0 once the bar has slid away)
@@ -163,4 +174,27 @@ function useHideOnScroll(active: boolean, key: string) {
     },
   };
   return { header, headerHeight, hidden, handlers };
+}
+
+/**
+ * ↑ ↓ and Page Up / Down scroll the answer. It scrolls in its own box (so the search bar can float
+ * over it), which the browser's own arrow-key scrolling doesn't reach unless something inside it has focus.
+ */
+function useScrollKeys(main: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = main.current;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!el || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Leave boxes, buttons that use arrows (the topics), and anything already inside the answer to the browser
+      if (target?.closest('input, textarea, select, [contenteditable], .topic-strip, [data-examples]') || (target && el.contains(target))) return;
+      const page = el.clientHeight * 0.85;
+      const by = { ArrowDown: 60, ArrowUp: -60, PageDown: page, PageUp: -page }[e.key];
+      if (by === undefined) return;
+      e.preventDefault();
+      el.scrollBy({ top: by, behavior: 'smooth' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [main]);
 }

@@ -175,10 +175,10 @@ function Controls({ stepper }: { stepper: Stepper }) {
           <LightbulbIcon />
         </IconButton>
         <div className="ml-auto flex items-center gap-1">
-          <IconButton label="Start again" onClick={stepper.reset} disabled={index < 0}>
+          <IconButton label="Start again (Home)" onClick={stepper.reset} disabled={index < 0}>
             <RotateIcon size={17} />
           </IconButton>
-          <IconButton label="Show every step" onClick={stepper.showAll} disabled={done}>
+          <IconButton label="Show every step (End)" onClick={stepper.showAll} disabled={done}>
             <EyeIcon size={17} />
           </IconButton>
         </div>
@@ -228,15 +228,16 @@ function IconButton({ label, onClick, disabled, children, accent }: { label: str
   );
 }
 
-/** Arrow keys / H drive the stage, unless you're typing in a box. */
+/** ← → (and Space) step through, Home starts again, End shows every step: unless you're typing in a box or moving along the topics. */
 function useKeyboard(stepper: Stepper, enabled: boolean) {
   const ref = useRef(stepper);
   ref.current = stepper;
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      if (el.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      // (Enter in the search bar sends a synthetic → from window itself, which isn't an element)
+      const el = e.target instanceof Element ? e.target : null;
+      if (e.defaultPrevented || el?.closest('input, textarea, select, [contenteditable], .topic-strip, [data-examples]') || e.metaKey || e.ctrlKey || e.altKey) return;
       const s = ref.current;
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
@@ -244,6 +245,12 @@ function useKeyboard(stepper: Stepper, enabled: boolean) {
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         s.prev();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        s.reset();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        s.showAll();
       }
     };
     window.addEventListener('keydown', onKey);

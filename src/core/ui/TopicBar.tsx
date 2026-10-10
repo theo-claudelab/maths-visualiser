@@ -196,10 +196,19 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     centreOn(activeId, 'smooth');
   }, [activeId]);
 
-  // Enter while hovering the strip opens (or closes) the full list, even if the input box has focus
+  // Enter while hovering the strip opens (or closes) the full list, even if the input box has focus.
+  // Esc closes the examples (before it does anything else).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !hovered.current) return;
+      if (e.key === 'Escape' && openRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        // Hand focus back to the topic it came from, if it was in the examples
+        if (document.activeElement?.closest('[data-examples]')) strip.current?.querySelector<HTMLElement>(`[data-topic="${openRef.current}"]`)?.focus({ preventScroll: true });
+        setOpen(null);
+        return;
+      }
+      if (e.key !== 'Enter' || !hovered.current || (e.target instanceof Element && e.target.closest('[data-topic], [data-example]'))) return;
       e.preventDefault();
       e.stopPropagation();
       setOpen((o) => (o === 'all' ? null : 'all'));
@@ -264,10 +273,38 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
                 data-topic={t.id}
                 type="button"
                 onClick={() => setOpen(isOpen ? null : t.id)}
+                onKeyDown={(e) => {
+                  const chips = [...(strip.current?.querySelectorAll<HTMLElement>('[data-topic]') ?? [])];
+                  const i = chips.indexOf(e.currentTarget);
+                  const go = e.key === 'ArrowRight' ? chips[i + 1] : e.key === 'ArrowLeft' ? chips[i - 1] : e.key === 'Home' ? chips[0] : e.key === 'End' ? chips.at(-1) : undefined;
+                  if (go) {
+                    e.preventDefault();
+                    go.focus({ preventScroll: true });
+                  } else if (e.key === 'ArrowDown') {
+                    // Open this topic's examples and step into them
+                    e.preventDefault();
+                    setOpen(t.id);
+                    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-examples] [data-example]')?.focus());
+                  } else if (e.key === 'ArrowUp' && open) {
+                    e.preventDefault();
+                    setOpen(null);
+                  }
+                }}
+                // The real chips are hidden under the drawing, so show keyboard focus as a highlight on the dial
+                onFocus={(e) => {
+                  if (!e.currentTarget.matches(':focus-visible')) return;
+                  e.currentTarget.setAttribute('data-hover', '');
+                  tour.current.pause();
+                  centreOn(t.id, 'smooth');
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.removeAttribute('data-hover');
+                  if (!openRef.current && !hovered.current) tour.current.idle();
+                }}
                 aria-expanded={isOpen}
                 className={cx(
                   'relative shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition',
-                  isOpen ? 'border-accent bg-accent text-accent-fg shadow-sm' : isActive ? 'border-accent/50 bg-accent-soft text-accent' : 'border-line bg-surface text-muted data-[hover]:border-accent/40 data-[hover]:text-fg',
+                  isOpen ? 'border-accent bg-accent text-accent-fg shadow-sm' : isActive ? 'border-accent/50 bg-accent-soft text-accent' : 'border-line bg-surface text-muted data-[hover]:border-accent/40 data-[hover]:text-fg focus-visible:border-accent focus-visible:text-fg',
                   // In dark mode the selected topic glows softly purple
                   (isOpen || isActive) && 'dark:shadow-[0_0_12px_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_0_22px_3px_color-mix(in_oklab,var(--accent)_22%,transparent)]',
                 )}
@@ -301,7 +338,25 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
             transition={SPRING}
             className="overflow-hidden"
           >
-            <div className="relative mt-2 max-h-[45dvh] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface/85 p-4 shadow-xl shadow-black/[0.04] backdrop-blur sm:p-5">
+            <div
+              data-examples
+              // Arrows move between the examples
+              onKeyDown={(e) => {
+                const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-example]')];
+                const i = all.indexOf(e.target as HTMLElement);
+                if (i < 0) return;
+                const go = { ArrowRight: all[i + 1], ArrowDown: all[i + 1], ArrowLeft: all[i - 1], ArrowUp: all[i - 1] }[e.key];
+                if (!go && e.key === 'ArrowUp') {
+                  // Off the top: back to the topic
+                  e.preventDefault();
+                  strip.current?.querySelector<HTMLElement>(`[data-topic="${open}"]`)?.focus({ preventScroll: true });
+                  return;
+                }
+                if (!go) return;
+                e.preventDefault();
+                go.focus();
+              }}
+              className="relative mt-2 max-h-[45dvh] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface/85 p-4 shadow-xl shadow-black/[0.04] backdrop-blur sm:p-5">
               <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="absolute top-3 right-3 rounded-xl p-1.5 text-muted hover:bg-surface-2 hover:text-fg">
                 <XIcon size={16} />
               </button>
@@ -314,6 +369,7 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
                         <button
                           key={ex.input}
                           type="button"
+                          data-example
                           onClick={() => pick(ex.input)}
                           className="max-w-full min-w-0 rounded-xl border border-line bg-surface px-3 py-1.5 text-left font-mono text-[13px] break-words text-fg transition hover:border-accent/60 hover:bg-accent-soft"
                         >

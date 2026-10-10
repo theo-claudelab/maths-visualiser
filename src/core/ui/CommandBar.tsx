@@ -43,18 +43,30 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
   // Power mode (the xⁿ key): digits typed next come out raised, as a power, until something else is typed
   const [power, setPower] = useState(false);
 
-  // Typing anywhere on the page (outside another box) goes straight into the search bar
+  // Typing anywhere on the page (outside another box) goes straight into the search bar. Once a question
+  // has been sent with Enter, typing starts a new one (like a browser's address bar), rather than adding on.
   const valueRef = useRef(value);
   valueRef.current = value;
+  const fresh = useRef(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const inBox = e.target instanceof Element ? e.target.closest('input, textarea, select, [contenteditable="true"]') : null;
+      // Esc: out of any other box, or from anywhere else back to the search bar, ready to type over
+      if (e.key === 'Escape') {
+        if (inBox && inBox !== ref.current) return (inBox as HTMLElement).blur();
+        if (inBox) return;
+        e.preventDefault();
+        ref.current?.focus();
+        ref.current?.select();
+        return;
+      }
       // Single printable characters only; space and the arrows still step through the working
       if (e.key.length !== 1 || e.key === ' ') return;
-      const el = e.target as HTMLElement | null;
-      if (el?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (inBox) return;
       e.preventDefault();
-      const next = valueRef.current + e.key;
+      const next = fresh.current ? e.key : valueRef.current + e.key;
+      fresh.current = false;
       onChangeRef.current(next);
       place(next.length);
     };
@@ -139,7 +151,10 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
             onScroll={fade.update}
             onSelect={fade.update}
             onKeyUp={fade.update}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+              setFocused(true);
+              fresh.current = false;
+            }}
             onBlur={() => {
               setFocused(false);
               // Start the glide from the beginning
@@ -150,7 +165,13 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
               if (e.key === 'Enter') {
                 e.preventDefault();
                 ref.current?.blur();
+                fresh.current = true;
                 onSubmit();
+              } else if (e.key === 'Escape') {
+                // Close the symbols first, then step out of the box (so the arrows drive the working again)
+                e.preventDefault();
+                if (keypad) setKeypad(false);
+                else ref.current?.blur();
               }
             }}
             aria-label="Type a maths problem"
