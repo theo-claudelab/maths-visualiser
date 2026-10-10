@@ -22,6 +22,11 @@ export interface TopicModule<P = any> {
    */
   recognise(input: string): { problem: P; badge?: string } | null;
   Scene: ComponentType<{ problem: P }>;
+  /**
+   * Optional: write a new question like this one, for "Try one like this", when swapping in random
+   * numbers wouldn't work (a sequence needs a pattern). Return null to fall back to random numbers.
+   */
+  similar?(problem: P, input: string, rand: () => number): string | null;
 }
 
 export class TopicInputError extends Error {

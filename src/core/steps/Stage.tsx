@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { RichText, Tex } from '../ui/Tex';
 import { cx } from '../ui/primitives';
-import { AlertIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, LightbulbIcon, RotateIcon, ShareIcon } from '../ui/icons';
+import { AlertIcon, ChevronLeftIcon, ChevronRightIcon, DiceIcon, EyeIcon, LightbulbIcon, RotateIcon, ShareIcon } from '../ui/icons';
+import { usePractice } from '../practice';
 import { shareLink } from '../share';
 import { MathLine } from './MathLine';
 import type { Line } from './types';
@@ -208,9 +209,38 @@ function Controls({ stepper }: { stepper: Stepper }) {
         <p className="hidden text-xs text-muted sm:block">
           <kbd className="font-sans">→</kbd> next · <kbd className="font-sans">←</kbd> back · type to ask something new
         </p>
-        <ShareButton step={index} />
+        <div className="ml-auto flex items-center gap-1">
+          <TryAnotherButton />
+          <ShareButton step={index} />
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Swaps in a new question of the same kind with different numbers, to practise on. */
+function TryAnotherButton() {
+  const practice = usePractice();
+  const [none, setNone] = useState(false);
+  if (!practice?.available) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (practice.tryAnother()) return;
+        setNone(true);
+        setTimeout(() => setNone(false), 1800);
+      }}
+      title="A new question like this one, with different numbers"
+      className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-muted transition hover:bg-surface-2 hover:text-fg"
+    >
+      <DiceIcon size={14} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span key={none ? 'none' : 'try'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>
+          {none ? 'No other version of this one' : 'Try one like this'}
+        </motion.span>
+      </AnimatePresence>
+    </button>
   );
 }
 
@@ -238,7 +268,7 @@ function ShareButton({ step }: { step: number }) {
     setTimeout(() => setCopied(false), 1800);
   };
   return (
-    <button type="button" onClick={share} title="Copy a link to this step" className="ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-muted transition hover:bg-surface-2 hover:text-fg">
+    <button type="button" onClick={share} title="Copy a link to this step" className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-muted transition hover:bg-surface-2 hover:text-fg">
       <ShareIcon size={14} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.span key={copied ? 'done' : 'share'} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>

@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { route } from './core/router';
+import { PracticeContext } from './core/practice';
 import { sharedQuestion, syncAddress } from './core/share';
+import { canMakeSimilar, similarQuestion } from './core/similar';
 import { CommandBar } from './core/ui/CommandBar';
 import { useDebounced, useStoredState } from './core/ui/hooks';
 import { cx } from './core/ui/primitives';
@@ -23,6 +25,20 @@ export default function App() {
   const main = useRef<HTMLElement>(null);
   useScrollKeys(main);
   useEffect(() => syncAddress(matched ? debounced : null), [matched, debounced]);
+  // "Try one like this": a fresh question of the same kind, from the top
+  const practice = useMemo(
+    () => ({
+      available: matched && canMakeSimilar(debounced, result.module),
+      tryAnother: () => {
+        const q = matched ? similarQuestion(debounced, topics) : null;
+        if (!q) return false;
+        setInput(q);
+        main.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+      },
+    }),
+    [matched, debounced, result, setInput],
+  );
   // Enter shows the first step. If it's pressed straight after typing, wait until the question has been read
   // and its working is on screen (child effects run first, so the stage is listening by the time this runs).
   const [startPending, setStartPending] = useState(false);
@@ -99,7 +115,9 @@ export default function App() {
               transition={SPRING_SOFT}
               className="mt-6"
             >
-              <result.module.Scene problem={result.problem} />
+              <PracticeContext.Provider value={practice}>
+                <result.module.Scene problem={result.problem} />
+              </PracticeContext.Provider>
             </motion.div>
           )}
         </AnimatePresence>

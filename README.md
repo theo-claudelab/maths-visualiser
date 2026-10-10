@@ -73,3 +73,8 @@ Solvers don't output strings: they mutate a `Workspace` whose terms have stable 
 ## Deploying
 
 The live site is **https://sparx-visualizer.vercel.app** (the older maths-visualiser-seven.vercel.app address forwards there). Vercel is connected to this repository, so every push to `main` builds and deploys it automatically (pushes to other branches get their own preview URLs).
+
+## Practising and sharing
+
+- **Try one like this** (under the progress bar) swaps in a new question of the same kind with different numbers. Numbers are nudged consistently, fractions and ratios keep their form, and a new question only counts if it's recognised by the same topic and its answer has the same shape. Topics can supply their own generator with `similar()` (sequences, cubics and rearranging do).
+- **Share** copies a link like `?q=nth+term+of+3,+7,+11,+15&step=2` that opens straight onto that question and step. The address bar keeps `?q=` up to date as you go.
