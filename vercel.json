@@ -2,9 +2,25 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "sparx-visualizer.vercel.app" }],
-      "destination": "https://asyou.vercel.app/:path*",
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "sparx-visualizer.vercel.app"
+        }
+      ],
+      "destination": "https://asyou.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/:path+",
+      "has": [
+        {
+          "type": "host",
+          "value": "sparx-visualizer.vercel.app"
+        }
+      ],
+      "destination": "https://asyou.vercel.app/:path+",
       "permanent": false
     }
   ]

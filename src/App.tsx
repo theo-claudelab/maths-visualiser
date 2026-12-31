@@ -8,6 +8,7 @@ import { AskContext } from './core/ask';
 import { PracticeContext } from './core/practice';
 import { sharedQuestion, syncAddress } from './core/share';
 import { canMakeSimilar, similarQuestion } from './core/similar';
+import { Logo } from './core/ui/Logo';
 import { CommandBar } from './core/ui/CommandBar';
 import { useDebounced, useStoredState } from './core/ui/hooks';
 import { cx } from './core/ui/primitives';
@@ -97,8 +98,9 @@ export default function App() {
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.15 } }}
                 className="mb-6 text-center text-3xl font-semibold tracking-tight [text-shadow:0_0_10px_rgb(255_255_255/0.25),0_0_32px_rgb(255_255_255/0.35)] sm:text-5xl"
               >
-                <span className="mb-3 block text-lg text-accent [text-shadow:none] sm:text-xl">
-                  Asyou<span aria-hidden className="ml-0.5 inline-block h-[1.05em] w-0.5 translate-y-[0.2em] rounded-full bg-accent" />
+                <span className="mb-5 flex items-center justify-center gap-3 text-2xl [text-shadow:none] sm:text-3xl">
+                  <Logo size={44} />
+                  Asyou
                 </span>
                 What do you want to know?
               </motion.h1>
