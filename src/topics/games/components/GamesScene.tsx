@@ -10,7 +10,11 @@ import { SnakeGame } from './SnakeGame';
 
 // (Its word list is worth fetching only when it's played)
 const Wordle = lazy(() => import('./Wordle').then((m) => ({ default: m.Wordle })));
-const PLAY: Record<Game, React.ComponentType> = { noughts: Noughts, snake: SnakeGame, numbers: Numbers, wordle: Wordle };
+const Crossword = lazy(() => import('./Crossword').then((m) => ({ default: m.Crossword })));
+const Sudoku = lazy(() => import('./Sudoku').then((m) => ({ default: m.SudokuGame })));
+const Tiles = lazy(() => import('./Tiles').then((m) => ({ default: m.Tiles })));
+const Mines = lazy(() => import('./Mines').then((m) => ({ default: m.Mines })));
+const PLAY: Record<Game, React.ComponentType> = { noughts: Noughts, snake: SnakeGame, numbers: Numbers, wordle: Wordle, crossword: Crossword, sudoku: Sudoku, tiles: Tiles, mines: Mines };
 
 export function GamesScene({ problem: { game } }: { problem: GameQuery }) {
   const ask = useAsk();
