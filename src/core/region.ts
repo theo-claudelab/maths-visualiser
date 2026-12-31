@@ -30,6 +30,7 @@ export function setRegion(r: Region) {
   } catch {
     return; // it couldn't be remembered past the restart
   }
+  sessionStorage.setItem('no-intro', '1');
   location.reload();
 }
 

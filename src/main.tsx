@@ -6,6 +6,7 @@ import '@fontsource-variable/inter/wght.css';
 import './index.css';
 import App from './App';
 import { startInstall } from './core/install';
+import { playIntro } from './core/ui/intro';
 import { SPRING } from './core/ui/motion';
 
 startInstall();
@@ -18,3 +19,4 @@ createRoot(document.getElementById('root')!).render(
     </MotionConfig>
   </StrictMode>,
 );
+void playIntro();

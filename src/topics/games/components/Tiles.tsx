@@ -25,7 +25,7 @@ export function Tiles() {
     const way = ARROWS[key as keyof typeof ARROWS] ?? ({ a: 'left', d: 'right', w: 'up', s: 'down' } as Record<string, Way>)[key.toLowerCase()];
     if (way) move(way);
     return !!way;
-  });
+  }, true);
   const fresh = () => set({ ...s, board: start(), was: null, on: false });
   const gap = 2.4;
   const size = (100 - gap * (SIZE + 1)) / SIZE;
@@ -75,7 +75,7 @@ export function Tiles() {
             </div>
           )}
         </div>
-        <p className="mt-3 text-center text-sm text-muted"><span className="pointer-coarse:hidden">Use the arrow keys. (Press Enter first if you're still in the search box.)</span><span className="hidden pointer-coarse:inline">Swipe to slide the tiles.</span> Two the same join into one.</p>
+        <p className="mt-3 text-center text-sm text-muted"><span className="pointer-coarse:hidden">Use the arrow keys.</span><span className="hidden pointer-coarse:inline">Swipe to slide the tiles.</span> Two the same join into one.</p>
       </div>
     </Panel>
   );

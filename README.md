@@ -44,7 +44,7 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Flashcards | `flashcards` (type or paste your own list, then flip or type the answers) |
 | Progress | `my progress` (days in a row, the last two weeks, and what to work on; kept on the device) |
 | Citations | `cite a website`, `cite a book in MLA`, `cite a journal article in APA` |
-| Games | `daily number puzzle`, `wordle` (a new five-letter word every day), `crossword` and `sudoku` (a new one every day), `2048`, `minesweeper`, `tic tac toe`, `snake` (Snake Plus, whole: copied from [theo-claudelab/snake](https://github.com/theo-claudelab/snake) into `public/snake-plus.html`) |
+| Games | `daily number puzzle`, `wordle` (a new five-letter word every day), `crossword` and `sudoku` (a new one every day), `2048`, `minesweeper`, `tic tac toe`, `snake` (a small one with the look of [Snake Plus](https://github.com/theo-claudelab/snake)) |
 | Holidays | `next holiday`, `federal holidays 2027` |
 | Clocks change | `when do the clocks change`, `clocks change in New York` |
 | Periodic table | `periodic table`, `element iron`, `symbol for gold` |

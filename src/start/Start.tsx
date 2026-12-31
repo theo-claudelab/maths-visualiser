@@ -17,12 +17,14 @@ const IDEAS = [`weather in ${homeCity()}`, '$1 to euros', 'time in New York', 'd
 export function Start({ onPick }: { onPick: (input: string) => void }) {
   const pins = usePins();
   const [editing, setEditing] = useState(false);
+  // On the first page, the opening animation brings the tiles in
+  const [first] = useState(() => document.documentElement.classList.contains('intro'));
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING_SOFT, delay: 0.15 }} className="mx-auto mt-4 max-w-2xl">
+    <motion.div initial={first ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING_SOFT, delay: 0.15 }} className="mx-auto mt-4 max-w-2xl">
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <AnimatePresence initial={false} mode="popLayout">
           {pins.map((p, i) => (
-            <motion.li key={p.q} layout exit={{ opacity: 0, scale: 0.8 }} className="min-w-0">
+            <motion.li key={p.q} data-in="tile" layout exit={{ opacity: 0, scale: 0.8 }} className="min-w-0">
               <Tile
                 q={p.q}
                 show={(f) =>
@@ -56,7 +58,7 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
         </AnimatePresence>
       </ul>
       {editing && <Add changed={JSON.stringify(pins) !== JSON.stringify(DEFAULT)} />}
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-1">
+      <div data-in className="mt-3 flex flex-wrap items-center justify-center gap-1">
         <Button size="sm" variant={editing ? 'primary' : 'ghost'} onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : pins.length ? 'Edit tiles' : <><PlusIcon size={14} /> Add tiles</>}</Button>
         {!editing && <Install />}
       </div>

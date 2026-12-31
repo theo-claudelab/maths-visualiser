@@ -43,16 +43,35 @@ function chipBoxes(strip: HTMLElement) {
   });
 }
 
+/** When the opening animation deals the chips out, one after another from the left. */
+let deal: number | null = null;
+let redraw = () => {};
+export function dealChips(at: number | null) {
+  deal = at;
+  redraw();
+}
+/** How far through arriving the nth chip in view is. */
+const dealt = (n: number, now: number) => (deal === null ? 1 : 1 - (1 - Math.max(0, Math.min(1, (now - deal - n * 60) / 480))) ** 4);
+
 /** Draw the chips as they are now (colours, borders, text and glow from their live styles) onto a flat canvas. */
 function paintFlat(strip: HTMLElement, ctx: CanvasRenderingContext2D, dpr: number) {
   const { width, height } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let n = 0;
   for (const { chip, x, y, w, h } of chipBoxes(strip)) {
     if (x + w < -40 || x > width / dpr + 40) continue;
     const css = getComputedStyle(chip);
     ctx.save();
+    const p = dealt(n++, performance.now());
+    if (p < 1) {
+      // Slides in from further along, growing as it comes
+      ctx.globalAlpha = p;
+      ctx.translate(x + w / 2 + (1 - p) * 130, y + h / 2);
+      ctx.scale(0.5 + p / 2, 0.5 + p / 2);
+      ctx.translate(-x - w / 2, -y - h / 2);
+    }
     ctx.beginPath();
     ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, h / 2);
     // The selected chip's soft purple glow
@@ -141,12 +160,14 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>) {
     };
     const tick = (now: number) => {
       draw();
-      if (now < busyUntil) raf = requestAnimationFrame(tick);
+      if (now < busyUntil || deal !== null) raf = requestAnimationFrame(tick);
     };
     const busy = (ms = 450) => {
       busyUntil = Math.max(busyUntil, performance.now() + ms);
       schedule();
     };
+
+    redraw = schedule;
 
     const layout = () => {
       const seen = frame.clientWidth;

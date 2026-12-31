@@ -4,6 +4,7 @@ import type { TopicModule } from '../topic';
 import { ChevronRightIcon, XIcon } from './icons';
 import { cx } from './primitives';
 import { useCurl } from './curl';
+import { introducing } from './intro';
 import { SPRING } from './motion';
 
 type Open = null | 'all' | string;
@@ -26,7 +27,7 @@ const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
  * into a gentle turn at each end (over about `turn` seconds) and heads back. Any interaction pauses it;
  * it picks up again after `idle` ms of leaving it alone.
  */
-const TOUR = { delay: 1200, speed: 26, turn: 1.2, idle: 10000 };
+const TOUR = { delay: introducing ? 3600 : 1200, speed: 26, turn: 1.2, idle: 10000 };
 
 /**
  * A scrollable strip of every topic under the input box, with the names of the groups above it. The two move
@@ -407,10 +408,11 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
   return (
     <div className="mt-4">
       <div ref={tabs} role="group" aria-label="Kinds of topic" className="group-tabs relative z-10 mx-auto mb-2 flex w-fit max-w-full overflow-x-auto overscroll-x-contain">
-        <span ref={pill} aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-accent-soft transition-[transform,width] duration-300 ease-out" />
+        <span ref={pill} data-in="tab" aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-accent-soft transition-[transform,width] duration-300 ease-out" />
         {groups.map(({ name }) => (
           <button
             key={name}
+            data-in="tab"
             type="button"
             aria-current={group === name || undefined}
             onClick={() => chooseGroup(name)}
@@ -449,7 +451,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
         {/* Exactly as wide as the search bar. The fade lives on this still wrapper rather than the scroller itself
             (Safari can drop masks on scrolling boxes). The scroller is padded so the glow has room (a scroller clips
             shadows), with the chips lining up with the text inside the search bar. */}
-        <div ref={fade} className="topic-fade -my-5">
+        <div ref={fade} data-in="chips" className="topic-fade -my-5">
           <div ref={strip} className="topic-strip flex gap-2 overflow-x-auto px-4 py-5">
           {topics.map((t, n) => {
             const isOpen = open === t.id;
@@ -510,6 +512,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
         {([-1, 1] as const).map((way) => (
           <button
             key={way}
+            data-in
             type="button"
             tabIndex={-1}
             aria-label={way < 0 ? 'Earlier topics' : 'More topics'}
@@ -520,6 +523,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
           </button>
         ))}
         <button
+          data-in
           type="button"
           onClick={() => setOpen((o) => (o === 'all' ? null : 'all'))}
           aria-label={open === 'all' ? 'Hide all examples' : 'Show every example'}

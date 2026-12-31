@@ -53,25 +53,12 @@ async function page(request) {
   }
 }
 
-/** Big, so it's only kept once it's been played. */
-async function snake(request) {
-  const cache = await caches.open(CACHE);
-  try {
-    const res = await fetch(request);
-    if (res.ok) await cache.put('/snake-plus.html', res.clone());
-    return res;
-  } catch {
-    return (await caches.match('/snake-plus.html', ANY)) ?? Response.error();
-  }
-}
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (request.mode === 'navigate') {
     if (url.pathname === '/') event.respondWith(page(request));
-    if (url.pathname === '/snake-plus.html') event.respondWith(snake(request));
     return;
   }
   event.respondWith(caches.match(request, ANY).then((hit) => (hit && url.pathname.startsWith('/assets/') ? hit : fetch(request).catch(() => hit ?? Response.error()))));

@@ -10,7 +10,7 @@ export const GAMES: Record<Game, { name: string; ask: string; about: string }> =
   sudoku: { name: 'Sudoku', ask: 'sudoku', about: 'One a day, or as many as you like, easy to hard.' },
   tiles: { name: '2048', ask: '2048', about: 'Slide the tiles and join them up.' },
   mines: { name: 'Minesweeper', ask: 'minesweeper', about: 'Clear the field without hitting a mine.' },
-  snake: { name: 'Snake Plus', ask: 'snake', about: 'Modes, unlocks, and a daily challenge.' },
+  snake: { name: 'Snake', ask: 'snake', about: 'Eat, grow, and mind your tail.' },
 };
 
 export function readGame(input: string): GameQuery | null {

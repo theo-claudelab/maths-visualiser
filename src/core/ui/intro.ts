@@ -1,0 +1,135 @@
+import { dealChips } from './curl';
+import { burst } from './StarField';
+
+/**
+ * The opening: the A draws itself in the middle of the screen, its bar turns into a typing cursor and types out the
+ * rest of the name, the name flies up to its place, and everything else arrives one piece after another.
+ *
+ * index.html draws the A, before any of this has downloaded, and hides the page while <html> has the class "intro".
+ * Things marked data-in then arrive in the order they're in on the page, all on one clock. A key or a tap finishes
+ * it there and then, and with reduced motion it doesn't happen at all.
+ */
+export const introducing = typeof document !== 'undefined' && document.documentElement.classList.contains('intro');
+const POP = 'cubic-bezier(.2,1.5,.4,1)';
+const OUT = 'cubic-bezier(.16,1,.3,1)';
+
+export async function playIntro() {
+  const root = document.documentElement;
+  const splash = document.getElementById('splash');
+  const all: Animation[] = [];
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    root.classList.remove('intro', 'intro-on');
+    splash?.remove();
+    for (const a of all) a.cancel();
+    dealChips(null);
+    window.removeEventListener('keydown', finish, true);
+    window.removeEventListener('pointerdown', finish, true);
+  };
+  if (!introducing || !splash) return finish();
+  window.addEventListener('keydown', finish, true);
+  window.addEventListener('pointerdown', finish, true);
+  try {
+    // The page is up, the A has finished drawing, and the letters will be in the right font (within reason)
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    await Promise.all([
+      wait(60),
+      Promise.race([Promise.allSettled(splash.getAnimations({ subtree: true }).map((a) => a.finished)), wait(1200)]),
+      Promise.race([document.fonts.load('600 48px "Inter Variable"', 'syou'), wait(700)]),
+    ]);
+    if (over) return;
+    const run = (el: Element | null, frames: Keyframe[], delay: number, duration: number, easing = OUT) => {
+      if (!el) return;
+      const a = el.animate(frames, { delay, duration, easing, fill: 'both' });
+      all.push(a);
+      return a;
+    };
+    const word = splash.firstElementChild as HTMLElement;
+    const mark = word.querySelector('svg')!;
+    const bar = word.querySelector('rect')!;
+    const letters = [...word.querySelectorAll<HTMLElement>('i')];
+    for (const l of letters) l.style.display = 'inline-block';
+    const box = (el: Element) => el.getBoundingClientRect();
+    const [w, m] = [box(word), box(mark)];
+    // The word starts with its A, not its middle, in the middle of the screen
+    const off = w.left + w.width / 2 - (m.left + m.width / 2);
+
+    // The bar stands up as a cursor and types: each letter lands as it goes by. (44 of the drawing's units are the A's width.)
+    const unit = 44 / m.width;
+    const TYPE = 110;
+    const past = (el: Element) => (box(el).right + 4 - (m.left + m.width / 2)) * unit;
+    const cursor = (x: number) => `translate(${x}px, -15px) rotate(90deg) scale(2.3, .55)`;
+    const typing = 180 + letters.length * TYPE;
+    const total = typing + 330;
+    run(bar, [
+      { transform: 'none', easing: 'cubic-bezier(.5,0,.2,1)' },
+      { transform: cursor(27), offset: 180 / total, easing: OUT },
+      ...letters.map((l, i) => ({ transform: cursor(past(l)), offset: (180 + (i + 1) * TYPE) / total, easing: i === letters.length - 1 ? 'cubic-bezier(.6,0,.2,1)' : OUT })),
+      { transform: 'none' },
+    ], 0, total, 'linear');
+    letters.forEach((l, i) => run(l, [{ opacity: 0, transform: 'translateX(-.35em) scale(.4)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], 170 + i * TYPE, 340, POP));
+    run(word, [{ transform: `translateX(${off}px)` }, { transform: 'none' }], 120, typing, 'cubic-bezier(.4,0,.2,1)');
+
+    // The name flies to its place on the start page, or lifts away when there's an answer to show
+    const fly = total - 60;
+    const logo = document.querySelector<HTMLElement>('[data-logo]');
+    const land = 620;
+    if (logo) {
+      // Lined up by the A, scaling about the middle of the screen
+      const to = box(logo.querySelector('svg')!);
+      const k = to.width / m.width;
+      const o = box(splash);
+      const shift = (a: 'left' | 'top', side: 'width' | 'height') => to[a] - (o[a] + o[side] / 2) - k * (m[a] - (o[a] + o[side] / 2));
+      run(splash, [{ transform: 'none' }, { transform: `translate(${shift('left', 'width')}px, ${shift('top', 'height')}px) scale(${k})` }], fly, land, 'cubic-bezier(.6,0,.1,1)');
+      run(splash, [{ opacity: 1 }, { opacity: 0 }], fly + land, 1);
+      run(logo, [{ opacity: 0 }, { opacity: 1 }], fly + land, 1);
+    } else run(splash, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-22vh) scale(.6)', opacity: 0 }], fly, 480, 'cubic-bezier(.5,0,.6,1)');
+    const wave = window.setTimeout(() => !over && burst(innerWidth / 2, innerHeight / 2), typing);
+
+    // Then the rest, a piece at a time
+    let at = fly + (logo ? 330 : 260);
+    for (const el of document.querySelectorAll<HTMLElement>('[data-in]')) {
+      const r = box(el);
+      if (r.top > innerHeight || !r.width) continue;
+      const kind = el.dataset.in;
+      if (kind === 'word') {
+        run(el, [{ opacity: 0, translate: '0 .7em', rotate: '7deg', filter: 'blur(8px)' }, { opacity: 1, translate: '0 0', rotate: '0deg', filter: 'blur(0)' }], at, 520);
+        at += 55;
+      } else if (kind === 'bar') {
+        // Opens outwards from a cursor in the middle
+        const glow = '0 0 34px 2px color-mix(in oklab, var(--cursor) 55%, transparent)';
+        run(el, [
+          { opacity: 0, clipPath: 'inset(32% 49.7% 32% 49.7% round 2rem)' },
+          { opacity: 1, clipPath: 'inset(4% 49.5% 4% 49.5% round 2rem)', offset: 0.2, easing: 'cubic-bezier(.7,0,.1,1)' },
+          { opacity: 1, clipPath: 'inset(0 0 0 0 round 1.5rem)', offset: 0.75 },
+          { opacity: 1, clipPath: 'inset(-40px -40px -40px -40px round 3rem)' },
+        ], at, 760, 'linear');
+        run(el.firstElementChild?.firstElementChild ?? null, [{ borderColor: 'var(--cursor)', boxShadow: glow }, { borderColor: 'var(--cursor)', boxShadow: glow, offset: 0.55 }, {}], at, 1300, 'ease-out');
+        at += 420;
+      } else if (kind === 'tab') {
+        run(el, [{ opacity: 0, translate: '0 -10px', scale: '.7' }, { opacity: 1, translate: '0 0', scale: '1' }], at, 420, POP);
+        at += 32;
+      } else if (kind === 'chips') {
+        const dealt = at;
+        run(el, [{ opacity: 0 }, { opacity: 1 }], dealt, 1);
+        dealChips(performance.now() + dealt);
+        at += 260;
+      } else if (kind === 'tile') {
+        run(el, [{ opacity: 0, translate: '0 46px', scale: '.72', filter: 'blur(10px)' }, { opacity: 1, translate: '0 0', scale: '1', filter: 'blur(0)' }], at, 640, 'cubic-bezier(.2,1.25,.35,1)');
+        at += 85;
+      } else {
+        run(el, [{ opacity: 0, translate: '0 18px', scale: '.94' }, { opacity: 1, translate: '0 0', scale: '1' }], at, 480);
+        at += 65;
+      }
+    }
+    // Each piece now has its own animation holding it back
+    root.classList.replace('intro', 'intro-on');
+    await Promise.allSettled(all.map((a) => a.finished));
+    clearTimeout(wave);
+    await wait(1200); // the last chips
+  } finally {
+    finish();
+  }
+}

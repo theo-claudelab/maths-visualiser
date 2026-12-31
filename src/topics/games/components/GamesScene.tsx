@@ -6,7 +6,6 @@ import { GAMES } from '../logic/games';
 import type { Game, GameQuery } from '../logic/games';
 import { Noughts } from './Noughts';
 import { Numbers } from './Numbers';
-import { SnakeGame } from './SnakeGame';
 
 // (Its word list is worth fetching only when it's played)
 const Wordle = lazy(() => import('./Wordle').then((m) => ({ default: m.Wordle })));
@@ -14,6 +13,7 @@ const Crossword = lazy(() => import('./Crossword').then((m) => ({ default: m.Cro
 const Sudoku = lazy(() => import('./Sudoku').then((m) => ({ default: m.SudokuGame })));
 const Tiles = lazy(() => import('./Tiles').then((m) => ({ default: m.Tiles })));
 const Mines = lazy(() => import('./Mines').then((m) => ({ default: m.Mines })));
+const SnakeGame = lazy(() => import('./Snake').then((m) => ({ default: m.SnakeGame })));
 const PLAY: Record<Game, React.ComponentType> = { noughts: Noughts, snake: SnakeGame, numbers: Numbers, wordle: Wordle, crossword: Crossword, sudoku: Sudoku, tiles: Tiles, mines: Mines };
 
 export function GamesScene({ problem: { game } }: { problem: GameQuery }) {

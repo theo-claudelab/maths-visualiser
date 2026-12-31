@@ -13,6 +13,11 @@
           document.querySelector('meta[name="theme-color"]').content = '#f4f4fa';
         }
       } catch {}
+      // The opening animation (src/core/ui/intro.ts), except straight after changing the region, which reloads the page
+      try {
+        if (sessionStorage.getItem('no-intro')) sessionStorage.removeItem('no-intro');
+        else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro');
+      } catch {}
     </script>
     <title>Asyou: answers as you type</title>
     <!-- For links with a question in them, middleware.ts rewrites from here… -->
@@ -33,9 +38,24 @@
     <style>
       html { background: #0d0e12; }
       html.light { background: #f4f4fa; }
+      /* The A draws itself while everything else is still downloading */
+      #splash { display: none; }
+      :is(.intro, .intro-on) #splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; color: #ecedf3; font: 600 64px/1.2 'Inter Variable', system-ui, sans-serif; letter-spacing: -0.025em; white-space: nowrap; }
+      .light #splash { color: #191b24; }
+      .light #splash rect { fill: #14b8a6; }
+      #splash i { display: none; font-style: normal; }
+      #splash svg { display: inline-block; height: 0.74em; margin-right: 0.03em; vertical-align: baseline; overflow: visible; }
+      #splash rect { fill: #5eead4; transform-box: fill-box; transform-origin: center; }
+      /* On its own to begin with, so it's the A that's in the middle */
+      #splash b { font-weight: 600; }
+      #splash path { stroke-dasharray: 1; animation: draw .55s cubic-bezier(.5, 0, .15, 1) both; }
+      #splash rect { animation: drop .42s cubic-bezier(.2, 1.7, .4, 1) .36s backwards; }
+      @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 1; } to { stroke-dashoffset: 0; } }
+      @keyframes drop { from { transform: translateY(-9px) scale(0); opacity: 0; } }
     </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true"><b><svg viewBox="10 11.5 44 41.5"><path d="M14 49 32 15.5 50 49" pathLength="1" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="24.5" y="41.5" width="15" height="7.5" rx="3.75" /></svg><i>s</i><i>y</i><i>o</i><i>u</i></b></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

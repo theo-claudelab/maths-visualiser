@@ -16,6 +16,10 @@ interface Ripple {
 }
 
 const RIPPLE_LIFE = 0.9; // seconds
+/** A wave through the stars from the opening animation: they lift outwards and brighten as it passes. */
+let wave: { x: number; y: number; at: number } | null = null;
+const WAVE = { life: 1.7, wide: 110, push: 34 };
+export const burst = (x: number, y: number) => void (wave = { x, y, at: performance.now() / 1000 });
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -130,9 +134,21 @@ export function StarField() {
 
     const draw = (t: number) => {
       ctx.clearRect(0, 0, w, h);
-      for (const s of stars) {
-        const twinkle = 0.55 + 0.45 * Math.sin(t * 1.3 + s.phase);
-        const alpha = twinkle * strength;
+      const age = wave ? (t - wave.at) / WAVE.life : 1;
+      if (age >= 1) wave = null;
+      const front = (1 - (1 - age) ** 2) * Math.hypot(w, h) * 0.62;
+      for (const star of stars) {
+        const twinkle = 0.55 + 0.45 * Math.sin(t * 1.3 + star.phase);
+        let s = star;
+        let lift = 0;
+        if (wave) {
+          const [dx, dy] = [star.x - wave.x, star.y - wave.y];
+          const d = Math.hypot(dx, dy) || 1;
+          lift = Math.exp(-(((d - front) / WAVE.wide) ** 2)) * (1 - Math.max(0, age));
+          const push = (lift * WAVE.push) / d;
+          s = { ...star, x: star.x + dx * push, y: star.y + dy * push, r: star.r * (1 + lift * 0.9) };
+        }
+        const alpha = Math.min(1, twinkle + lift) * strength;
         if (s.r > 1.4) {
           const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 5);
           g.addColorStop(0, `rgba(${colour},${0.35 * alpha})`);

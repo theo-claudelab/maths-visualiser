@@ -1,11 +1,12 @@
 /**
  * The name, with the logo as its A: a caret (^: "insert here" when typing, "to the power of" in math)
- * with a cursor for its bar. public/icon.svg and apple-touch-icon.png have the same A on a tile.
+ * with a cursor for its bar. public/icon.svg and apple-touch-icon.png have the same A on a tile, and
+ * index.html has a copy of the whole name for the opening animation.
  * It scales with the text size around it.
  */
 export function Logo() {
   return (
-    <span className="inline-block font-semibold tracking-tight whitespace-nowrap">
+    <span data-logo className="inline-block font-semibold tracking-tight whitespace-nowrap">
       <span className="sr-only">Asyou</span>
       <span aria-hidden>
         {/* As tall as a capital letter, sitting on the line */}

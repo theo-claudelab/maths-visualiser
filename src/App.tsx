@@ -90,6 +90,8 @@ export default function App() {
   const pins = usePins();
   const pinned = !!asked && isPinned(pins, asked);
   const theme = useTheme();
+  // The opening animation brings in the first page. After that, things bring themselves in
+  const first = document.documentElement.classList.contains('intro');
 
   // What the answer on screen is for. Answers are downloaded the first time they're needed, so it can lag behind.
   const sceneKey = matched ? (result.module.live ? result.module.id : `${result.module.id}:${result.question}`) : '';
@@ -133,7 +135,7 @@ export default function App() {
           <AnimatePresence>
             {big && (
               <motion.h1
-                initial={{ opacity: 0, y: 10 }}
+                initial={first ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.15 } }}
                 className="mb-6 text-center text-2xl font-semibold tracking-tight [text-shadow:var(--title-glow)] sm:text-4xl"
@@ -141,10 +143,11 @@ export default function App() {
                 <span className="mb-5 block text-4xl [text-shadow:none] sm:text-5xl">
                   <Logo />
                 </span>
-                What do you want to know?
+                {'What do you want to know?'.split(' ').map((w) => <span key={w}><span data-in="word" className="inline-block">{w}</span> </span>)}
               </motion.h1>
             )}
           </AnimatePresence>
+          <div data-in="bar">
           <CommandBar
             value={input}
             onChange={setInput}
@@ -168,6 +171,7 @@ export default function App() {
             }
             big={big}
           />
+          </div>
           {/* Part of the layout animation too, so it glides when the title, an error or the symbols come and go */}
           <motion.div layout="position" transition={SPRING_SOFT}>
             <TopicBar groups={groups} activeId={matched ? result.module.id : undefined} onPick={setInput} />
@@ -186,6 +190,7 @@ export default function App() {
         <AnimatePresence mode="wait">
           {result.kind === 'match' && (
             <motion.div
+              data-in="tile"
               // Quick answers update in place; a worked solution starts afresh for each question
               key={sceneKey}
               initial={{ opacity: 0, y: 24 }}
@@ -218,6 +223,7 @@ export default function App() {
       {/* In the corner on the start page, and anywhere there's room beside the search bar */}
       <div className={cx('absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 gap-1', big ? 'flex' : 'hidden xl:flex')}>
         <button
+          data-in
           type="button"
           onClick={() => setRegion(region === 'us' ? 'uk' : 'us')}
           aria-label={region === 'us' ? 'American. Switch to British units and spelling' : 'British. Switch to American units and spelling'}
@@ -237,7 +243,7 @@ export default function App() {
 }
 
 function Corner({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-surface-2 hover:text-fg" {...rest} />;
+  return <button data-in type="button" aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-surface-2 hover:text-fg" {...rest} />;
 }
 
 /** Says when the Scene beside it is on screen: neither appears until it has downloaded. */
