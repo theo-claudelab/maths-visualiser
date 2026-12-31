@@ -1,107 +1,126 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useAsk, useToggleKey } from '@/core/ask';
 import { useNow } from '@/core/live/useNow';
+import { elapsed, extendTimer, isDone, lapStopwatch, leftOn, removeTimer, renameTimer, resetStopwatch, startTimer, toggleStopwatch, toggleTimer, useClocks } from '@/core/timers';
+import type { Timer } from '@/core/timers';
 import { AnswerLayout } from '@/core/ui/Answer';
+import { XIcon } from '@/core/ui/icons';
 import { Button, Chip, Panel, Segmented, cx } from '@/core/ui/primitives';
-import { clockText, timerQuestion } from '../logic/timer';
+import { cleanName, clockText, lengthText, timerQuestion } from '../logic/timer';
 import type { TimerQuery } from '../logic/timer';
 
-/** A new length is a new timer; the same one carries on. */
 export function TimerScene({ problem }: { problem: TimerQuery }) {
   const ask = useAsk();
-  const length = problem.kind === 'timer' ? problem.seconds : null;
   return (
     <AnswerLayout>
       <div className="flex justify-center">
         <Segmented label="Kind" value={problem.kind} onChange={(k) => ask(k === 'timer' ? 'timer 5 min' : 'stopwatch')} options={[{ value: 'timer', label: 'Timer' }, { value: 'stopwatch', label: 'Stopwatch' }]} />
       </div>
-      <Running key={length} length={length} />
-      {length !== null && (
-        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Set the timer">
-          {[60, 180, 300, 600, 900, 1500, 1800, 3600].map((s) => <Chip key={s} active={s === length} onClick={() => ask(timerQuestion(s))}>{s === 3600 ? '1 hour' : `${s / 60} min`}</Chip>)}
-        </div>
-      )}
+      {problem.kind === 'timer' ? <Countdown seconds={problem.seconds} name={problem.name} /> : <StopwatchFace />}
     </AnswerLayout>
   );
 }
 
-/** Counts down from `length` seconds, or up if there isn't one. */
-function Running({ length: set }: { length: number | null }) {
-  // Time already on the clock, plus when it was last started (null while stopped)
-  const [run, setRun] = useState<{ before: number; since: number | null }>({ before: 0, since: null });
-  const now = useNow(set === null ? 50 : 200, run.since !== null).getTime();
-  const [extra, setExtra] = useState(0);
-  const [laps, setLaps] = useState<number[]>([]);
-  const length = set === null ? null : set + extra;
-  const spent = (run.before + (run.since === null ? 0 : Math.max(0, now - run.since))) / 1000;
-  const left = length === null ? 0 : Math.max(0, length - spent);
-  const going = run.since !== null;
-  const done = length !== null && left === 0;
+const asked = (t: Timer) => timerQuestion(Math.round(t.length / 1000), t.name);
 
-  const audio = useRef<AudioContext | null>(null);
-  const reset = () => (setRun({ before: 0, since: null }), setLaps([]), setExtra(0));
-  const toggle = () => {
-    if (done) return reset();
-    // Sound is only allowed after a tap or key press, so get it ready now
-    if (length !== null) {
-      audio.current ??= new AudioContext();
-      void audio.current.resume();
-    }
-    setRun((r) => (r.since === null ? { ...r, since: Date.now() } : { before: r.before + Date.now() - r.since, since: null }));
-  };
-  useEffect(() => {
-    if (!done || !going) return;
-    setRun((r) => ({ ...r, before: length! * 1000, since: null }));
-    if (audio.current) chime(audio.current);
-  }, [done, going, length]);
-  useEffect(() => () => void audio.current?.close(), []);
-
+/** The timer in the question, ready to start or already going, and any others underneath. */
+function Countdown({ seconds, name }: { seconds: number; name: string }) {
+  const ask = useAsk();
+  const { timers } = useClocks();
+  // The newest one with this length and name is the one being asked about
+  const mine = [...timers].reverse().find((t) => Math.round(t.length / 1000) === seconds && t.name.toLowerCase() === name.toLowerCase());
+  const others = timers.filter((t) => t !== mine);
+  const now = useNow(200, timers.some((t) => t.endsAt !== null)).getTime();
+  const done = !!mine && isDone(mine);
+  const going = !!mine && mine.endsAt !== null;
+  const left = mine ? leftOn(mine, now) : seconds * 1000;
+  const toggle = () => (mine ? toggleTimer(mine.id) : void startTimer(seconds, name));
   useToggleKey(toggle, going);
+  // What's being typed as its name, which can end in a space for a moment
+  const [draft, setDraft] = useState<string | null>(null);
 
-  // The clock is worth a glance from another tab
-  const text = length === null ? clockText(spent) : clockText(Math.ceil(left));
-  useEffect(() => {
-    if (!going && !done) return;
-    const title = document.title;
-    document.title = done ? "Time's up!" : text;
-    return () => void (document.title = title);
-  }, [going, done, text]);
+  return (
+    <>
+      <Panel>
+        <input
+          aria-label="What it's for"
+          placeholder="Give it a name (optional)"
+          value={draft ?? name}
+          maxLength={30}
+          autoComplete="off"
+          onFocus={() => setDraft(name)}
+          onBlur={() => setDraft(null)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const n = cleanName(e.target.value);
+            if (mine) renameTimer(mine.id, n);
+            ask(timerQuestion(seconds, n));
+          }}
+          className="mx-auto mb-4 block w-full max-w-72 rounded-xl border border-transparent bg-transparent px-3 py-1.5 text-center text-lg font-semibold outline-none placeholder:font-normal placeholder:text-muted hover:border-line focus:border-accent/60"
+        />
+        <Dial part={left / (mine?.length ?? seconds * 1000)} text={clockText(Math.ceil(left / 1000))} done={done} status={done ? "Time's up" : going ? `Ends at ${new Date(now + left).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : mine ? 'Paused' : 'Ready'} />
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Button variant="primary" onClick={toggle}>{done ? 'Start again' : going ? 'Pause' : mine ? 'Carry on' : 'Start'}</Button>
+          {mine && !done && (
+            <Button
+              onClick={() => {
+                extendTimer(mine.id, 60_000);
+                ask(timerQuestion(seconds + 60, name));
+              }}
+            >
+              +1 min
+            </Button>
+          )}
+          {mine && <Button onClick={() => removeTimer(mine.id)}>{done ? 'Stop' : 'Reset'}</Button>}
+        </div>
+      </Panel>
+      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Set the timer">
+        {[60, 180, 300, 600, 900, 1500, 1800, 3600].map((s) => <Chip key={s} active={s === seconds} onClick={() => ask(timerQuestion(s))}>{s === 3600 ? '1 hour' : `${s / 60} min`}</Chip>)}
+      </div>
+      {others.length > 0 ? (
+        <Panel title="Also going">
+          <ul className="space-y-2">
+            {others.map((t) => (
+              <li key={t.id} className={cx('flex items-center gap-2 rounded-2xl border px-3 py-2', isDone(t) ? 'border-good/40 bg-good-soft' : 'border-line')}>
+                <button type="button" onClick={() => ask(asked(t))} className="min-w-0 flex-1 text-left">
+                  <span className="block truncate text-sm text-muted">{t.name || lengthText(Math.round(t.length / 1000))}</span>
+                  <span className="block text-xl font-semibold tabular-nums">{isDone(t) ? "Time's up" : clockText(Math.ceil(leftOn(t, now) / 1000))}</span>
+                </button>
+                <Button size="sm" onClick={() => toggleTimer(t.id)}>{isDone(t) ? 'Again' : t.endsAt !== null ? 'Pause' : 'Carry on'}</Button>
+                <Button size="sm" variant="ghost" aria-label={`Remove ${t.name || 'timer'}`} onClick={() => removeTimer(t.id)}><XIcon size={16} /></Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : (
+        <p className="text-center text-xs text-muted">Timers keep going while you look at other things. For another at the same time, type something like “timer 8 min for eggs”.</p>
+      )}
+    </>
+  );
+}
 
-  const R = 90;
-  const round = 2 * Math.PI * R;
-  const part = length === null ? (spent % 60) / 60 : left / length;
+function StopwatchFace() {
+  const { stopwatch: s } = useClocks();
+  const going = s.since !== null;
+  const now = useNow(50, going).getTime();
+  const spent = elapsed(s, now) / 1000;
+  useToggleKey(toggleStopwatch, going);
   return (
     <Panel>
-      <div className="relative mx-auto max-w-72">
-        <svg viewBox="-100 -100 200 200" className="block w-full" aria-hidden>
-          <circle r={R} fill="none" stroke="var(--surface-2)" strokeWidth={9} />
-          <circle r={R} fill="none" stroke={done ? 'var(--good)' : 'var(--accent)'} strokeWidth={9} strokeLinecap="round" strokeDasharray={round} strokeDashoffset={done ? 0 : round * (1 - part)} opacity={!done && part === 0 ? 0 : 1} transform="rotate(-90)" />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <p role="timer" className={cx('font-semibold tracking-tight tabular-nums', text.length > 5 ? 'text-4xl' : 'text-6xl', done && 'text-good')}>
-            {text}
-            {length === null && <span className="text-2xl text-muted">.{String(Math.floor((spent % 1) * 100)).padStart(2, '0')}</span>}
-          </p>
-          <p className="mt-1 text-sm text-muted" role="status">
-            {done ? "Time's up" : going ? (length === null ? 'Running' : `Ends at ${new Date(now + left * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`) : spent ? 'Paused' : 'Ready'}
-          </p>
-        </div>
-      </div>
+      <Dial part={(spent % 60) / 60} text={clockText(spent)} tail={`.${String(Math.floor((spent % 1) * 100)).padStart(2, '0')}`} status={going ? 'Running' : spent ? 'Paused' : 'Ready'} />
       <div className="mt-6 flex justify-center gap-2">
-        <Button variant="primary" onClick={toggle}>
-          {done ? 'Start again' : going ? 'Pause' : spent ? 'Carry on' : 'Start'}
-        </Button>
-        {length === null && going && <Button onClick={() => setLaps((l) => [spent, ...l])}>Lap</Button>}
-        {length !== null && !done && <Button onClick={() => setExtra((x) => x + 60)}>+1 min</Button>}
-        {spent > 0 && !done && <Button onClick={reset}>Reset</Button>}
+        <Button variant="primary" onClick={toggleStopwatch}>{going ? 'Pause' : spent ? 'Carry on' : 'Start'}</Button>
+        {going && <Button onClick={lapStopwatch}>Lap</Button>}
+        {spent > 0 && <Button onClick={resetStopwatch}>Reset</Button>}
       </div>
-      {laps.length > 0 && (
+      {s.laps.length > 0 && (
         <ol className="mx-auto mt-5 max-w-72 space-y-1 text-sm">
-          {laps.map((t, i) => (
-            <li key={laps.length - i} className="flex justify-between border-t border-line pt-1 tabular-nums">
-              <span className="text-muted">Lap {laps.length - i}</span>
-              <span>+{(t - (laps[i + 1] ?? 0)).toFixed(2)}s</span>
-              <span>{clockText(t)}</span>
+          {s.laps.map((t, i) => (
+            <li key={s.laps.length - i} className="flex justify-between border-t border-line pt-1 tabular-nums">
+              <span className="text-muted">Lap {s.laps.length - i}</span>
+              <span>+{((t - (s.laps[i + 1] ?? 0)) / 1000).toFixed(2)}s</span>
+              <span>{clockText(t / 1000)}</span>
             </li>
           ))}
         </ol>
@@ -110,17 +129,22 @@ function Running({ length: set }: { length: number | null }) {
   );
 }
 
-function chime(ctx: AudioContext) {
-  [0, 0.25, 0.5, 1, 1.25, 1.5].forEach((at, i) => {
-    const osc = ctx.createOscillator();
-    const vol = ctx.createGain();
-    osc.frequency.value = [659, 784, 1047][i % 3];
-    const t = ctx.currentTime + at;
-    vol.gain.setValueAtTime(0, t);
-    vol.gain.linearRampToValueAtTime(0.25, t + 0.02);
-    vol.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-    osc.connect(vol).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.5);
-  });
+function Dial({ part, text, tail, done, status }: { part: number; text: string; tail?: string; done?: boolean; status: string }) {
+  const R = 90;
+  const round = 2 * Math.PI * R;
+  return (
+    <div className="relative mx-auto max-w-72">
+      <svg viewBox="-100 -100 200 200" className="block w-full" aria-hidden>
+        <circle r={R} fill="none" stroke="var(--surface-2)" strokeWidth={9} />
+        <circle r={R} fill="none" stroke={done ? 'var(--good)' : 'var(--accent)'} strokeWidth={9} strokeLinecap="round" strokeDasharray={round} strokeDashoffset={done ? 0 : round * (1 - part)} opacity={!done && part === 0 ? 0 : 1} transform="rotate(-90)" />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <p role="timer" className={cx('font-semibold tracking-tight tabular-nums', text.length > 5 ? 'text-4xl' : 'text-6xl', done && 'text-good')}>
+          {text}
+          {tail && <span className="text-2xl text-muted">{tail}</span>}
+        </p>
+        <p className="mt-1 text-sm text-muted" role="status">{status}</p>
+      </div>
+    </div>
+  );
 }

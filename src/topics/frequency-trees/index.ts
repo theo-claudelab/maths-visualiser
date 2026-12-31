@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { TreeScene } from './components/TreeScene';
 import { parseTreeQuestion } from './logic/parse';
 import { emptyTree } from './logic/tree';
 import type { TreeInput } from './logic/tree';
+
+const TreeScene = lazyScene(() => import('./components/TreeScene'), 'TreeScene');
 
 type Problem = { tree: TreeInput; mode: 'setup' | 'solve' };
 

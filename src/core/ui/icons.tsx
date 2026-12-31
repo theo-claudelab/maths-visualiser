@@ -46,3 +46,6 @@ export const SymbolsIcon = (p: IconProps) =>
 export const SlidersIcon = (p: IconProps) =>
   base(p, <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>);
 export const MenuIcon = (p: IconProps) => base(p, <path d="M4 7h16M4 12h16M4 17h16" />);
+export const HistoryIcon = (p: IconProps) => base(p, <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>);
+export const PinIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) => base(p, <><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6Z" fill={filled ? 'currentColor' : 'none'} /><path d="M12 15v6" /></>);
+export const DownloadIcon = (p: IconProps) => base(p, <path d="M12 3v12M7 11l5 5 5-5M5 21h14" />);

@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { SimultaneousScene } from './components/SimultaneousScene';
 import { SimultaneousError, solveSimultaneous, splitSystem } from './logic/simultaneous';
 import type { SimultaneousSolution } from './logic/simultaneous';
+
+const SimultaneousScene = lazyScene(() => import('./components/SimultaneousScene'), 'SimultaneousScene');
 
 export const simultaneous: TopicModule<SimultaneousSolution> = {
   id: 'simultaneous',

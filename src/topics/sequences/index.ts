@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { SequenceScene } from './components/SequenceScene';
 import { SequenceError, readSequence, solveSequence } from './logic/sequences';
 import type { SequenceSolution } from './logic/sequences';
+
+const SequenceScene = lazyScene(() => import('./components/SequenceScene'), 'SequenceScene');
 
 const BADGE = {
   linear: 'Linear sequence',

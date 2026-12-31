@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { TimeScene } from './components/TimeScene';
 import { readTime } from './logic/time';
 import type { TimeQuery } from './logic/time';
+
+const TimeScene = lazyScene(() => import('./components/TimeScene'), 'TimeScene');
 
 /** The time here, somewhere else, and what a time here is there. */
 export const time: TopicModule<TimeQuery> = {

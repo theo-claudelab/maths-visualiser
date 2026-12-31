@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { RoundingScene } from './components/RoundingScene';
 import { RoundingError, readRounding, solveRounding } from './logic/rounding';
 import type { RoundingSolution } from './logic/rounding';
+
+const RoundingScene = lazyScene(() => import('./components/RoundingScene'), 'RoundingScene');
 
 /** Decimal places, significant figures, nearest 10/100…, estimating, and error intervals. */
 export const rounding: TopicModule<RoundingSolution> = {

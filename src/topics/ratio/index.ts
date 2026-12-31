@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { RatioScene } from './components/RatioScene';
 import { RatioError, readRatio, solveRatio } from './logic/ratio';
 import type { RatioSolution } from './logic/ratio';
+
+const RatioScene = lazyScene(() => import('./components/RatioScene'), 'RatioScene');
 
 const BADGE = {
   share: 'Sharing in a ratio',

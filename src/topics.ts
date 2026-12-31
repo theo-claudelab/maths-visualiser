@@ -1,4 +1,13 @@
 import type { TopicModule } from './core/topic';
+import { clocks } from './topics/clocks';
+import { elements } from './topics/elements';
+import { games } from './topics/games';
+import { history } from './topics/history';
+import { holidays } from './topics/holidays';
+import { practice } from './topics/practice';
+import { qr } from './topics/qr';
+import { roman } from './topics/roman';
+import { words } from './topics/words';
 import { bill } from './topics/bill';
 import { breathe } from './topics/breathe';
 import { grapher } from './topics/grapher';
@@ -41,7 +50,7 @@ import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
 /** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
-const everyday: TopicModule[] = [translate, bill, loan, metronome, breathe, time, dates, timer, weather, units, currency, colour, chance, moon, define];
+const everyday: TopicModule[] = [history, practice, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, time, dates, timer, weather, units, currency, colour, chance, moon, define];
 
 /**
  * Every kind of problem the box understands, asked in this order whether
@@ -80,4 +89,4 @@ export const topics: TopicModule[] = [
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [time, weather, calculator, grapher, translate, currency, units, dates, lookup, define, timer, bill, loan, chance, colour, metronome, breathe, moon, linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];
+export const showcase: TopicModule[] = [time, weather, calculator, practice, grapher, translate, currency, units, dates, timer, games, lookup, define, holidays, clocks, elements, qr, words, roman, bill, loan, chance, colour, metronome, breathe, moon, linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];

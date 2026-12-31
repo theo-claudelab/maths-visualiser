@@ -164,6 +164,8 @@ export function StarField() {
     readTheme();
     resize();
     window.addEventListener('resize', resize);
+    const themes = new MutationObserver(() => (readTheme(), still && draw(0)));
+    themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
     let raf = 0;
     let last = performance.now();
@@ -179,6 +181,7 @@ export function StarField() {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
+      themes.disconnect();
     };
   }, []);
 

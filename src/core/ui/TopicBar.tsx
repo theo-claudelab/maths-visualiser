@@ -257,7 +257,6 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
         // Let the browser scroll sideways, but hand vertical swipes to us
         style={{ touchAction: 'pan-x' }}
         className="group relative select-none"
-        title="Tap a topic, or swipe down (or hover and press Enter) for every example"
       >
         {/* Exactly as wide as the search bar. The fade lives on this still wrapper rather than the scroller itself
             (Safari can drop masks on scrolling boxes). The scroller is padded so the glow has room (a scroller clips
@@ -319,12 +318,14 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
           type="button"
           onClick={() => setOpen((o) => (o === 'all' ? null : 'all'))}
           aria-label={open === 'all' ? 'Hide all examples' : 'Show every example'}
-          className="mx-auto mt-1 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-muted transition hover:text-fg"
+          className="relative z-10 mx-auto mt-1 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-muted transition hover:text-fg"
         >
           <motion.span animate={{ rotate: open === 'all' ? -90 : 90 }} className="inline-flex">
             <ChevronRightIcon size={12} />
           </motion.span>
-          {open === 'all' ? 'Swipe up to close' : 'Swipe down for every example'}
+          {/* Swiping is for fingers; with a mouse, this is just a button */}
+          <span className="pointer-coarse:hidden">{open === 'all' ? 'Hide the examples' : 'See every example'}</span>
+          <span className="hidden pointer-coarse:inline">{open === 'all' ? 'Swipe up to close' : 'Swipe down for every example'}</span>
         </button>
       </div>
 

@@ -1,0 +1,118 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
+import { install, useInstall } from '@/core/install';
+import { route } from '@/core/router';
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, XIcon } from '@/core/ui/icons';
+import { SPRING_SOFT } from '@/core/ui/motion';
+import { Button, Chip } from '@/core/ui/primitives';
+import { homeCity } from '@/topics/weather/logic/weather';
+import { topics } from '@/topics';
+import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
+import { Tile } from './tiles';
+
+const IDEAS = [`weather in ${homeCity()}`, '£1 to euros', 'time in New York', 'days until Christmas', 'next bank holiday', 'daily number puzzle', 'practise mixed', 'y = sin(x)', 'when do the clocks change'];
+
+/** The start page: whatever you've pinned, up to date. Each tile opens the full answer. */
+export function Start({ onPick }: { onPick: (input: string) => void }) {
+  const pins = usePins();
+  const [editing, setEditing] = useState(false);
+  return (
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING_SOFT, delay: 0.15 }} className="mx-auto mt-4 max-w-2xl">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <AnimatePresence initial={false} mode="popLayout">
+          {pins.map((p, i) => (
+            <motion.li key={p.q} layout exit={{ opacity: 0, scale: 0.8 }} className="min-w-0">
+              <Tile
+                q={p.q}
+                show={(f) =>
+                  editing ? (
+                    <div className="h-full rounded-2xl border border-dashed border-accent/50 bg-surface/80 px-3 py-2.5">
+                      <input
+                        aria-label={`Name for ${p.q}`}
+                        value={p.name ?? ''}
+                        maxLength={24}
+                        placeholder={typeof f.label === 'string' ? f.label : p.q}
+                        onChange={(e) => renamePin(i, e.target.value)}
+                        className="w-full rounded-lg border border-line bg-surface-2/60 px-2 py-1 text-xs outline-none placeholder:text-muted focus:border-accent/60"
+                      />
+                      <div className="mt-1.5 flex justify-between">
+                        <Mini label={`Move ${p.q} earlier`} disabled={i === 0} onClick={() => movePin(i, -1)}><ChevronLeftIcon size={16} /></Mini>
+                        <Mini label={`Move ${p.q} later`} disabled={i === pins.length - 1} onClick={() => movePin(i, 1)}><ChevronRightIcon size={16} /></Mini>
+                        <Mini label={`Remove ${p.q}`} onClick={() => unpin(i)}><XIcon size={16} /></Mini>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => onPick(p.q)} className="block h-full w-full min-w-0 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-left backdrop-blur hover:border-accent/50">
+                      <span className="block truncate text-xs text-muted">{p.name || f.label}</span>
+                      <span className="mt-0.5 block truncate text-xl font-semibold whitespace-nowrap tabular-nums">{f.value}</span>
+                      {f.note && <span className="block truncate text-xs text-muted">{f.note}</span>}
+                    </button>
+                  )
+                }
+              />
+            </motion.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+      {editing && <Add changed={JSON.stringify(pins) !== JSON.stringify(DEFAULT)} />}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-1">
+        <Button size="sm" variant={editing ? 'primary' : 'ghost'} onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : pins.length ? 'Edit tiles' : <><PlusIcon size={14} /> Add tiles</>}</Button>
+        {!editing && <Install />}
+      </div>
+    </motion.div>
+  );
+}
+
+function Mini({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" {...rest} />;
+}
+
+/** Type any question to pin it, or pick from a few ideas. */
+function Add({ changed }: { changed: boolean }) {
+  const pins = usePins();
+  const [text, setText] = useState('');
+  const r = route(text, topics);
+  const ready = r.kind === 'match' && !isPinned(pins, text);
+  return (
+    <div className="mt-3 rounded-3xl border border-line bg-surface/80 p-4 backdrop-blur">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ready) togglePin(text);
+          if (ready) setText('');
+        }}
+        className="flex gap-2"
+      >
+        <input
+          aria-label="Question to pin"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Any question, like “days until 14 June”"
+          autoCapitalize="off"
+          autoComplete="off"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-surface-2/60 px-3 text-sm outline-none placeholder:text-muted focus:border-accent/60"
+        />
+        <Button type="submit" variant="primary" disabled={!ready}>Add</Button>
+      </form>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Ideas">
+        {IDEAS.filter((q) => !isPinned(pins, q)).map((q) => <Chip key={q} onClick={() => togglePin(q)}>+ {q}</Chip>)}
+      </div>
+      <p className="mt-3 text-xs text-muted">
+        You can also pin any answer while you're looking at it. Type over a tile's name to call it something else.
+        {changed && <button type="button" onClick={() => setPins(DEFAULT)} className="ml-1 underline underline-offset-2 hover:text-fg">Put the first four back</button>}
+      </p>
+    </div>
+  );
+}
+
+function Install() {
+  const how = useInstall();
+  const [open, setOpen] = useState(false);
+  if (!how) return null;
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => (how === 'offer' ? void install() : setOpen((o) => !o))}><DownloadIcon size={14} /> Install Asyou</Button>
+      {open && how === 'by hand' && <p className="w-full pt-1 text-center text-xs text-muted">In Safari, tap Share, then “Add to Home Screen”. It works with no internet too.</p>}
+    </>
+  );
+}

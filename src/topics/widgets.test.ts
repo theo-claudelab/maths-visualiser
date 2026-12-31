@@ -51,7 +51,7 @@ describe('what the controls write reads back the same', () => {
       expect(lands(loanQuestion(l))).toBe('loan');
     }
     for (const b of [{ bpm: 30, beats: 2 }, { bpm: 240, beats: 6 }]) expect(readMetronome(metronomeQuestion(b))).toEqual(b);
-    for (const seconds of [45, 60, 90, 3600, 5405]) expect(readTimer(timerQuestion(seconds))).toEqual({ kind: 'timer', seconds });
+    for (const seconds of [45, 60, 90, 3600, 5405]) for (const name of ['', 'pasta', 'Mum’s cake', 'batch 2']) expect(readTimer(timerQuestion(seconds, name))).toEqual({ kind: 'timer', seconds, name });
     for (const p of PATTERNS) expect(lands(p.ask)).toBe('breathe');
   });
   it('calculator keys, one at a time', () => {

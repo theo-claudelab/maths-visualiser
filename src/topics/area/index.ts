@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { AreaScene } from './components/AreaScene';
 import { AreaError, readArea, solveArea } from './logic/area';
 import type { AreaSolution } from './logic/area';
+
+const AreaScene = lazyScene(() => import('./components/AreaScene'), 'AreaScene');
 
 const BADGE = { area: 'Area', perimeter: 'Perimeter', arc: 'Arc length', volume: 'Volume', surface: 'Surface area', curved: 'Surface area' } as const;
 

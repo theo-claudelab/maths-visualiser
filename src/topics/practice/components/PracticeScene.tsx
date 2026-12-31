@@ -1,0 +1,241 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useAsk, useToggleKey } from '@/core/ask';
+import { PracticeContext } from '@/core/practice';
+import type { CheckResult } from '@/core/steps/types';
+import { AnswerLayout } from '@/core/ui/Answer';
+import { Verdict } from '@/core/ui/CheckBar';
+import { CheckIcon, XIcon } from '@/core/ui/icons';
+import { Button, Panel, cx } from '@/core/ui/primitives';
+import { nextQuestion, open } from '../logic/bank';
+import { LENGTH, MIXED, SKILLS, bests, finished, nameOf, practiceQuestion, score, secondGo, sessions, weak } from '../logic/practice';
+import type { Asked, Mark, PracticeQuery, Session } from '../logic/practice';
+
+export function PracticeScene({ problem: { topic } }: { problem: PracticeQuery }) {
+  return topic ? <Round key={topic} topic={topic} /> : <Choose />;
+}
+
+function Choose() {
+  const ask = useAsk();
+  const best = bests.use();
+  const going = sessions.use().find((s) => !finished(s));
+  return (
+    <AnswerLayout>
+      <div className="text-center">
+        <h2 className="text-2xl font-semibold">What do you want to practise?</h2>
+        <p className="mt-1 text-sm text-muted">Ten questions, marked as you go, with full working when you want it.</p>
+      </div>
+      {going && (
+        <button type="button" onClick={() => ask(practiceQuestion(going.topic))} className="w-full rounded-2xl border border-accent/50 bg-accent-soft px-4 py-3 text-left">
+          Carry on with {nameOf(going.topic).toLowerCase()} <span className="text-sm text-muted">· question {going.asked.filter((a) => a.mark).length + 1} of {going.length}</span>
+        </button>
+      )}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {[MIXED, ...SKILLS].map((k) => {
+          const b = best.find((x) => x.topic === k.id);
+          return (
+            <button key={k.id} type="button" onClick={() => ask(practiceQuestion(k.id))} className="min-w-0 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-left backdrop-blur hover:border-accent/50">
+              <span className="block text-sm font-medium">{k.name}</span>
+              <span className={cx('mt-0.5 block text-xs tabular-nums', b?.right === b?.of && b ? 'text-good' : 'text-muted')}>{b ? `Best ${b.right} out of ${b.of}` : 'Not tried yet'}</span>
+            </button>
+          );
+        })}
+      </div>
+    </AnswerLayout>
+  );
+}
+
+const store = (s: Session) => sessions.set([s, ...sessions.get().filter((x) => x.topic !== s.topic)].slice(0, 8));
+
+function Round({ topic }: { topic: string }) {
+  const s = sessions.use().find((x) => x.topic === topic);
+  const start = (next: Session = { topic, length: LENGTH, asked: [] }) => store({ ...next, asked: [nextQuestion(next)] });
+  useToggleKey(() => !s && start(), !!s);
+  if (!s)
+    return (
+      <AnswerLayout>
+        <Panel className="py-10! text-center">
+          <h2 className="text-2xl font-semibold">{nameOf(topic)}</h2>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-muted">Ten questions. Your first answer to each is the one that counts, and anything you got wrong before comes back.</p>
+          <Button variant="primary" className="mt-6" onClick={() => start()}>Start</Button>
+        </Panel>
+      </AnswerLayout>
+    );
+  const at = s.asked.at(-1)!;
+  if (finished(s) && s.done) return <Results s={s} start={start} />;
+  return (
+    <One
+      key={`${s.asked.length}:${at.q}`}
+      s={s}
+      asked={at}
+      onMark={(mark) => {
+        // Right means it can come off the list to go over again; wrong puts it on
+        const rest = weak.get().filter((w) => w.q !== at.q && !(mark === 'right' && w.q === at.seed));
+        weak.set(mark === 'wrong' ? [{ topic: at.topic, q: at.q }, ...rest].slice(0, 60) : rest);
+        store({ ...s, asked: [...s.asked.slice(0, -1), { ...at, mark }] });
+      }}
+      onNext={() => {
+        if (s.asked.length < s.length) return store({ ...s, asked: [...s.asked, nextQuestion(s)] });
+        const now = { topic, right: score(s), of: s.length };
+        const was = bests.get().find((b) => b.topic === topic);
+        // A round of only the hard ones isn't a fair score to compare
+        if (!s.from && (!was || now.right > was.right)) bests.set([now, ...bests.get().filter((b) => b.topic !== topic)]);
+        store({ ...s, done: true });
+      }}
+    />
+  );
+}
+
+const SYMBOLS = ['²', '³', '√', 'π', '×', '≤', '≥', '°'];
+
+function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (m: Mark) => void; onNext: () => void }) {
+  const question = useMemo(() => open(asked.q, asked.topic), [asked.q, asked.topic]);
+  const [answer, setAnswer] = useState('');
+  const [result, setResult] = useState<CheckResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [working, setWorking] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  const right = result?.status === 'correct';
+  // Straight into the answer box, except on a phone (where the keyboard would cover the question)
+  // or while something is still being typed at the top
+  useEffect(() => {
+    const el = document.activeElement;
+    if (matchMedia('(pointer: fine)').matches && !(el instanceof HTMLInputElement)) box.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (right) next.current?.focus({ preventScroll: true }); // so Enter goes on
+  }, [right]);
+  useEffect(() => {
+    if (!question) onNext(); // saved by an older version, and no longer readable
+  }, [question]);
+  if (!question) return null;
+  const { module, problem } = question;
+
+  const check = () => {
+    if (!answer.trim()) return;
+    const r = question.check(answer);
+    setResult(r);
+    setAttempt((a) => a + 1);
+    if (!asked.mark && (r.status === 'correct' || r.status === 'incorrect')) onMark(r.status === 'correct' ? 'right' : 'wrong');
+  };
+  const insert = (sym: string) => {
+    const el = box.current;
+    const [a, b] = [el?.selectionStart ?? answer.length, el?.selectionEnd ?? answer.length];
+    setAnswer(answer.slice(0, a) + sym + answer.slice(b));
+    setResult(null);
+    requestAnimationFrame(() => (el?.focus(), el?.setSelectionRange(a + sym.length, a + sym.length)));
+  };
+  return (
+    <div className="space-y-5">
+      <AnswerLayout>
+        <Progress s={s} />
+        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }}>
+          <Panel>
+            <p className="text-sm text-muted">Question {s.asked.length} of {s.length}</p>
+            <div className="py-7 text-center">
+              {question.say && <p className="mb-2 text-sm text-muted">{question.say}</p>}
+              <h2 className={cx('font-semibold tracking-tight text-balance break-words', asked.q.length > 45 ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-4xl')}>{question.say || !/^[a-z]{2,}/.test(asked.q) ? asked.q : asked.q[0].toUpperCase() + asked.q.slice(1)}</h2>
+            </div>
+            <form
+              onSubmit={(e) => (e.preventDefault(), right ? onNext() : check())}
+              className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-1.5 pl-4 focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent/10"
+            >
+              <input
+                ref={box}
+                value={answer}
+                onChange={(e) => (setAnswer(e.target.value), setResult(null))}
+                placeholder={`e.g. ${question.like}`}
+                aria-label="Your answer"
+                spellCheck={false}
+                autoCapitalize="off"
+                autoComplete="off"
+                className="min-w-0 flex-1 bg-transparent font-mono text-[16px] outline-none placeholder:font-sans placeholder:text-muted"
+              />
+              <Button type="submit" variant={right ? 'secondary' : 'primary'} disabled={!answer.trim() || right}>Check</Button>
+            </form>
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Symbols">
+              {SYMBOLS.map((k) => (
+                <button key={k} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(k)} className="h-8 min-w-8 rounded-lg border border-line bg-surface font-mono text-sm hover:border-accent/50">{k}</button>
+              ))}
+            </div>
+            <Verdict result={result} attempt={attempt} />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (!asked.mark) onMark('wrong');
+                  setWorking((w) => !w);
+                }}
+              >
+                {working ? 'Hide the working' : asked.mark ? 'Show the working' : "I'm stuck: show the working"}
+              </Button>
+              {asked.mark && (
+                <button ref={next} type="button" onClick={onNext} className={cx('h-10 rounded-xl px-4 text-sm font-medium', right || working ? 'bg-accent text-accent-fg' : 'border border-line bg-surface')}>
+                  {s.asked.length < s.length ? 'Next question' : 'See how you did'}
+                </button>
+              )}
+            </div>
+          </Panel>
+        </motion.div>
+      </AnswerLayout>
+      <AnimatePresence>
+        {working && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <PracticeContext.Provider value={{ available: false, tryAnother: () => false, embedded: true }}>
+              <Suspense fallback={null}>
+                <module.Scene problem={problem} />
+              </Suspense>
+            </PracticeContext.Provider>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Progress({ s }: { s: Session }) {
+  return (
+    <ol className="flex gap-1.5" aria-label={`${score(s)} right so far`}>
+      {Array.from({ length: s.length }, (_, i) => {
+        const m = s.asked[i]?.mark;
+        return <li key={i} className={cx('h-2 flex-1 rounded-full', m === 'right' ? 'bg-good' : m === 'wrong' ? 'bg-bad' : i === s.asked.length - 1 ? 'bg-accent' : 'bg-line')} />;
+      })}
+    </ol>
+  );
+}
+
+function Results({ s, start }: { s: Session; start: (next?: Session) => void }) {
+  const ask = useAsk();
+  const right = score(s);
+  const missed = s.asked.filter((a) => a.mark === 'wrong');
+  const best = bests.use().find((b) => b.topic === s.topic);
+  return (
+    <AnswerLayout>
+      <Progress s={s} />
+      <Panel className="text-center">
+        <p className="mt-2 text-sm text-muted">{s.from ? `Going over ${nameOf(s.topic).toLowerCase()}` : nameOf(s.topic)}</p>
+        <p className="mt-1 text-5xl font-semibold tabular-nums sm:text-6xl" role="status">{right} <span className="text-2xl text-muted">out of {s.length}</span></p>
+        <p className="mt-2 text-sm text-muted">{right === s.length ? 'Every one right.' : missed.length === 1 ? 'Just one to go over.' : `${missed.length} to go over.`}{!s.from && best && best.right > right && ` Your best is ${best.right}.`}</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {missed.length > 0 && <Button variant="primary" onClick={() => start(secondGo(s))}>Practise the ones you missed</Button>}
+          <Button variant={missed.length ? 'secondary' : 'primary'} onClick={() => start()}>Another ten</Button>
+          <Button variant="ghost" onClick={() => ask('practise')}>Change topic</Button>
+        </div>
+      </Panel>
+      <Panel title="Your questions">
+        <ol className="space-y-1">
+          {s.asked.map((a, i) => (
+            <li key={i}>
+              <button type="button" onClick={() => ask(a.q)} title="Open the full working" className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-surface-2">
+                <span className={a.mark === 'right' ? 'text-good' : 'text-bad'}>{a.mark === 'right' ? <CheckIcon size={16} /> : <XIcon size={16} />}</span>
+                <span className="sr-only">{a.mark}:</span>
+                <span className="min-w-0 truncate font-mono text-sm">{a.q}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+    </AnswerLayout>
+  );
+}

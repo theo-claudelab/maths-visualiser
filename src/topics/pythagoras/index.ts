@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { PythagorasScene } from './components/PythagorasScene';
 import { PythagorasError, readPythagoras, solvePythagoras } from './logic/pythagoras';
 import type { PythagorasSolution } from './logic/pythagoras';
+
+const PythagorasScene = lazyScene(() => import('./components/PythagorasScene'), 'PythagorasScene');
 
 const BADGE = { side: "Pythagoras' theorem", distance: 'Distance between points', check: 'Is it right-angled?' } as const;
 

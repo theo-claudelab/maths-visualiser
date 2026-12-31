@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { PercentScene } from './components/PercentScene';
 import { PercentError, readPercent, solvePercent } from './logic/percentages';
 import type { PercentSolution } from './logic/percentages';
+
+const PercentScene = lazyScene(() => import('./components/PercentScene'), 'PercentScene');
 
 const BADGES: Record<PercentSolution['kind'], string> = {
   increase: 'Percentage increase',

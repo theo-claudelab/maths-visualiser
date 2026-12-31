@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { SurdsScene } from './components/SurdsScene';
 import { SurdError, readSurds, solveSurds } from './logic/surds';
 import type { SurdSolution } from './logic/surds';
+
+const SurdsScene = lazyScene(() => import('./components/SurdsScene'), 'SurdsScene');
 
 const BADGE = { simplify: 'Simplifying surds', collect: 'Adding surds', multiply: 'Multiplying surds', divide: 'Dividing surds', expand: 'Expanding with surds', rationalise: 'Rationalising' } as const;
 

@@ -1,24 +1,30 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { route } from './core/router';
 import type { Route } from './core/router';
 import type { TopicModule } from './core/topic';
 import { suggest } from './core/suggest';
 import { AskContext } from './core/ask';
+import { remember, settle, useHistory } from './core/history';
+import { preload } from './core/lazyScene';
 import { PracticeContext } from './core/practice';
 import { sharedQuestion, syncAddress } from './core/share';
 import { canMakeSimilar, similarQuestion } from './core/similar';
 import { Logo } from './core/ui/Logo';
 import { CommandBar } from './core/ui/CommandBar';
 import { useDebounced, useStoredState } from './core/ui/hooks';
-import { cx } from './core/ui/primitives';
+import { HistoryIcon, MoonIcon, PinIcon, SunIcon } from './core/ui/icons';
+import { Button, cx } from './core/ui/primitives';
+import { setTheme, useTheme } from './core/theme';
 import { StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
-import { Today } from './Today';
+import { Start } from './start/Start';
+import { isPinned, togglePin, usePins } from './start/pins';
+import { TimerDock } from './TimerDock';
 import { showcase, topics } from './topics';
 import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
-const PLACEHOLDERS = mixed(topics.filter((t) => t.live), topics.filter((t) => !t.live));
+const PLACEHOLDERS = mixed(topics.filter((t) => t.live && t.id !== 'history'), topics.filter((t) => !t.live));
 /** Two examples from each topic, going back and forth between everyday questions and maths. */
 function mixed(a: TopicModule[], b: TopicModule[]): string[] {
   const [x, y] = [a, b].map((ts) => [0, 1].flatMap((i) => ts.flatMap((t) => t.examples[i]?.input ?? [])).filter((p) => p.length < 32));
@@ -28,7 +34,18 @@ function mixed(a: TopicModule[], b: TopicModule[]): string[] {
 /** The whole app: one box, and whatever it recognises plays out underneath. */
 export default function App() {
   // A share link's question wins over the one remembered from last time
-  const [input, setInput] = useStoredState('input', '', sharedQuestion);
+  const [input, setText] = useStoredState('input', '', sharedQuestion);
+  // Whether the last change came from a slider or a button in the answer, rather than the box
+  const byControl = useRef(false);
+  const setInput = useCallback((q: string) => {
+    byControl.current = false;
+    if (!q) settle();
+    setText(q);
+  }, []);
+  const ask = useCallback((q: string) => {
+    byControl.current = true;
+    setText(q);
+  }, []);
   // Quick answers follow every keystroke. Worked solutions wait for a short pause, so the animation isn't
   // restarted by every letter.
   const settled = useDebounced(input, 180);
@@ -60,14 +77,36 @@ export default function App() {
     }),
     [matched, debounced, result, setInput],
   );
+  // Questions that stay on screen for a moment go into the history
+  const asked = matched && !held && result.module.id !== 'history' ? result.question : null;
+  useEffect(() => {
+    if (!asked || asked !== input) return;
+    const t = setTimeout(() => remember(asked, byControl.current), 1500);
+    return () => clearTimeout(t);
+  }, [asked, input]);
+  const past = useHistory();
+  const beforeTexts = useMemo(() => past.map((p) => p.q), [past]);
+  const pins = usePins();
+  const pinned = !!asked && isPinned(pins, asked);
+  const theme = useTheme();
+
+  // What the answer on screen is for. Answers are downloaded the first time they're needed, so it can lag behind.
+  const sceneKey = matched ? (result.module.live ? result.module.id : `${result.module.id}:${result.question}`) : '';
+  const [shown, setShown] = useState('');
+  // Once the page is up and quiet, get the most used ones ready
+  useEffect(() => {
+    const t = setTimeout(() => topics.filter((m) => ['calculator', 'weather', 'quadratics', 'timer'].includes(m.id)).forEach((m) => preload(m.Scene)), 2500);
+    return () => clearTimeout(t);
+  }, []);
+
   // Enter shows the first step. If it's pressed straight after typing, wait until the question has been read
-  // and its working is on screen (child effects run first, so the stage is listening by the time this runs).
+  // and its working is on screen.
   const [startPending, setStartPending] = useState(false);
   useEffect(() => {
-    if (!startPending || input !== debounced) return;
+    if (!startPending || input !== debounced || (matched && !held && shown !== sceneKey)) return;
     setStartPending(false);
     if (matched && !held) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-  }, [startPending, input, debounced, matched, held]);
+  }, [startPending, input, debounced, matched, held, shown, sceneKey]);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
@@ -96,7 +135,7 @@ export default function App() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.15 } }}
-                className="mb-6 text-center text-2xl font-semibold tracking-tight [text-shadow:0_0_10px_rgb(255_255_255/0.25),0_0_32px_rgb(255_255_255/0.35)] sm:text-4xl"
+                className="mb-6 text-center text-2xl font-semibold tracking-tight [text-shadow:var(--title-glow)] sm:text-4xl"
               >
                 <span className="mb-5 block text-4xl [text-shadow:none] sm:text-5xl">
                   <Logo />
@@ -108,12 +147,24 @@ export default function App() {
           <CommandBar
             value={input}
             onChange={setInput}
-            onSubmit={() => setStartPending(true)}
+            onSubmit={() => {
+              if (asked === input) remember(input, byControl.current);
+              settle();
+              setStartPending(true);
+            }}
             badge={matched ? result.badge : undefined}
             // With something to suggest, plain words get suggestions rather than being told off about missing signs
             error={result.kind === 'error' && input === debounced && !(suggestions.length && /^[\p{L}\s']+$/u.test(input)) ? result.message : undefined}
             suggestions={suggestions}
             placeholders={PLACEHOLDERS}
+            before={beforeTexts}
+            action={
+              asked && (
+                <button type="button" onClick={() => togglePin(asked)} aria-pressed={pinned} aria-label={pinned ? 'Unpin from your start page' : 'Pin to your start page'} title={pinned ? 'Unpin from your start page' : 'Pin to your start page'} className={cx('hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl sm:flex', pinned ? 'text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg')}>
+                  <PinIcon size={18} filled={pinned} />
+                </button>
+              )
+            }
             big={big}
           />
           {/* Part of the layout animation too, so it glides when the title, an error or the symbols come and go */}
@@ -135,26 +186,55 @@ export default function App() {
           {result.kind === 'match' && (
             <motion.div
               // Quick answers update in place; a worked solution starts afresh for each question
-              key={result.module.live ? result.module.id : `${result.module.id}:${result.question}`}
+              key={sceneKey}
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12, transition: { duration: 0.15 } }}
               transition={SPRING_SOFT}
-              className={cx('mt-6 transition-[filter] duration-200', held && 'opacity-60 brightness-50')}
+              className={cx('mt-6 transition-[filter] duration-200', held && 'opacity-60 dark:brightness-50')}
             >
-              <AskContext.Provider value={setInput}>
+              <AskContext.Provider value={ask}>
               <PracticeContext.Provider value={practice}>
-                <result.module.Scene problem={result.problem} />
+                <Suspense fallback={<div className="h-64" />}>
+                  <result.module.Scene problem={result.problem} />
+                  <OnShow key={sceneKey} tell={(on) => setShown(on ? sceneKey : '')} />
+                </Suspense>
               </PracticeContext.Provider>
               </AskContext.Provider>
+              {/* On wider screens this is in the search bar */}
+              {asked && (
+                <div className="mt-6 flex justify-center sm:hidden">
+                  <Button size="sm" variant="ghost" aria-pressed={pinned} onClick={() => togglePin(asked)}><PinIcon size={14} filled={pinned} /> {pinned ? 'On your start page' : 'Pin to your start page'}</Button>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
-        {!input && <Today onPick={setInput} />}
+        {!input && <Start onPick={setInput} />}
         </div>
       </main>
+
+      {/* In the corner on the start page, and anywhere there's room beside the search bar */}
+      <div className={cx('absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 gap-1', big ? 'flex' : 'hidden xl:flex')}>
+        <Corner label="Your history" onClick={() => setInput('history')}><HistoryIcon size={18} /></Corner>
+        <Corner label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}</Corner>
+      </div>
+      <TimerDock hidden={matched && result.module.id === 'timer'} onOpen={setInput} />
     </div>
   );
+}
+
+function Corner({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-surface-2 hover:text-fg" {...rest} />;
+}
+
+/** Says when the Scene beside it is on screen: neither appears until it has downloaded. */
+function OnShow({ tell }: { tell: (on: boolean) => void }) {
+  useEffect(() => {
+    tell(true);
+    return () => tell(false);
+  }, []);
+  return null;
 }
 
 const HOLD = 900; // ms

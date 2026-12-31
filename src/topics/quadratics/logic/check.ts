@@ -4,11 +4,22 @@ import { Fraction, gcd } from '@/core/math/fraction';
 import { evaluate } from '@/core/math/linear';
 import { Poly } from '@/core/math/poly';
 import { parseExpression } from '@/core/math/parser';
+import { calculate } from '@/topics/calculator/logic/calculate';
 import type { CheckResult } from '@/core/steps/types';
 import type { QuadraticSolution, Root } from './solve';
 import { isRational, rootValue } from './solve';
 
 const NONE = /^(none|no( real)? (solutions?|roots?)|no solution)$/i;
+
+/** The value of an answer with a square root in it, near enough to compare. */
+function withRoots(s: string): Fraction | null {
+  try {
+    const c = /√|sqrt/.test(s) ? calculate(s) : null;
+    return c && !c.partial && Number.isFinite(c.value) ? Fraction.parse(c.value.toFixed(6)) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Check answers like "x = -2, x = 3", "-2 or 3" or "x = 2.35 or x = -0.85". */
 export function checkQuadraticAnswer(input: string, sol: QuadraticSolution): CheckResult {
@@ -23,6 +34,7 @@ export function checkQuadraticAnswer(input: string, sol: QuadraticSolution): Che
   const v = sol.variable;
   const chunks = text
     .replace(new RegExp(`\\b${v}\\s*=`, 'g'), '')
+    .replace(/^([^,;]*)±([^,;]*)$/, '$1+$2, $1-$2')
     .split(/,|;|\bor\b|\band\b/)
     .map((c) => c.trim())
     .filter(Boolean);
@@ -31,6 +43,11 @@ export function checkQuadraticAnswer(input: string, sol: QuadraticSolution): Che
     try {
       values.push(evaluate(parseExpression(c), {}));
     } catch {
+      const surd = withRoots(c);
+      if (surd) {
+        values.push(surd);
+        continue;
+      }
       return { status: 'invalid', message: `I couldn't read "${c}" as a number.` };
     }
   }

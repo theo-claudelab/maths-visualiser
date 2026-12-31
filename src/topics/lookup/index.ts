@@ -1,6 +1,8 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { LookupScene } from './components/LookupScene';
 import { readLookup } from './logic/lookup';
+
+const LookupScene = lazyScene(() => import('./components/LookupScene'), 'LookupScene');
 
 /** Everything else: people, places and things, from Wikipedia. */
 export const lookup: TopicModule<string> = {

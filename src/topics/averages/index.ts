@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { AveragesScene } from './components/AveragesScene';
 import { AveragesError, readAverages, solveAverages } from './logic/averages';
 import type { AveragesSolution } from './logic/averages';
+
+const AveragesScene = lazyScene(() => import('./components/AveragesScene'), 'AveragesScene');
 
 /** Mean, median, mode and range of a list, and finding a missing value from the mean. */
 export const averages: TopicModule<AveragesSolution> = {

@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { LinesScene } from './components/LinesScene';
 import { LinesError, readLines, solveLines } from './logic/lines';
 import type { LinesSolution } from './logic/lines';
+
+const LinesScene = lazyScene(() => import('./components/LinesScene'), 'LinesScene');
 
 const BADGES = {
   equation: 'Straight line',

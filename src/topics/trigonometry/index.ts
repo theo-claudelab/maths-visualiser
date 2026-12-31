@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { TrigScene } from './components/TrigScene';
 import { TrigError, readTrig, solveTrig } from './logic/trig';
 import type { TrigSolution } from './logic/trig';
+
+const TrigScene = lazyScene(() => import('./components/TrigScene'), 'TrigScene');
 
 const BADGE = { right: 'SOH CAH TOA', triangle: 'Sine & cosine rules', value: 'Exact value', equation: 'Trig equation' } as const;
 

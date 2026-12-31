@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { GrapherScene } from './components/GrapherScene';
 import { readGraph } from './logic/grapher';
 import type { Graph } from './logic/grapher';
+
+const GrapherScene = lazyScene(() => import('./components/GrapherScene'), 'GrapherScene');
 
 /** Draws any function of x, up to three at once. */
 export const grapher: TopicModule<Graph> = {

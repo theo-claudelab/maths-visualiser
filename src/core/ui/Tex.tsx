@@ -1,4 +1,5 @@
 import katex from 'katex';
+import 'katex/dist/katex.min.css';
 import { memo, useMemo } from 'react';
 
 /** Render a LaTeX string with KaTeX. Bad input shows in red instead of throwing. \htmlClass{…}{…} is allowed so solvers can colour parts. */

@@ -1,6 +1,8 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { MoonScene } from './components/MoonScene';
 import { readMoon } from './logic/moon';
+
+const MoonScene = lazyScene(() => import('./components/MoonScene'), 'MoonScene');
 
 /** What the moon looks like tonight. */
 export const moon: TopicModule<null> = {

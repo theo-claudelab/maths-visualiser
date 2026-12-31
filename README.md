@@ -11,11 +11,11 @@ npm test         # unit tests for all the maths
 npm run build    # typecheck + production build into dist/
 ```
 
-**Everything else:** the time anywhere, weather, dates, units, currency, sums, graphs, translations, definitions, or just a person, place or thing to look up.
+**Everything else:** the time anywhere, weather, dates, units, currency, sums, graphs, translations, definitions, games, or just a person, place or thing to look up.
 
 ## What you can type
 
-One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or hover it and press Enter) for every example.
+One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or click under it) for every example. ↑ in the box brings back earlier questions.
 
 ### Everyday
 
@@ -33,11 +33,20 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Currency | `currency converter`, `£50 in euros`, `GBP to USD`, `€100` |
 | Look it up | `who is Ada Lovelace`, `what is photosynthesis`, `Eiffel Tower`, `wiki red panda` |
 | Dictionary | `define serendipity`, `what does ephemeral mean` |
-| Timer | `timer 5 minutes`, `pomodoro`, `stopwatch` (Enter or Space starts and pauses) |
+| Timer | `timer 10 min for eggs`, `pomodoro`, `stopwatch` (Enter or Space starts and pauses; several can run at once, and carry on while you look at other things) |
 | Colours | `colour picker`, `#8b8cf8`, `rgb(45, 212, 191)`, `turquoise` |
 | Tips & bills | `tip calculator`, `15% tip on £42.50`, `split £90 between 4` |
 | Loans | `mortgage calculator`, `loan £8000 at 6% over 3 years` |
 | Random | `spin the wheel`, `password generator`, `flip a coin`, `roll 3d6`, `random number 1 to 100`, `pick pizza, tacos or sushi` |
+| Practice | `practise`, `practise quadratics`, `practise mixed` (ten questions, marked, then more like the ones you missed) |
+| Games | `daily number puzzle`, `noughts and crosses`, `snake` |
+| Bank holidays | `next bank holiday`, `bank holidays in Scotland 2027` |
+| Clocks change | `when do the clocks change`, `clocks change in New York` |
+| Periodic table | `periodic table`, `element iron`, `symbol for gold` |
+| QR code | `qr code for bbc.co.uk` |
+| Word count | `word count: …`, `how many letters in banana` |
+| Roman numerals | `2027 in roman numerals`, `MCMLXVI` |
+| History | `history` (kept on the device; can be searched, cleared or turned off) |
 | Metronome | `metronome 120 bpm`, `90 bpm 3/4` |
 | Breathing | `breathing exercise`, `box breathing`, `4-7-8 breathing` |
 | Moon | `moon phase`, `next full moon` |
@@ -73,11 +82,19 @@ Most of this is worked out in the browser. Five topics ask a free service that n
 | Probability | `red 0.2, blue 0.35, green x, yellow 2x`, `3 red and 5 blue, two picked without replacement`, `two dice, total of 7` |
 | Percentages | `increase £80 by 15%`, `percentage change from 40 to 50`, `after a 20% increase it costs £60`, `£2000 at 3% compound interest for 5 years` |
 
+## Around the box
+
+- **Start page** (`src/start/`): any question can be pinned as a tile that shows its answer in small and stays up to date. *Edit tiles* renames, moves, adds and removes them. Pins, history, timers, scores and the light or dark setting are kept in the browser's local storage.
+- **Installing**: the manifest and `src/sw.js` make it installable and let everything that doesn't need fresh data work with no connection. `vite.config.ts` fills in the list of files at build time; `src/core/install.ts` registers it.
+- **Link previews**: `middleware.ts` puts the question in the page's title and preview tags when a link has `?q=`, and `api/og.ts` draws the picture. Both only run on Vercel.
+- **Loading**: each topic's recogniser is in the main bundle, since every keystroke goes through them all, but its Scene is downloaded the first time it's needed (`lazyScene`).
+
 ## Structure
 
 ```
 src/
   App.tsx            the single screen: CommandBar + whichever Scene matched
+  start/             the start page: pins and their tiles
   topics.ts          the topic modules: routing order, and display order for the topic bar
   core/
     math/            Fraction (exact bigint), parser, LaTeX printer, single- and multi-letter expansion   ← pure, tested
@@ -100,14 +117,14 @@ Solvers don't output strings: they mutate a `Workspace` whose terms have stable 
 ### Adding a topic
 
 1. Write pure logic in `src/topics/<id>/logic/` returning `Step[]`. Use `Workspace` for algebra so you get frames for free. Add tests next to it.
-2. Write a `Scene` component using `useStepper`, `Stage`, `CheckBar` and the `core/viz` pieces.
+2. Write a `Scene` component (loaded with `lazyScene` in `index.ts`) using `useStepper`, `Stage`, `CheckBar` and the `core/viz` pieces.
 3. Export a `TopicModule` (with `recognise()` and examples) from `index.ts` and add it to `src/topics.ts`.
 4. For a quick answer rather than a worked solution, skip the steps and set `live: true`: the Scene then updates in place on every keystroke (`Answer.tsx` has the building blocks, `useRemote` fetches data).
-5. `src/topics.test.ts` checks that every example routes to its own topic, and `src/frames.test.ts` checks every animation frame. Both pick up new topics automatically.
+5. `src/topics.test.ts` checks that every example routes to its own topic, and `src/frames.test.ts` checks every animation frame. Both pick up new topics automatically. To include it in practice, add it to `SKILLS` and `BANK` in `src/topics/practice/logic/`.
 
 ## Deploying
 
-The live site is **https://asyou.vercel.app**. The older sparx-visualizer.vercel.app and maths-visualiser-seven.vercel.app addresses forward there (`vercel.json`), so links already shared keep working. Vercel is connected to this repository, so every push to `main` builds and deploys it automatically (pushes to other branches get their own preview URLs).
+The live site is **https://asyou.vercel.app**. The older sparx-visualizer.vercel.app and maths-visualiser-seven.vercel.app addresses forward there (`vercel.json`), so links already shared keep working. Vercel isn't connected to this repository's pushes, so a deployment of `main` has to be started by hand, from the dashboard or its API.
 
 ## Practising and sharing
 

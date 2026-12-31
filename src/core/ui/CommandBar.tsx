@@ -30,11 +30,15 @@ interface Props {
   /** Ways to finish what's being typed. */
   suggestions?: string[];
   placeholders: string[];
+  /** Questions asked before, newest first, for ↑ and ↓ to go through. */
+  before?: string[];
+  /** An extra button beside the clear one. */
+  action?: React.ReactNode;
   big: boolean;
 }
 
 /** The one input box: type anything, see what it was recognised as. */
-export function CommandBar({ value, onChange, onSubmit, badge, error, suggestions = [], placeholders, big }: Props) {
+export function CommandBar({ value, onChange, onSubmit, badge, error, suggestions = [], placeholders, before = [], action, big }: Props) {
   const ref = useRef<HTMLInputElement>(null);
   const fade = useOverflowFade(ref, value);
   const [focused, setFocused] = useState(false);
@@ -79,6 +83,18 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  // How far back ↑ has gone, and what was in the box before it started
+  const back = useRef<{ at: number; list: string[]; draft: string } | null>(null);
+  const recall = (by: 1 | -1) => {
+    const b = (back.current ??= { at: -1, list: before.filter((q) => q !== value.trim()), draft: value });
+    const at = Math.min(b.at + by, b.list.length - 1);
+    if (at < -1 || at === b.at) return;
+    b.at = at;
+    const next = at === -1 ? b.draft : b.list[at];
+    onChange(next);
+    place(next.length);
+  };
+
   const place = (pos: number) =>
     requestAnimationFrame(() => {
       ref.current?.focus();
@@ -86,6 +102,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
     });
 
   const change = (next: string) => {
+    back.current = null;
     if (power) {
       // Work out what was just typed: everything between the unchanged start and end
       let a = 0;
@@ -157,6 +174,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
             onFocus={() => {
               setFocused(true);
               fresh.current = false;
+              back.current = null;
             }}
             onBlur={() => {
               setFocused(false);
@@ -170,6 +188,9 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
                 ref.current?.blur();
                 fresh.current = true;
                 onSubmit();
+              } else if ((e.key === 'ArrowUp' && before.length) || (e.key === 'ArrowDown' && back.current)) {
+                e.preventDefault();
+                recall(e.key === 'ArrowUp' ? 1 : -1);
               } else if (e.key === 'Escape') {
                 // Close the symbols first, then step out of the box (so the arrows drive the working again)
                 e.preventDefault();
@@ -194,6 +215,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
             </AnimatePresence>
           )}
         </div>
+        {value && action}
         {value && (
           <button type="button" onClick={() => (onChange(''), ref.current?.focus())} aria-label="Clear" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-muted transition hover:bg-surface-2 hover:text-fg">
             <XIcon size={18} />

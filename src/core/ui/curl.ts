@@ -177,6 +177,8 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
     // Redraw when a chip changes (selected, opened, hovered)
     const mo = new MutationObserver(() => busy());
     mo.observe(el, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'data-hover'], childList: true, characterData: true });
+    const themes = new MutationObserver(() => busy());
+    themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     // A transition starting anywhere in the strip (hover, select, open) keeps the drawing live until it ends
     const onTransition = (e: TransitionEvent) => busy(e.elapsedTime ? 100 : 500);
     el.addEventListener('transitionrun', onTransition);
@@ -223,6 +225,7 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, enabled = true
       cancelAnimationFrame(raf);
       ro.disconnect();
       mo.disconnect();
+      themes.disconnect();
       el.removeEventListener('scroll', schedule);
       el.removeEventListener('transitionrun', onTransition);
       el.removeEventListener('transitionend', onTransition);

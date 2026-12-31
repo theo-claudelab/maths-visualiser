@@ -247,6 +247,7 @@ function TryAnotherButton() {
 /** Copies a link that opens this question at this step (or uses the phone's share sheet). */
 function ShareButton({ step }: { step: number }) {
   const [copied, setCopied] = useState(false);
+  if (usePractice()?.embedded) return null;
   const share = async () => {
     const url = shareLink(step);
     // Phones and tablets: the system share sheet

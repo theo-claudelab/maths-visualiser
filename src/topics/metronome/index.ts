@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { MetronomeScene } from './components/MetronomeScene';
 import { readMetronome } from './logic/metronome';
 import type { Beat } from './logic/metronome';
+
+const MetronomeScene = lazyScene(() => import('./components/MetronomeScene'), 'MetronomeScene');
 
 /** Keeps time for music. */
 export const metronome: TopicModule<Beat> = {

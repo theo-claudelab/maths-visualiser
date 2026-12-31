@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { CalculatorScene } from './components/CalculatorScene';
 import { CalcError, calculate, readCalculator } from './logic/calculate';
 import type { Desk } from './logic/calculate';
+
+const CalculatorScene = lazyScene(() => import('./components/CalculatorScene'), 'CalculatorScene');
 
 /** Any sum the maths topics don't have a worked method for. */
 export const calculator: TopicModule<Desk> = {

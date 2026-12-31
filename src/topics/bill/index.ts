@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { BillScene } from './components/BillScene';
 import { readBill } from './logic/bill';
 import type { Bill } from './logic/bill';
+
+const BillScene = lazyScene(() => import('./components/BillScene'), 'BillScene');
 
 /** Tips, and splitting a bill. */
 export const bill: TopicModule<Bill> = {

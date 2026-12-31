@@ -7,8 +7,8 @@ import { ticks } from '@/core/viz/scale';
 import { MAX_CURVES, compile, gridStep, intersections, keyPoints, pieces, question, startView, zoom } from '../logic/grapher';
 import type { Angle, Graph, Point, View } from '../logic/grapher';
 
-// Checked for colour-blind separation on the app's dark surface; each curve is also labelled A, B, C
-const COLOURS = ['#8b8cf8', '#0fa596', '#d97706'];
+// Set in index.css for each theme, checked for colour-blind separation; each curve is also labelled A, B, C
+const COLOURS = ['var(--g1)', 'var(--g2)', 'var(--g3)'];
 const LETTERS = ['A', 'B', 'C'];
 const show = (v: number) => String(Number(v.toPrecision(5))).replace('-', '−');
 

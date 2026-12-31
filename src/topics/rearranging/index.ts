@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { RearrangeScene } from './components/RearrangeScene';
 import { RearrangeError, readRearrange, solveRearrange } from './logic/rearrange';
 import type { RearrangeSolution } from './logic/rearrange';
+
+const RearrangeScene = lazyScene(() => import('./components/RearrangeScene'), 'RearrangeScene');
 
 /** Changing the subject of a formula: undoing operations in reverse, or collecting and factorising. */
 export const rearranging: TopicModule<RearrangeSolution> = {

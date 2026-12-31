@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { UnitsScene } from './components/UnitsScene';
 import { UnitError, readUnits } from './logic/units';
 import type { Conversion } from './logic/units';
+
+const UnitsScene = lazyScene(() => import('./components/UnitsScene'), 'UnitsScene');
 
 /** Length, weight, volume, temperature, speed, area, time, data and energy. */
 export const units: TopicModule<Conversion> = {

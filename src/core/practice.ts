@@ -6,6 +6,8 @@ export interface Practice {
   available: boolean;
   /** Swap in a similar question; false if none could be made. */
   tryAnother: () => boolean;
+  /** Showing the working inside a practice round, which has its own answer box and link. */
+  embedded?: boolean;
 }
 
 export const PracticeContext = createContext<Practice | null>(null);

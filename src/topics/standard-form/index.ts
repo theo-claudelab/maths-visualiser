@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { StandardFormScene } from './components/StandardFormScene';
 import { StandardFormError, readStandardForm, solveStandardForm } from './logic/standardForm';
 import type { SFSolution } from './logic/standardForm';
+
+const StandardFormScene = lazyScene(() => import('./components/StandardFormScene'), 'StandardFormScene');
 
 const BADGE = {
   toSF: 'To standard form',

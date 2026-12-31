@@ -28,7 +28,7 @@ describe('timer', () => {
     expect(readDuration('5 bananas')).toBeNull();
   });
   it('keeps up with typing', () => {
-    expect(['timer', 'timer 5', 'timer 5 mi', 'timer 5 minutes', '90 second timer'].map((s) => readTimer(s))).toEqual([300, 300, 300, 300, 90].map((seconds) => ({ kind: 'timer', seconds })));
+    expect(['timer', 'timer 5', 'timer 5 mi', 'timer 5 minutes', '90 second timer'].map((s) => readTimer(s))).toEqual([300, 300, 300, 300, 90].map((seconds) => ({ kind: 'timer', seconds, name: '' })));
     expect([5, 65, 3700].map(clockText)).toEqual(['0:05', '1:05', '1:01:40']);
   });
 });

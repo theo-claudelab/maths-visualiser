@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { CurrencyScene } from './components/CurrencyScene';
 import { readMoney } from './logic/currency';
 import type { Money } from './logic/currency';
+
+const CurrencyScene = lazyScene(() => import('./components/CurrencyScene'), 'CurrencyScene');
 
 /** Money in other currencies, at the latest daily rates. */
 export const currency: TopicModule<Money> = {

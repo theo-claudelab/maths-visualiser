@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { LoanScene } from './components/LoanScene';
 import { readLoan } from './logic/loan';
 import type { Loan } from './logic/loan';
+
+const LoanScene = lazyScene(() => import('./components/LoanScene'), 'LoanScene');
 
 /** Repayments on a loan or mortgage. */
 export const loan: TopicModule<Loan> = {

@@ -1,14 +1,16 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
 import { variablesIn } from '@/core/math/ast';
 import { parseStatement } from '@/core/math/parser';
-import { GraphScene } from './components/GraphScene';
-import { LinearScene } from './components/LinearScene';
-import { NumberLineScene } from './components/NumberLineScene';
 import { parseHalfPlane } from './logic/graphical';
 import type { HalfPlane } from './logic/graphical';
 import { InequalityError, solveInequality } from './logic/solve';
 import type { InequalitySolution } from './logic/solve';
+
+const GraphScene = lazyScene(() => import('./components/GraphScene'), 'GraphScene');
+const LinearScene = lazyScene(() => import('./components/LinearScene'), 'LinearScene');
+const NumberLineScene = lazyScene(() => import('./components/NumberLineScene'), 'NumberLineScene');
 
 /** Linear equations and inequalities in one letter: 3x − 5 < 10, −3 < 2x + 1 ≤ 7, 3(x − 2) = x + 4. */
 export const linear: TopicModule<InequalitySolution> = {

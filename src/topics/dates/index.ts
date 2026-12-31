@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { DatesScene } from './components/DatesScene';
 import { DateError, readDates } from './logic/dates';
 import type { DateQuery } from './logic/dates';
+
+const DatesScene = lazyScene(() => import('./components/DatesScene'), 'DatesScene');
 
 /** Today, countdowns, days between dates, ages. */
 export const dates: TopicModule<DateQuery> = {

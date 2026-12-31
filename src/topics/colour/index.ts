@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { ColourScene } from './components/ColourScene';
 import { readColour } from './logic/colour';
 import type { Colour } from './logic/colour';
+
+const ColourScene = lazyScene(() => import('./components/ColourScene'), 'ColourScene');
 
 /** Colour codes and names. */
 export const colour: TopicModule<Colour> = {

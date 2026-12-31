@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { BreatheScene } from './components/BreatheScene';
 import { readBreathe } from './logic/breathe';
 import type { Pattern } from './logic/breathe';
+
+const BreatheScene = lazyScene(() => import('./components/BreatheScene'), 'BreatheScene');
 
 /** Something to breathe along with. */
 export const breathe: TopicModule<Pattern> = {

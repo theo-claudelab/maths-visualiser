@@ -28,7 +28,7 @@ export function BreatheScene({ problem: p }: { problem: Pattern }) {
         <div className="relative mx-auto my-6 flex h-72 w-72 max-w-full items-center justify-center">
           <div className="absolute inset-0 rounded-full border border-line" />
           <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--s2)_70%,transparent),color-mix(in_oklab,var(--accent)_45%,transparent))]" style={{ transform: `scale(${going ? 0.35 + 0.65 * b.full : 0.35})` }} />
-          <div className="relative text-center [text-shadow:0_1px_8px_rgb(0_0_0/0.6)]">
+          <div className="relative text-center [text-shadow:0_1px_8px_var(--bg)]">
             <p className="text-2xl font-semibold" aria-live="polite">{going ? b.say : 'Ready?'}</p>
             {going && <p className="text-4xl font-semibold tabular-nums" aria-hidden>{b.count}</p>}
           </div>

@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { ChanceScene } from './components/ChanceScene';
 import { readChance } from './logic/chance';
 import type { ChanceQuery } from './logic/chance';
+
+const ChanceScene = lazyScene(() => import('./components/ChanceScene'), 'ChanceScene');
 
 /** Coins, dice, random numbers and picking for you. */
 export const chance: TopicModule<ChanceQuery> = {

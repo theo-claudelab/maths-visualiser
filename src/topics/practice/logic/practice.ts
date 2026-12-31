@@ -1,0 +1,79 @@
+import { storedList } from '@/core/stored';
+
+/** Topics with one clear answer to mark, by module id. `also` are other words for them. */
+export const SKILLS: { id: string; name: string; also?: string }[] = [
+  { id: 'fractions', name: 'Fractions' },
+  { id: 'percentages', name: 'Percentages', also: 'percent' },
+  { id: 'ratio', name: 'Ratio', also: 'ratio and proportion,proportion' },
+  { id: 'factors', name: 'Factors and primes', also: 'hcf and lcm,primes,lcm' },
+  { id: 'rounding', name: 'Rounding', also: 'significant figures,decimal places,estimating' },
+  { id: 'standard-form', name: 'Standard form' },
+  { id: 'surds', name: 'Surds' },
+  { id: 'algebra', name: 'Algebra', also: 'expanding,factorising,simplifying' },
+  { id: 'linear', name: 'Equations and inequalities', also: 'inequalities,linear equations' },
+  { id: 'quadratics', name: 'Quadratics', also: 'quadratic equations' },
+  { id: 'polynomials', name: 'Cubics' },
+  { id: 'simultaneous', name: 'Simultaneous equations' },
+  { id: 'rearranging', name: 'Rearranging formulae', also: 'changing the subject' },
+  { id: 'sequences', name: 'Sequences', also: 'nth term' },
+  { id: 'lines', name: 'Straight lines', also: 'lines,gradients' },
+  { id: 'pythagoras', name: 'Pythagoras' },
+  { id: 'trigonometry', name: 'Trigonometry' },
+  { id: 'area', name: 'Area and volume', also: 'volume,perimeter' },
+  { id: 'averages', name: 'Averages', also: 'mean median and mode' },
+];
+export const MIXED = { id: 'mixed', name: 'A bit of everything', also: 'mix,everything,maths' };
+
+export interface PracticeQuery {
+  /** null: still choosing. */
+  topic: string | null;
+}
+export function readPractice(input: string): PracticeQuery | null {
+  const s = input.trim().toLowerCase().replace(/[?!.]+$/, '').replace(/&/g, 'and').replace(/\s+/g, ' ');
+  if (/^(?:maths |gcse )*(?:quiz|revision|practi[cs]e)$/.test(s)) return { topic: null };
+  const m = /^(?:practi[cs]e|quiz(?: me)?|test me|revise)(?: (?:on|for|with))?(?: (?:some |my |gcse )?(.+?))?(?: questions?)?$/.exec(s);
+  if (!m) return null;
+  if (!m[1]) return { topic: null };
+  const names = (k: { name: string; also?: string }) => [k.name.toLowerCase(), ...(k.also?.split(',') ?? [])];
+  const all = [...SKILLS, MIXED];
+  const topic = all.find((k) => names(k).includes(m[1]) || k.id === m[1]) ?? all.find((k) => names(k).some((n) => n.startsWith(m[1])));
+  return topic ? { topic: topic.id } : null;
+}
+export const nameOf = (id: string) => [...SKILLS, MIXED].find((k) => k.id === id)?.name ?? id;
+export const practiceQuestion = (id: string | null) => (id ? `practise ${id === 'mixed' ? 'mixed' : nameOf(id).toLowerCase()}` : 'practise');
+
+export type Mark = 'right' | 'wrong';
+export interface Asked {
+  q: string;
+  /** Module id. */
+  topic: string;
+  /** The question it was made from. */
+  seed: string;
+  /** null until it's answered. Only the first proper answer counts. */
+  mark: Mark | null;
+}
+export interface Session {
+  topic: string;
+  length: number;
+  /** When it's a second go at the ones that went wrong: questions to make new ones from. */
+  from?: string[];
+  asked: Asked[];
+  /** The results are on show. */
+  done?: boolean;
+}
+export const LENGTH = 10;
+
+/** The round in progress and past bests, so looking something up in the middle doesn't lose your place. */
+export const sessions = storedList<Session>('practice-session', []);
+export interface Best { topic: string; right: number; of: number }
+export const bests = storedList<Best>('practice-best', []);
+/** Questions that went wrong and haven't been put right yet, newest first. */
+export interface Weak { topic: string; q: string }
+export const weak = storedList<Weak>('practice-weak', []);
+
+export const score = (s: Session) => s.asked.filter((a) => a.mark === 'right').length;
+export const finished = (s: Session) => s.asked.length >= s.length && s.asked.every((a) => a.mark);
+export const secondGo = (s: Session): Session => {
+  const from = s.asked.filter((a) => a.mark === 'wrong').map((a) => a.q);
+  return { topic: s.topic, length: Math.min(LENGTH, Math.max(4, from.length * 2)), from, asked: [] };
+};

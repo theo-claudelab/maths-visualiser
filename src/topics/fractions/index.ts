@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { FractionsScene } from './components/FractionsScene';
 import { FractionsError, readFractions, solveFractions } from './logic/fractions';
 import type { FractionsSolution } from './logic/fractions';
+
+const FractionsScene = lazyScene(() => import('./components/FractionsScene'), 'FractionsScene');
 
 const BADGE = {
   add: 'Adding fractions',

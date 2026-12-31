@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { FactorsScene } from './components/FactorsScene';
 import { FactorsError, readFactors, solveFactors } from './logic/factors';
 import type { FactorsSolution } from './logic/factors';
+
+const FactorsScene = lazyScene(() => import('./components/FactorsScene'), 'FactorsScene');
 
 const BADGE = { primes: 'Prime factors', hcf: 'HCF', lcm: 'LCM', both: 'HCF & LCM', factors: 'Factors', multiples: 'Multiples', isPrime: 'Prime?' } as const;
 

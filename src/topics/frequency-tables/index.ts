@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { FrequencyScene } from './components/FrequencyScene';
 import { FrequencyError, readFrequency } from './logic/table';
 import type { FreqData } from './logic/table';
+
+const FrequencyScene = lazyScene(() => import('./components/FrequencyScene'), 'FrequencyScene');
 
 export const frequencyTables: TopicModule<FreqData> = {
   id: 'frequency-tables',

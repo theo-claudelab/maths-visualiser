@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { QuadraticScene } from './components/QuadraticScene';
 import { QuadraticError, isQuadraticInput, solveQuadratic } from './logic/solve';
 import type { QuadraticSolution } from './logic/solve';
+
+const QuadraticScene = lazyScene(() => import('./components/QuadraticScene'), 'QuadraticScene');
 
 export const quadratics: TopicModule<QuadraticSolution> = {
   id: 'quadratics',

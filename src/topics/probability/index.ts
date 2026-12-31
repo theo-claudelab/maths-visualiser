@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { ProbabilityScene } from './components/ProbabilityScene';
 import { ProbabilityError, recogniseProbability } from './logic/probability';
 import type { ProbabilitySolution } from './logic/probability';
+
+const ProbabilityScene = lazyScene(() => import('./components/ProbabilityScene'), 'ProbabilityScene');
 
 const BADGES = { table: 'Probability table', bag: 'Tree diagram', dice: 'Sample space' } as const;
 

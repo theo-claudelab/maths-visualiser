@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import type { CheckResult } from '../steps/types';
+import { usePractice } from '../practice';
 import { AlertIcon, CheckIcon, XIcon } from './icons';
 import { cx } from './primitives';
 import { RichText } from './Tex';
@@ -18,6 +19,7 @@ export function CheckBar({ prompt = 'Got an answer? Check it', placeholder, chec
   const [input, setInput] = useState('');
   const [result, setResult] = useState<CheckResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  if (usePractice()?.embedded) return null;
   return (
     <div>
       <form
@@ -45,6 +47,14 @@ export function CheckBar({ prompt = 'Got an answer? Check it', placeholder, chec
           Check
         </button>
       </form>
+      <Verdict result={result} attempt={attempt} />
+    </div>
+  );
+}
+
+/** Whether it was right, and why. `attempt` changes each time, so the same verdict twice still moves. */
+export function Verdict({ result, attempt }: { result: CheckResult | null; attempt: number }) {
+  return (
       <AnimatePresence mode="wait">
         {result && (
           <motion.div
@@ -63,6 +73,5 @@ export function CheckBar({ prompt = 'Got an answer? Check it', placeholder, chec
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
   );
 }

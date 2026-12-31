@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { WeatherScene } from './components/WeatherScene';
 import { readWeather } from './logic/weather';
 import type { WeatherQuery } from './logic/weather';
+
+const WeatherScene = lazyScene(() => import('./components/WeatherScene'), 'WeatherScene');
 
 /** The weather here or anywhere: now, the next day, and the week. */
 export const weather: TopicModule<WeatherQuery> = {

@@ -1,8 +1,10 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
 import { TopicInputError } from '@/core/topic';
-import { AlgebraScene } from './components/AlgebraScene';
 import { AlgebraError, readRequest, solveAlgebra } from './logic/algebra';
 import type { AlgebraSolution } from './logic/algebra';
+
+const AlgebraScene = lazyScene(() => import('./components/AlgebraScene'), 'AlgebraScene');
 
 const BADGES: Record<AlgebraSolution['kind'], string> = {
   simplify: 'Simplify',

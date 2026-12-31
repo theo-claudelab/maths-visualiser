@@ -2,8 +2,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Dark only: there is no light theme */
+/* Dark unless you choose light (core/theme.ts sets the class) */
 :root {
+  color-scheme: dark;
   --bg: #0d0e12;
   --surface: #16181e;
   --surface-2: #1d2027;
@@ -30,6 +31,47 @@
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.2);
   --star: 255, 255, 255;
   --star-strength: 0.9;
+  --g1: #8b8cf8;
+  --g2: #0fa596;
+  --g3: #d97706;
+  --cursor: #5eead4;
+  --moon-dark: #23252e;
+  --title-glow: 0 0 10px rgb(255 255 255 / 0.25), 0 0 32px rgb(255 255 255 / 0.35);
+}
+:root.light {
+  color-scheme: light;
+  --bg: #f4f4fa;
+  --surface: #ffffff;
+  --surface-2: #eeeef6;
+  --line: #d9dae6;
+  --fg: #191b24;
+  --muted: #5a6072;
+  --accent: #5450d6;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(84 80 214 / 0.1);
+  --warn: #a14a06;
+  --warn-soft: rgb(217 119 6 / 0.1);
+  --good: #047857;
+  --good-soft: rgb(5 150 105 / 0.1);
+  --bad: #be123c;
+  --bad-soft: rgb(225 29 72 / 0.08);
+  --grid: #e7e8f0;
+  --axis: #7a8092;
+  --s1: #5b57e0;
+  --s2: #0f9d8a;
+  --s3: #c26a06;
+  --s4: #d13b87;
+  --s5: #0b84c4;
+  --s6: #5f9311;
+  --shadow: 0 1px 2px rgb(30 30 60 / 0.06), 0 4px 16px rgb(30 30 60 / 0.06);
+  --star: 84, 80, 214;
+  --star-strength: 0.35;
+  --g1: #5b57e0;
+  --g2: #0f9d8a;
+  --g3: #c26a06;
+  --cursor: #14b8a6;
+  --moon-dark: #4a4d5e;
+  --title-glow: none;
 }
 
 @theme inline {
@@ -50,7 +92,7 @@
   --color-bad-soft: var(--bad-soft);
   --color-axis: var(--axis);
   --color-s5: var(--s5);
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --shadow-card: var(--shadow);
 }
 

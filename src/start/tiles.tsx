@@ -1,0 +1,175 @@
+import { useEffect } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { hereZone, usePlace, zoneCity } from '@/core/live/places';
+import { useNow } from '@/core/live/useNow';
+import { useRemote } from '@/core/live/useRemote';
+import { route } from '@/core/router';
+import { leftOn, useClocks } from '@/core/timers';
+import { useStoredState } from '@/core/ui/hooks';
+import { topics } from '@/topics';
+import type { Desk } from '@/topics/calculator/logic/calculate';
+import { changes } from '@/topics/clocks/logic/clocks';
+import type { ClocksQuery } from '@/topics/clocks/logic/clocks';
+import { toHex } from '@/topics/colour/logic/colour';
+import type { Colour } from '@/topics/colour/logic/colour';
+import { exchange, fetchRates, money } from '@/topics/currency/logic/currency';
+import type { Money } from '@/topics/currency/logic/currency';
+import { daysBetween, isoWeek, plural, span, startOfDay } from '@/topics/dates/logic/dates';
+import type { DateQuery } from '@/topics/dates/logic/dates';
+import { GAMES } from '@/topics/games/logic/games';
+import type { GameQuery } from '@/topics/games/logic/games';
+import { pieces, startView } from '@/topics/grapher/logic/grapher';
+import type { Graph } from '@/topics/grapher/logic/grapher';
+import { NATIONS, comingUp } from '@/topics/holidays/logic/holidays';
+import type { HolidayQuery } from '@/topics/holidays/logic/holidays';
+import { MoonPicture } from '@/topics/moon/components/MoonPicture';
+import { moonAt } from '@/topics/moon/logic/moon';
+import { bests, nameOf } from '@/topics/practice/logic/practice';
+import type { PracticeQuery } from '@/topics/practice/logic/practice';
+import type { TimeQuery } from '@/topics/time/logic/time';
+import { clockText, lengthText } from '@/topics/timer/logic/timer';
+import type { TimerQuery } from '@/topics/timer/logic/timer';
+import { convert, tidy } from '@/topics/units/logic/units';
+import type { Conversion } from '@/topics/units/logic/units';
+import { describe, fetchWeather, homeCity } from '@/topics/weather/logic/weather';
+import type { WeatherQuery } from '@/topics/weather/logic/weather';
+
+/** What a tile shows: a name, the answer, and a line underneath. */
+interface Face {
+  label: ReactNode;
+  value: ReactNode;
+  note?: ReactNode;
+}
+type TileProps<P> = { problem: P; q: string; show: (f: Face) => ReactNode };
+
+const inDays = (n: number) => (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${n.toLocaleString('en-GB')} days`);
+const short = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const words = (q: string) => <span className="line-clamp-2 font-mono text-sm leading-snug font-medium whitespace-normal">{q}</span>;
+
+/** The answer in small, for topics that have one worth watching. The rest show the question. */
+const TILES: Record<string, ComponentType<TileProps<any>>> = {
+  time: ({ problem: p, q, show }: TileProps<TimeQuery>) => {
+    const now = useNow();
+    const { place } = usePlace(p.kind === 'place' ? p.place : null);
+    if (p.kind !== 'here' && p.kind !== 'place') return show({ label: 'Time zones', value: words(q) });
+    const zone = p.kind === 'here' ? hereZone() : place?.zone;
+    if (!zone) return show({ label: 'Time', value: '…', note: q });
+    const day = now.toLocaleDateString('en-GB', { timeZone: zone, weekday: 'long' });
+    return show({ label: p.kind === 'here' ? 'Time' : place!.name, value: now.toLocaleTimeString('en-GB', { timeZone: zone }), note: p.kind === 'here' ? zoneCity(zone) : day });
+  },
+  dates: ({ problem: p, q, show }: TileProps<DateQuery>) => {
+    const now = useNow();
+    const today = startOfDay(now);
+    if (p.kind === 'today') return show({ label: 'Date', value: short(now), note: `Week ${isoWeek(now)}` });
+    if (q.trim().toLowerCase() === 'new year') {
+      const start = new Date(now.getFullYear(), 0, 1).getTime();
+      const done = (now.getTime() - start) / (new Date(now.getFullYear() + 1, 0, 1).getTime() - start);
+      return show({
+        label: String(now.getFullYear()),
+        value: `${(Math.floor(done * 1000) / 10).toFixed(1)}%`,
+        note: (
+          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-2">
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${done * 100}%` }} />
+          </span>
+        ),
+      });
+    }
+    if (p.kind === 'age') {
+      const age = span(p.born, today);
+      return show({ label: `Born ${p.born.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, value: plural(age.years, 'year'), note: `and ${plural(age.months, 'month')}` });
+    }
+    if (p.kind === 'between') return show({ label: `${short(p.from)} to ${short(p.to)}`, value: plural(Math.abs(daysBetween(p.from, p.to)), 'day') });
+    const n = daysBetween(today, p.date);
+    return show({ label: (p.kind === 'date' && p.name) || short(p.date), value: n < 0 ? `${plural(-n, 'day')} ago` : inDays(n), note: `${short(p.date)} ${p.date.getFullYear()}` });
+  },
+  moon: ({ show }: TileProps<null>) => {
+    const m = moonAt(useNow(60_000));
+    return show({
+      label: 'Moon',
+      value: (
+        <span className="flex items-center gap-2">
+          <span className="w-7 shrink-0"><MoonPicture phase={m.phase} /></span>
+          {Math.round(m.lit * 100)}%
+        </span>
+      ),
+      note: m.name,
+    });
+  },
+  weather: ({ problem: p, show }: TileProps<WeatherQuery>) => {
+    const spot = { place: p.place ?? homeCity(), guess: p.guess };
+    const w = useRemote(`weather:${spot.place.toLowerCase()}`, (signal) => fetchWeather(spot, signal), 0);
+    useRefresh(w.retry, 15);
+    const [f] = useStoredState('fahrenheit', false);
+    if (!w.data) return show({ label: spot.place, value: w.error ? '–' : '…', note: w.error ? "Can't get it now" : 'Getting the weather' });
+    const deg = (c: number) => `${Math.round(f ? (c * 9) / 5 + 32 : c)}°`.replace('-', '−');
+    const [icon, text] = describe(w.data.now.code, w.data.now.day);
+    const day = w.data.days[0];
+    return show({ label: w.data.at.name, value: `${icon} ${deg(w.data.now.temp)}`, note: `${text}, ${deg(day.min)} to ${deg(day.max)}` });
+  },
+  currency: ({ problem: p, show }: TileProps<Money>) => {
+    const to = p.to ?? (p.from === 'GBP' ? 'EUR' : 'GBP');
+    const r = useRemote('rates', fetchRates, 0);
+    useRefresh(r.retry, 60);
+    const label = `${money(p.amount, p.from)} in ${to}`;
+    if (!r.data) return show({ label, value: r.error ? '–' : '…', note: r.error ? "Can't get it now" : 'Getting the rate' });
+    const v = exchange(p.amount, p.from, to, r.data);
+    return show({ label, value: v === null ? '–' : money(v, to), note: `Rate from ${short(new Date(`${r.data.date}T12:00`))}` });
+  },
+  units: ({ problem: p, q, show }: TileProps<Conversion>) => (p.to ? show({ label: p.written ?? `${tidy(p.value)} ${p.from.id}`, value: `${tidy(convert(p.value, p.from, p.to), 5)} ${p.to.id}` }) : show({ label: 'Units', value: words(q) })),
+  calculator: ({ problem: p, show }: TileProps<Desk>) => (p.sum ? show({ label: p.text, value: tidy(p.sum.value, 8) }) : show({ label: 'Calculator', value: 'Open', note: 'Any sum' })),
+  holidays: ({ problem: p, show }: TileProps<HolidayQuery>) => {
+    const now = useNow(60_000);
+    const next = comingUp(p.nation, now)[0];
+    return show({ label: p.nation === 'england' ? 'Bank holiday' : `Bank holiday, ${NATIONS[p.nation].short}`, value: inDays(daysBetween(now, next.date)), note: `${next.name}, ${short(next.date)}` });
+  },
+  clocks: ({ problem: p, show }: TileProps<ClocksQuery>) => {
+    const now = useNow(60_000);
+    const next = changes(p.place.zone, startOfDay(now)).find((c) => (p.way === 'back' ? c.by < 0 : p.way === 'forward' ? c.by > 0 : true));
+    return show(next ? { label: `Clocks go ${next.by > 0 ? 'forward' : 'back'}`, value: inDays(daysBetween(now, next.at)), note: short(next.at) } : { label: 'Clocks', value: "Don't change", note: p.place.name });
+  },
+  timer: ({ problem: p, show }: TileProps<TimerQuery>) => {
+    const { timers } = useClocks();
+    const now = useNow(250, timers.some((t) => t.endsAt !== null)).getTime();
+    if (p.kind === 'stopwatch') return show({ label: 'Stopwatch', value: 'Open' });
+    const t = timers.find((x) => Math.round(x.length / 1000) === p.seconds && x.name === p.name);
+    return show({ label: p.name || 'Timer', value: t ? (t.rangAt ? "Time's up" : clockText(Math.ceil(leftOn(t, now) / 1000))) : lengthText(p.seconds), note: t ? 'Going' : 'Tap to open' });
+  },
+  colour: ({ problem: p, show }: TileProps<Colour>) => show({ label: 'Colour', value: toHex(p), note: <span className="mt-1.5 block h-1.5 rounded-full" style={{ background: toHex(p) }} /> }),
+  grapher: ({ problem: p, q, show }: TileProps<Graph>) => {
+    const v = startView(p.curves, 'degrees');
+    const x = (n: number) => (((n - v.x0) / (v.x1 - v.x0)) * 100).toFixed(1);
+    const y = (n: number) => (40 - ((n - v.y0) / (v.y1 - v.y0)) * 40).toFixed(1);
+    return show({
+      label: q.replace(/^(?:graph|plot|draw)(?: of)? /i, ''),
+      value: (
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="mt-1 block h-11 w-full overflow-hidden rounded-lg" aria-label={`Graph of ${q}`} role="img">
+          <path d={`M0 ${y(0)}H100M${x(0)} 0V40`} stroke="var(--line)" vectorEffect="non-scaling-stroke" />
+          {p.curves.map((c, i) => (
+            <path key={i} d={pieces((n) => c.f(n, 'degrees'), v, 120).map((run) => `M${run.map(([a, b]) => `${x(a)} ${y(b)}`).join('L')}`).join('')} fill="none" stroke={`var(--g${i + 1})`} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
+      ),
+    });
+  },
+  games: ({ problem: p, show }: TileProps<GameQuery>) => show({ label: 'Game', value: <span className="text-base">{p.game === 'menu' ? 'Games' : GAMES[p.game].name}</span>, note: p.game === 'numbers' ? "Today's puzzle" : 'Play' }),
+  practice: ({ problem: p, show }: TileProps<PracticeQuery>) => {
+    const b = bests.use().find((x) => x.topic === p.topic);
+    return show({ label: 'Practise', value: <span className="text-base">{p.topic ? nameOf(p.topic) : 'Maths'}</span>, note: b ? `Best ${b.right} out of ${b.of}` : 'Ten questions' });
+  },
+};
+
+/** Ask again every so often, for as long as the page is open. */
+function useRefresh(retry: () => void, minutes: number) {
+  useEffect(() => {
+    const t = setInterval(() => !document.hidden && navigator.onLine && retry(), minutes * 60_000);
+    return () => clearInterval(t);
+  }, [minutes]);
+}
+
+/** Works out what a pinned question is, and draws its answer with `show`. */
+export function Tile({ q, show }: { q: string; show: (f: Face) => ReactNode }) {
+  const r = route(q, topics);
+  if (r.kind !== 'match') return show({ label: 'Not readable', value: words(q) });
+  const Kind = TILES[r.module.id];
+  return Kind ? <Kind problem={r.problem} q={q} show={show} /> : show({ label: r.badge, value: words(q) });
+}

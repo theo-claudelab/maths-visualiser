@@ -1,6 +1,8 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { DefineScene } from './components/DefineScene';
 import { readDefine } from './logic/define';
+
+const DefineScene = lazyScene(() => import('./components/DefineScene'), 'DefineScene');
 
 /** What words mean. */
 export const define: TopicModule<string> = {

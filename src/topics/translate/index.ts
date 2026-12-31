@@ -1,7 +1,9 @@
+import { lazyScene } from '@/core/lazyScene';
 import type { TopicModule } from '@/core/topic';
-import { TranslateScene } from './components/TranslateScene';
 import { readTranslate } from './logic/translate';
 import type { Translation } from './logic/translate';
+
+const TranslateScene = lazyScene(() => import('./components/TranslateScene'), 'TranslateScene');
 
 /** Words and sentences in other languages. */
 export const translate: TopicModule<Translation> = {
