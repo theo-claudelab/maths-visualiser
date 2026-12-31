@@ -1,19 +1,20 @@
 /**
- * A caret (^: "insert here" when typing, "to the power of" in maths) made into an A by a blinking cursor.
- * The same drawing is in public/icon.svg, and as a picture in public/apple-touch-icon.png.
+ * The name, with the logo as its A: a caret (^: "insert here" when typing, "to the power of" in maths)
+ * finished off by a blinking cursor. public/icon.svg and apple-touch-icon.png have the same A on a tile.
+ * It scales with the text size around it.
  */
-export function Logo({ size = 40 }: { size?: number }) {
+export function Logo() {
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="shrink-0">
-      <defs>
-        <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#6462f5" />
-          <stop offset="1" stopColor="#3b2fb8" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill="url(#logo)" />
-      <path d="M14 49 32 15.5 50 49" fill="none" stroke="#fff" strokeWidth={7.5} strokeLinecap="round" strokeLinejoin="round" />
-      <rect className="logo-cursor" x="24.5" y="41.5" width="15" height="7.5" rx="3.75" fill="#5eead4" />
-    </svg>
+    <span className="inline-block font-semibold tracking-tight whitespace-nowrap">
+      <span className="sr-only">Asyou</span>
+      <span aria-hidden>
+        {/* As tall as a capital letter, sitting on the line */}
+        <svg viewBox="10 11.5 44 41.5" className="mr-[0.03em] inline-block h-[0.74em] align-baseline">
+          <path d="M14 49 32 15.5 50 49" fill="none" stroke="currentColor" strokeWidth={7.5} strokeLinecap="round" strokeLinejoin="round" />
+          <rect className="logo-cursor" x="24.5" y="41.5" width="15" height="7.5" rx="3.75" fill="#5eead4" />
+        </svg>
+        syou
+      </span>
+    </span>
   );
 }

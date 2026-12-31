@@ -96,11 +96,10 @@ export default function App() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.15 } }}
-                className="mb-6 text-center text-3xl font-semibold tracking-tight [text-shadow:0_0_10px_rgb(255_255_255/0.25),0_0_32px_rgb(255_255_255/0.35)] sm:text-5xl"
+                className="mb-6 text-center text-2xl font-semibold tracking-tight [text-shadow:0_0_10px_rgb(255_255_255/0.25),0_0_32px_rgb(255_255_255/0.35)] sm:text-4xl"
               >
-                <span className="mb-5 flex items-center justify-center gap-3 text-2xl [text-shadow:none] sm:text-3xl">
-                  <Logo size={44} />
-                  Asyou
+                <span className="mb-5 block text-4xl [text-shadow:none] sm:text-5xl">
+                  <Logo />
                 </span>
                 What do you want to know?
               </motion.h1>
