@@ -1,28 +1,63 @@
 import { storedList } from '@/core/stored';
 
+export type Subject = 'Math' | 'Science' | 'Computer science' | 'Languages' | 'English and social studies';
+export interface Skill { id: string; name: string; also?: string; subject: Subject }
+const of = (subject: Subject, skills: Omit<Skill, 'subject'>[]): Skill[] => skills.map((s) => ({ ...s, subject }));
 /** Topics with one clear answer to mark, by module id. `also` are other words for them. */
-export const SKILLS: { id: string; name: string; also?: string }[] = [
-  { id: 'fractions', name: 'Fractions' },
-  { id: 'percentages', name: 'Percentages', also: 'percent' },
-  { id: 'ratio', name: 'Ratio', also: 'ratio and proportion,proportion' },
-  { id: 'factors', name: 'Factors and primes', also: 'gcf and lcm,hcf and lcm,primes,lcm,gcf' },
-  { id: 'rounding', name: 'Rounding', also: 'significant figures,decimal places,estimating' },
-  { id: 'standard-form', name: 'Scientific notation', also: 'standard form' },
-  { id: 'surds', name: 'Radicals', also: 'surds,square roots' },
-  { id: 'algebra', name: 'Algebra', also: 'expanding,factoring,factorising,simplifying' },
-  { id: 'linear', name: 'Equations and inequalities', also: 'inequalities,linear equations' },
-  { id: 'quadratics', name: 'Quadratics', also: 'quadratic equations' },
-  { id: 'polynomials', name: 'Cubics' },
-  { id: 'simultaneous', name: 'Systems of equations', also: 'simultaneous equations' },
-  { id: 'rearranging', name: 'Rearranging formulas', also: 'rearranging formulae,changing the subject,literal equations' },
-  { id: 'sequences', name: 'Sequences', also: 'nth term' },
-  { id: 'lines', name: 'Straight lines', also: 'lines,slope,slopes,gradients' },
-  { id: 'pythagoras', name: 'Pythagorean theorem', also: 'pythagoras' },
-  { id: 'trigonometry', name: 'Trigonometry' },
-  { id: 'area', name: 'Area and volume', also: 'volume,perimeter' },
-  { id: 'averages', name: 'Averages', also: 'mean median and mode' },
+export const SKILLS: Skill[] = [
+  ...of('Math', [
+    { id: 'fractions', name: 'Fractions' },
+    { id: 'percentages', name: 'Percentages', also: 'percent' },
+    { id: 'ratio', name: 'Ratio', also: 'ratio and proportion,proportion' },
+    { id: 'factors', name: 'Factors and primes', also: 'gcf and lcm,hcf and lcm,primes,lcm,gcf' },
+    { id: 'rounding', name: 'Rounding', also: 'significant figures,decimal places,estimating' },
+    { id: 'standard-form', name: 'Scientific notation', also: 'standard form' },
+    { id: 'surds', name: 'Radicals', also: 'surds,square roots' },
+    { id: 'algebra', name: 'Algebra', also: 'expanding,factoring,factorising,simplifying' },
+    { id: 'linear', name: 'Equations and inequalities', also: 'inequalities,linear equations' },
+    { id: 'quadratics', name: 'Quadratics', also: 'quadratic equations' },
+    { id: 'polynomials', name: 'Cubics' },
+    { id: 'simultaneous', name: 'Systems of equations', also: 'simultaneous equations' },
+    { id: 'rearranging', name: 'Rearranging formulas', also: 'rearranging formulae,changing the subject,literal equations' },
+    { id: 'sequences', name: 'Sequences', also: 'nth term' },
+    { id: 'lines', name: 'Straight lines', also: 'lines,slope,slopes,gradients' },
+    { id: 'pythagoras', name: 'Pythagorean theorem', also: 'pythagoras' },
+    { id: 'trigonometry', name: 'Trigonometry' },
+    { id: 'area', name: 'Area and volume', also: 'volume,perimeter' },
+    { id: 'averages', name: 'Averages', also: 'mean median and mode' },
+  ]),
+  ...of('Science', [
+    { id: 'physics', name: 'Physics', also: 'physics equations,forces,electricity' },
+    { id: 'chemistry', name: 'Chemistry', also: 'balancing equations,moles,stoichiometry' },
+    { id: 'chemistry-sums', name: 'Chemistry equations', also: 'concentration' },
+    { id: 'biology', name: 'Biology', also: 'biology terms,cells' },
+    { id: 'genetics', name: 'Genetics', also: 'punnett squares,dna' },
+    { id: 'biology-sums', name: 'Biology equations', also: 'magnification' },
+  ]),
+  ...of('Computer science', [
+    { id: 'computing', name: 'Binary and logic', also: 'binary,hex,truth tables,computer science,computing' },
+    { id: 'file-sizes', name: 'File sizes' },
+  ]),
+  ...of('Languages', [
+    { id: 'spanish', name: 'Spanish verbs', also: 'spanish' },
+    { id: 'french', name: 'French verbs', also: 'french' },
+    { id: 'german', name: 'German verbs', also: 'german' },
+  ]),
+  ...of('English and social studies', [
+    { id: 'english', name: 'English', also: 'english terms,literary terms,literary devices,grammar' },
+    { id: 'us-history', name: 'History dates', also: 'history,us history,american history,history dates' },
+    { id: 'geography', name: 'Geography', also: 'capitals,state capitals' },
+    { id: 'geography-sums', name: 'Maps and population', also: 'map scale,population density' },
+  ]),
 ];
-export const MIXED = { id: 'mixed', name: 'A bit of everything', also: 'mix,everything,math,maths' };
+/** A mix of one subject's topics. The languages don't get one: hardly anyone takes all three. */
+export const MIXES: Skill[] = [
+  { id: 'mixed', name: 'Mixed math', also: 'mixed,mix,everything,math,maths', subject: 'Math' },
+  { id: 'mixed-science', name: 'Mixed science', also: 'science,sciences', subject: 'Science' },
+];
+const ALL = [...MIXES, ...SKILLS];
+/** The topics a round picks from. */
+export const topicsIn = (id: string) => { const mix = MIXES.find((m) => m.id === id); return mix ? SKILLS.filter((s) => s.subject === mix.subject) : SKILLS.filter((s) => s.id === id); };
 
 export interface PracticeQuery {
   /** null: still choosing. */
@@ -35,11 +70,11 @@ export function readPractice(input: string): PracticeQuery | null {
   if (!m) return null;
   if (!m[1]) return { topic: null };
   const names = (k: { name: string; also?: string }) => [k.name.toLowerCase(), ...(k.also?.split(',') ?? [])];
-  const all = [...SKILLS, MIXED];
+  const all = ALL;
   const topic = all.find((k) => names(k).includes(m[1]) || k.id === m[1]) ?? all.find((k) => names(k).some((n) => n.startsWith(m[1])));
   return topic ? { topic: topic.id } : null;
 }
-export const nameOf = (id: string) => [...SKILLS, MIXED].find((k) => k.id === id)?.name ?? id;
+export const nameOf = (id: string) => ALL.find((k) => k.id === id)?.name ?? id;
 export const practiceQuestion = (id: string | null) => (id ? `practice ${id === 'mixed' ? 'mixed' : nameOf(id).toLowerCase()}` : 'practice');
 
 export type Mark = 'right' | 'wrong';

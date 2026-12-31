@@ -11,6 +11,8 @@ npm test         # unit tests for all the math
 npm run build    # typecheck + production build into dist/
 ```
 
+**Other subjects:** physics, chemistry, biology, computer science and languages get worked steps in the same way; English, history and geography get key terms, dates and capitals to look up and be quizzed on.
+
 **Everything else:** the time anywhere, weather, dates, units, currency, sums, graphs, translations, definitions, games, or just a person, place or thing to look up.
 
 ## What you can type
@@ -31,7 +33,7 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Translate | `translate good morning to French`, `thank you in Japanese`, `Spanish to English: hola` |
 | Units | `unit converter`, `5 miles in km`, `72 F to C`, `5 ft 11 in cm`, `250 grams` |
 | Currency | `currency converter`, `$50 in euros`, `USD to MXN`, `€100` |
-| Look it up | `who is Ada Lovelace`, `what is photosynthesis`, `Eiffel Tower`, `wiki red panda` |
+| Look it up | `who is Ada Lovelace`, `what is a black hole`, `Eiffel Tower`, `wiki red panda` |
 | Dictionary | `define serendipity`, `what does ephemeral mean` |
 | Timer | `timer 10 min for eggs`, `pomodoro`, `stopwatch` (Enter or Space starts and pauses; several can run at once, and keep going while you look at other things) |
 | Colors | `color picker`, `#8b8cf8`, `rgb(45, 212, 191)`, `turquoise` |
@@ -82,6 +84,20 @@ Most of this is worked out in the browser. Five topics ask a free service that n
 | Probability | `red 0.2, blue 0.35, green x, yellow 2x`, `3 red and 5 blue, two picked without replacement`, `two dice, total of 7` |
 | Percentages | `increase $80 by 15%`, `percentage change from 40 to 50`, `after a 20% increase it costs $60`, `$2000 at 3% compound interest for 5 years` |
 
+### Other subjects
+
+| Topic | Try typing | Working? |
+| --- | --- | --- |
+| Physics | `mass 1200 kg, acceleration 3 m/s², find the force`, `speed 60 mph, time 2 h, find the distance`, `voltage 12 V, current 2 A, find the resistance` | Steps |
+| Chemistry | `balance CH4 + O2 -> CO2 + H2O`, `formula of aluminum sulfate`, `molar mass of Ca(OH)2`, `moles in 22 g of CO2`, `actual yield 12 g, theoretical yield 16 g, find the percentage yield` | Steps |
+| Biology | `Bb x Bb`, `AaBb x AaBb`, `mRNA from TACGGATTC`, `amino acids for AUGGCUUAA`, `image size 40 mm, actual size 20 µm, find the magnification` | Steps |
+| Computer science | `45 in binary`, `2F in decimal`, `1011 + 110 in binary`, `truth table for A and not B`, `image 800 × 600 pixels, color depth 24 bits, find the file size` | Steps |
+| Spanish, French, German | `conjugate hablar in the present`, `nous form of finir in the present`, `du form of sprechen in the present` | Steps |
+| Geography | `population 9000000 people, area 1500 km², find the population density`, `map distance 4 cm, scale 1:50000, find the real distance` | Steps |
+| Key facts | `what is osmosis`, `what is a metaphor`, `when did the civil war begin`, `capital of Texas` | Quick answer |
+
+All of them can be practiced (`practice physics`, `practice Spanish`, `practice mixed science`). Equations live in `topics/formulas/logic/equations.ts`, facts in `topics/facts/logic/data.ts` and verbs in `topics/verbs/logic/data.ts`: adding a line there is enough.
+
 ## Around the box
 
 - **Start page** (`src/start/`): any question can be pinned as a tile that shows its answer in small and stays up to date. *Edit tiles* renames, moves, adds and removes them. Pins, history, timers, scores and the light or dark setting are kept in the browser's local storage.
@@ -118,6 +134,7 @@ Solvers don't output strings: they mutate a `Workspace` whose terms have stable 
 
 1. Write pure logic in `src/topics/<id>/logic/` returning `Step[]`. Use `Workspace` for algebra so you get frames for free. Add tests next to it.
 2. Write a `Scene` component (loaded with `lazyScene` in `index.ts`) using `useStepper`, `Stage`, `CheckBar` and the `core/viz` pieces.
+   For working that doesn't need its own drawing, return a `Worked` (`core/worked.ts`) and render it with `WorkedScene`.
 3. Export a `TopicModule` (with `recognise()` and examples) from `index.ts` and add it to `src/topics.ts`.
 4. For a quick answer rather than a worked solution, skip the steps and set `live: true`: the Scene then updates in place on every keystroke (`Answer.tsx` has the building blocks, `useRemote` fetches data).
 5. `src/topics.test.ts` checks that every example routes to its own topic, and `src/frames.test.ts` checks every animation frame. Both pick up new topics automatically. To include it in practice, add it to `SKILLS` and `BANK` in `src/topics/practice/logic/`.

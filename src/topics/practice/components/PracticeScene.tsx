@@ -8,7 +8,7 @@ import { Verdict } from '@/core/ui/CheckBar';
 import { CheckIcon, XIcon } from '@/core/ui/icons';
 import { Button, Panel, cx } from '@/core/ui/primitives';
 import { nextQuestion, open } from '../logic/bank';
-import { LENGTH, MIXED, SKILLS, bests, finished, nameOf, practiceQuestion, score, secondGo, sessions, weak } from '../logic/practice';
+import { LENGTH, MIXES, SKILLS, bests, finished, nameOf, practiceQuestion, score, secondGo, sessions, weak } from '../logic/practice';
 import type { Asked, Mark, PracticeQuery, Session } from '../logic/practice';
 
 export function PracticeScene({ problem: { topic } }: { problem: PracticeQuery }) {
@@ -30,17 +30,22 @@ function Choose() {
           Keep going with {nameOf(going.topic).toLowerCase()} <span className="text-sm text-muted">· question {going.asked.filter((a) => a.mark).length + 1} of {going.length}</span>
         </button>
       )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {[MIXED, ...SKILLS].map((k) => {
-          const b = best.find((x) => x.topic === k.id);
-          return (
-            <button key={k.id} type="button" onClick={() => ask(practiceQuestion(k.id))} className="min-w-0 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-left backdrop-blur hover:border-accent/50">
-              <span className="block text-sm font-medium">{k.name}</span>
-              <span className={cx('mt-0.5 block text-xs tabular-nums', b?.right === b?.of && b ? 'text-good' : 'text-muted')}>{b ? `Best ${b.right} out of ${b.of}` : 'Not tried yet'}</span>
-            </button>
-          );
-        })}
-      </div>
+      {[...new Set(SKILLS.map((k) => k.subject))].map((subject) => (
+        <section key={subject} aria-label={subject}>
+          <h3 className="mb-2 text-sm font-medium text-muted">{subject}</h3>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {[...MIXES, ...SKILLS].filter((k) => k.subject === subject).map((k) => {
+              const b = best.find((x) => x.topic === k.id);
+              return (
+                <button key={k.id} type="button" onClick={() => ask(practiceQuestion(k.id))} className="min-w-0 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-left backdrop-blur hover:border-accent/50">
+                  <span className="block text-sm font-medium">{k.name}</span>
+                  <span className={cx('mt-0.5 block text-xs tabular-nums', b?.right === b?.of && b ? 'text-good' : 'text-muted')}>{b ? `Best ${b.right} out of ${b.of}` : 'Not tried yet'}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </AnswerLayout>
   );
 }
@@ -86,6 +91,9 @@ function Round({ topic }: { topic: string }) {
   );
 }
 
+const LETTERS: Record<string, string[]> = { spanish: ['á', 'é', 'í', 'ó', 'ú', 'ñ'], french: ['é', 'è', 'ê', 'à', 'ç', 'û'], german: ['ä', 'ö', 'ü', 'ß'] };
+// Nothing to type but words and years
+const WORDY = ['english', 'us-history', 'geography', 'biology'];
 const SYMBOLS = ['²', '³', '√', 'π', '×', '≤', '≥', '°'];
 
 function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (m: Mark) => void; onNext: () => void }) {
@@ -145,7 +153,7 @@ function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (
                 ref={box}
                 value={answer}
                 onChange={(e) => (setAnswer(e.target.value), setResult(null))}
-                placeholder={`e.g. ${question.like}`}
+                placeholder={/^(?:a|one|just) /.test(question.like) ? `${question.like[0].toUpperCase()}${question.like.slice(1)}` : `e.g. ${question.like}`}
                 aria-label="Your answer"
                 spellCheck={false}
                 autoCapitalize="off"
@@ -155,7 +163,7 @@ function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (
               <Button type="submit" variant={right ? 'secondary' : 'primary'} disabled={!answer.trim() || right}>Check</Button>
             </form>
             <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Symbols">
-              {SYMBOLS.map((k) => (
+              {(WORDY.includes(asked.topic) ? [] : (LETTERS[asked.topic] ?? SYMBOLS)).map((k) => (
                 <button key={k} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(k)} className="h-8 min-w-8 rounded-lg border border-line bg-surface font-mono text-sm hover:border-accent/50">{k}</button>
               ))}
             </div>

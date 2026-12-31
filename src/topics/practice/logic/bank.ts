@@ -2,6 +2,7 @@ import { route } from '@/core/router';
 import { similarQuestion } from '@/core/similar';
 import type { CheckResult } from '@/core/steps/types';
 import type { TopicModule } from '@/core/topic';
+import type { Worked } from '@/core/worked';
 import { topics } from '@/topics';
 import { checkAlgebraAnswer } from '@/topics/algebra/logic/check';
 import { checkArea } from '@/topics/area/logic/area';
@@ -22,7 +23,7 @@ import { checkSimultaneous } from '@/topics/simultaneous/logic/simultaneous';
 import { checkStandardForm } from '@/topics/standard-form/logic/standardForm';
 import { checkSurds } from '@/topics/surds/logic/surds';
 import { checkTrig } from '@/topics/trigonometry/logic/check';
-import { SKILLS, weak } from './practice';
+import { topicsIn, weak } from './practice';
 import type { Asked, Session } from './practice';
 
 interface Skill {
@@ -47,7 +48,16 @@ function checkOneOrAll(answer: string, p: any): CheckResult {
   return checkRatio(answer, { ...p, values: p.values.slice(0, 1) });
 }
 
+/** The other subjects' problems say all this themselves. */
+const worked: Skill = { check: (a, p: Worked) => p.check(a), say: (_, p: Worked) => p.say, like: (p: Worked) => p.like };
+const verbs = (from: string[]): Skill => ({ ...worked, from });
+
 const BANK: Record<string, Skill> = {
+  physics: worked, chemistry: worked, 'chemistry-sums': worked, genetics: worked, 'biology-sums': worked, computing: worked, 'file-sizes': worked, 'geography-sums': worked,
+  english: worked, 'us-history': worked, geography: worked, biology: worked,
+  spanish: verbs(['yo form of hablar in the present', 'ellos form of comer in the preterite', 'tú form of vivir in the imperfect', 'nosotros form of tener in the future', 'él form of ser in the conditional', 'tú form of dormir in the present']),
+  french: verbs(['je form of parler in the present in French', 'nous form of finir in the present in French', 'tu form of avoir in the future in French', 'ils form of faire in the imparfait in French', 'il form of aller in the passé composé in French']),
+  german: verbs(['ich form of spielen in the present', 'du form of sprechen in the present', 'wir form of machen in the perfect', 'er form of lernen in the future', 'ihr form of sein in the present']),
   fractions: { check: checkFractions, say: (q) => (bare(q) || /of/.test(q) ? 'Work out' : /^\d/.test(q) ? 'Write' : undefined), like: (p) => (p.wantFraction ? '11/12 or 1 3/4' : '24 or 0.375') },
   percentages: { check: checkPercent, say: (_, p) => ({ reverse: 'What was it before?', compound: 'How much is it worth at the end?', simple: 'How much is it worth at the end?', asPercent: 'Write', increase: undefined, decrease: undefined, change: 'Find the' }[p.kind as string]), like: (p) => (p.unit === 'percent' ? '25%' : p.unit === 'money' ? '$92.00' : '92') },
   ratio: { check: checkOneOrAll, like: (p) => (p.kind === 'oneToN' ? '1:2.5' : p.isRatio ? '2:3' : p.kind === 'share' || p.kind === 'difference' ? 'each amount, like 24, 36' : p.money ? '9.80' : '12'), fair: (q) => { const m = /^(\d+) .*£([\d.]+)/.exec(q); return !m || Math.round(Number(m[2]) * 100) % Number(m[1]) === 0; } },
@@ -114,8 +124,10 @@ export function nextQuestion(s: Session, rand: () => number = Math.random): Aske
     const q = BANK[topic] && fresh(seed, topic, used, rand);
     if (q) return { q, topic, seed, mark: null };
   }
-  const topic = s.topic === 'mixed' ? pick(SKILLS.filter((k) => !s.asked.slice(-5).some((a) => a.topic === k.id))).id : s.topic;
-  const old = s.asked.length < 3 && !s.from ? weak.get().filter((w) => s.topic === 'mixed' || w.topic === topic)[s.asked.length] : undefined;
+  const among = topicsIn(s.topic);
+  const mixed = among.length > 1;
+  const topic = mixed ? pick(among.filter((k) => !s.asked.slice(-Math.min(5, among.length - 1)).some((a) => a.topic === k.id))).id : s.topic;
+  const old = s.asked.length < 3 && !s.from ? weak.get().filter((w) => among.some((k) => k.id === w.topic))[s.asked.length] : undefined;
   if (old) {
     const q = fresh(old.q, old.topic, used, rand);
     if (q) return { q, topic: old.topic, seed: old.q, mark: null };

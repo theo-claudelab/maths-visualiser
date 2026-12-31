@@ -12,6 +12,7 @@ export const translate: TopicModule<Translation> = {
   live: true,
   examples: [{ input: 'translate good morning to French' }, { input: 'thank you in Japanese' }, { input: 'Spanish to English: ¿dónde está la playa?' }, { input: 'translate' }],
   recognise(input) {
+    if (/^\s*conjugat/i.test(input)) return null; // that's for the verbs
     const problem = readTranslate(input);
     return problem && { problem };
   },

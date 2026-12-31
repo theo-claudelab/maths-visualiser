@@ -12,9 +12,11 @@ import { daily, puzzle, seeded, solve } from './games/logic/numbers';
 import { ANSWER_COUNT, isWord, keyMarks, mark, randomWord, wordOfTheDay } from './games/logic/wordle';
 import { comingUp, federalHolidays, holidayQuestion, readHolidays } from './holidays/logic/holidays';
 import { nextQuestion, open, seedsOf } from './practice/logic/bank';
-import { MIXED, SKILLS, practiceQuestion, readPractice, secondGo } from './practice/logic/practice';
+import { MIXES, SKILLS, practiceQuestion, readPractice, secondGo } from './practice/logic/practice';
 import type { Session } from './practice/logic/practice';
 import { contents, qrQuestion, readQr } from './qr/logic/qr';
+import { FACTS, checkFact, findFact } from './facts/logic/facts';
+import type { FactSubject } from './facts/logic/facts';
 import { fromRoman, readRoman, romanQuestion, toRoman } from './roman/logic/roman';
 import { cleanName, readTimer, timerQuestion } from './timer/logic/timer';
 import { count, readWords } from './words/logic/words';
@@ -163,9 +165,45 @@ describe('games', () => {
   it('knows its names', () => expect(['games', 'tic-tac-toe', 'play snake', "today's puzzle", 'wordle', 'daily word', 'snake plus'].map((q) => readGame(q)?.game)).toEqual(['menu', 'noughts', 'snake', 'numbers', 'wordle', 'wordle', 'snake']));
 });
 
+describe('the other subjects', () => {
+  const forms = (q: string) => (route(q, topics) as { problem: { forms: string[] } }).problem.forms.join(' ');
+  it.each([
+    ['conjugate dormir in the present', 'duermo duermes duerme dormimos dormís duermen'],
+    ['conjugate dormir in the preterite', 'dormí dormiste durmió dormimos dormisteis durmieron'],
+    ['conjugate jugar in the preterite', 'jugué jugaste jugó jugamos jugasteis jugaron'],
+    ['conjugate almorzar in the present', 'almuerzo almuerzas almuerza almorzamos almorzáis almuerzan'],
+    ['conjugate buscar in the preterite', 'busqué buscaste buscó buscamos buscasteis buscaron'],
+    ['conjugate hacer in the conditional', 'haría harías haría haríamos haríais harían'],
+    ['conjugate finir in the present', 'finis finis finit finissons finissez finissent'],
+    ['conjugate manger in the present', 'mange manges mange mangeons mangez mangent'],
+    ['conjugate commencer in the imparfait', 'commençais commençais commençait commencions commenciez commençaient'],
+    ['conjugate vendre in the future in French', 'vendrai vendras vendra vendrons vendrez vendront'],
+    ['conjugate prendre in the imparfait', 'prenais prenais prenait prenions preniez prenaient'],
+    ['conjugate arbeiten in the present', 'arbeite arbeitest arbeitet arbeiten arbeitet arbeiten'],
+    ['conjugate lesen in the present', 'lese liest liest lesen lest lesen'],
+    ['conjugate tanzen in the present', 'tanze tanzt tanzt tanzen tanzt tanzen'],
+  ])('%s', (q, want) => expect(forms(q)).toBe(want));
+  it('says when only the accents are missing', () => expect(open('nosotros form of hablar in the imperfect', 'spanish')!.check('hablabamos')).toMatchObject({ status: 'partial' }));
+  it.each([
+    ['when did ww2 end', '1945'], ['when did the civil war start', '1861'], ['moon landing', '1969'], ['capital of the uk', 'London'], ['texas capital', 'Austin'], ['what is the powerhouse of the cell', 'mitochondria'], ['metaphor', 'metaphor'],
+  ])('knows %s', (q, want) => expect(route(q, topics)).toMatchObject({ problem: { fact: { answer: want } } }));
+  it('has a year, a term or a place for everything, with no two questions the same', () => {
+    for (const fs of Object.values(FACTS)) {
+      expect(new Set(fs.map((f) => f.ask)).size).toBe(fs.length);
+      for (const f of fs) {
+        expect(findFact(f.ask, Object.entries(FACTS).find(([, l]) => l === fs)![0] as FactSubject), f.ask).toBe(f);
+        expect(checkFact(f, f.answer).status, f.ask).toBe('correct');
+        if (f.set === 'date') expect(f.answer).toMatch(/^\d{3,4}$/);
+      }
+    }
+    expect(FACTS.geography.filter((f) => f.set === 'state')).toHaveLength(50);
+  });
+  it.each([['theme', 'lookup'], ['national parks', 'lookup'], ['power rangers', 'lookup'], ['ab x ab', 'algebra'], ['formula 1', 'lookup'], ['capital one', 'lookup'], ['image processing', 'lookup'], ['when is thanksgiving', 'dates'], ['dire', 'lookup']])('leaves %s to %s', (q, want) => expect((route(q, topics) as { module?: { id: string } }).module?.id).toBe(want));
+});
+
 describe('practice', () => {
   it('reads back every topic', () => {
-    for (const k of [...SKILLS, MIXED]) expect(readPractice(practiceQuestion(k.id)), k.id).toEqual({ topic: k.id });
+    for (const k of [...SKILLS, ...MIXES]) expect(readPractice(practiceQuestion(k.id)), k.id).toEqual({ topic: k.id });
     expect(readPractice('practise')).toEqual({ topic: null });
     expect(readPractice('practise piano')).toBeNull();
     for (const k of SKILLS) expect(topics.some((t) => t.id === k.id), k.id).toBe(true);
@@ -191,6 +229,13 @@ describe('practice', () => {
     ['opposite 5, hypotenuse 10, find the angle', '30', '45'], ['a = 7, b = 8, C = 60, find c', '7.5', '7'], ['sin 30', '1/2', '√3/2'], ['sin x = 0.5', '30, 150', '30'],
     ['area of a circle with radius 5 cm', '78.5', '31.4'], ['volume of a sphere radius 6 in terms of π', '288π', '144π'],
     ['mean, median, mode and range of 4, 7, 7, 9, 12', 'mean 7.8, median 7, mode 7, range 8', 'mean 7, median 7, mode 7, range 8'], ['median of 12, 5, 9, 3', '7', '9'], ['mean of 6, 7, 9, 10 and x is 8', '8', '7'],
+    ['mass 1200 kg, acceleration 3 m/s², find the force', '3600 N', '400 N'], ['speed 60 mph, time 2 h, find the distance', '120 miles', '30'], ['voltage 12 V, current 2 A, find the resistance', '6', '24'],
+    ['balance CH4 + O2 -> CO2 + H2O', '1, 2, 1, 2', '1, 1, 1, 2'], ['balance Fe + O2 -> Fe2O3', '4Fe + 3O2 -> 2Fe2O3', '2Fe + 3O2 -> 2Fe2O3'], ['formula of aluminum sulfate', 'Al2(SO4)3', 'AlSO4'], ['molar mass of Ca(OH)2', '74 g/mol', '57'],
+    ['moles in 22 g of CO2', '0.5 mol', '2'], ['mass of CO2 made from 25 g of CaCO3: CaCO3 -> CaO + CO2', '11 g', '25'], ['percentage by mass of N in NH4NO3', '35%', '17.5%'], ['mass 10 g, volume 250 mL, find the concentration', '40 g/L', '2.5'],
+    ['Bb x Bb', '3:1', '1:1'], ['AaBb x AaBb', '9:3:3:1', '3:1'], ['Rr x Rr, chance of rr', '1/4', '50%'], ['complementary strand of ATGCCTA', 'TACGGAT', 'ATGCCTA'], ['mRNA from TACGGATTC', 'AUGCCUAAG', 'ATGCCTAAG'], ['amino acids for AUGGCUUAA', 'met ala', 'Ala, Met'],
+    ['image size 40 mm, actual size 20 µm, find the magnification', '2000', '2'], ['45 in binary', '101101', '101110'], ['101101 in decimal', '45', '44'], ['200 in hex', 'c8', '8C'], ['1011 + 110 in binary', '10001', '1121'], ['truth table for A and not B', '0 0 1 0', '0 1 0 0'],
+    ['yo form of tener in the present', 'yo tengo', 'teno'], ['conjugate hablar in the present', 'hablo, hablas, habla, hablamos, habláis, hablan', 'hablo, hablas, habla, hablamos, hablais, hablan'], ['tu form of avoir in the future', 'tu auras', 'as'], ['wir form of machen in the perfect', 'wir haben gemacht', 'haben macht'],
+    ['In what year was the Boston Tea Party?', '1773', '1776'], ['What is the capital of Texas?', 'austin', 'Houston'], ['What do you call a comparison using "like" or "as"?', 'a simile', 'metaphor'], ['What kind of cell division makes two identical cells?', 'Mitosis', 'meiosis'],
   ])('marks %s', (q, right, wrong) => {
     const o = open(q, id(q))!;
     expect(o.check(right), right).toMatchObject({ status: 'correct' });
@@ -199,7 +244,7 @@ describe('practice', () => {
 
   it('a round is ten different questions, all of which can be marked', () => {
     const rand = seeded(7);
-    for (const k of [...SKILLS, MIXED]) {
+    for (const k of [...SKILLS, ...MIXES]) {
       const s: Session = { topic: k.id, length: 10, asked: [] };
       for (let i = 0; i < 10; i++) {
         const a = nextQuestion(s, rand);
