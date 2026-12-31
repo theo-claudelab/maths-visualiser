@@ -30,7 +30,7 @@ describe('parser', () => {
   });
 
   it('gives helpful errors', () => {
-    expect(() => parseStatement('2(x + 1 > 3')).toThrow(/closing bracket/);
+    expect(() => parseStatement('2(x + 1 > 3')).toThrow(/closing parenthesis/);
     expect(() => parseStatement('x + > 3')).toThrow(ParseError);
     expect(() => parseStatement('x # 3')).toThrow(/symbol/);
     expect(() => parseStatement('')).toThrow(ParseError);

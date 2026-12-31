@@ -1,14 +1,14 @@
 {
   "name": "Asyou",
   "short_name": "Asyou",
-  "description": "One box for maths and everyday questions, answered as you type.",
+  "description": "One box for math, homework and everyday questions, answered as you type.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0d0e12",
   "theme_color": "#0d0e12",
-  "lang": "en-GB",
+  "lang": "en-US",
   "categories": ["education", "utilities"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
@@ -19,6 +19,6 @@
   "shortcuts": [
     { "name": "Timer", "url": "/?q=timer%205%20min" },
     { "name": "Calculator", "url": "/?q=calculator" },
-    { "name": "Practise maths", "url": "/?q=practise" }
+    { "name": "Practice math", "url": "/?q=practice" }
   ]
 }

@@ -9,8 +9,8 @@ import { readGame } from './games/logic/games';
 import { free, put, reply, turn, winner } from './games/logic/noughts';
 import type { Board } from './games/logic/noughts';
 import { daily, puzzle, seeded, solve } from './games/logic/numbers';
-import { SIZE, canTurn, newSnake, step } from './games/logic/snake';
-import { bankHolidays, comingUp, holidayQuestion, readHolidays } from './holidays/logic/holidays';
+import { ANSWER_COUNT, isWord, keyMarks, mark, randomWord, wordOfTheDay } from './games/logic/wordle';
+import { comingUp, federalHolidays, holidayQuestion, readHolidays } from './holidays/logic/holidays';
 import { nextQuestion, open, seedsOf } from './practice/logic/bank';
 import { MIXED, SKILLS, practiceQuestion, readPractice, secondGo } from './practice/logic/practice';
 import type { Session } from './practice/logic/practice';
@@ -25,25 +25,20 @@ const id = (q: string) => {
   return r.kind === 'match' ? r.module.id : r.kind;
 };
 
-describe('bank holidays', () => {
-  // As published on GOV.UK
+describe('holidays', () => {
+  // As published by the Office of Personnel Management, on the days they're observed
   it.each([
-    [2022, 'england', '2022-01-03 2022-04-15 2022-04-18 2022-05-02 2022-06-02 2022-06-03 2022-08-29 2022-09-19 2022-12-26 2022-12-27'],
-    [2023, 'scotland', '2023-01-02 2023-01-03 2023-04-07 2023-05-01 2023-05-08 2023-05-29 2023-08-07 2023-11-30 2023-12-25 2023-12-26'],
-    [2025, 'ni', '2025-01-01 2025-03-17 2025-04-18 2025-04-21 2025-05-05 2025-05-26 2025-07-14 2025-08-25 2025-12-25 2025-12-26'],
-    [2026, 'england', '2026-01-01 2026-04-03 2026-04-06 2026-05-04 2026-05-25 2026-08-31 2026-12-25 2026-12-28'],
-    [2026, 'scotland', '2026-01-01 2026-01-02 2026-04-03 2026-05-04 2026-05-25 2026-06-15 2026-08-03 2026-11-30 2026-12-25 2026-12-28'],
-    [2027, 'england', '2027-01-01 2027-03-26 2027-03-29 2027-05-03 2027-05-31 2027-08-30 2027-12-27 2027-12-28'],
-    [2027, 'scotland', '2027-01-01 2027-01-04 2027-03-26 2027-05-03 2027-05-31 2027-08-02 2027-11-30 2027-12-27 2027-12-28'],
-    [2027, 'ni', '2027-01-01 2027-03-17 2027-03-26 2027-03-29 2027-05-03 2027-05-31 2027-07-12 2027-08-30 2027-12-27 2027-12-28'],
-  ] as const)('%s in %s', (y, nation, want) => expect(bankHolidays(y, nation).map((h) => iso(h.date)).join(' ')).toBe(want));
+    [2026, '2026-01-01 2026-01-19 2026-02-16 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-10-12 2026-11-11 2026-11-26 2026-12-25'],
+    [2027, '2027-01-01 2027-01-18 2027-02-15 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-10-11 2027-11-11 2027-11-25 2027-12-24'],
+  ] as const)('%s', (y, want) => expect(federalHolidays(y).map((h) => iso(h.observed)).join(' ')).toBe(want));
   it('knows what is next, over new year too', () => {
-    expect(comingUp('england', new Date(2026, 11, 31, 15))[0]).toMatchObject({ name: "New Year's Day" });
-    expect(iso(comingUp('england', new Date(2026, 11, 28, 15))[0].date)).toBe('2026-12-28');
+    expect(comingUp(new Date(2026, 11, 31, 15))[0]).toMatchObject({ name: "New Year's Day" });
+    expect(iso(comingUp(new Date(2026, 11, 25, 15))[0].date)).toBe('2026-12-25');
   });
   it('reads back what its controls write', () => {
-    for (const n of ['england', 'scotland', 'ni'] as const) for (const y of [null, 2026, 2031]) expect(readHolidays(holidayQuestion(n, y))).toEqual({ nation: n, year: y });
-    expect(readHolidays('when is the next bank holiday in Scotland?')).toEqual({ nation: 'scotland', year: null });
+    for (const y of [null, 2026, 2031]) expect(readHolidays(holidayQuestion(y))).toEqual({ year: y });
+    for (const q of ['when is the next holiday?', 'holidays', 'bank holidays', 'us holidays']) expect(readHolidays(q), q).toEqual({ year: null });
+    for (const q of ['holiday', 'holidays in spain']) expect(readHolidays(q), q).toBeNull();
   });
 });
 
@@ -51,7 +46,7 @@ describe('clocks changing', () => {
   it('finds the last Sundays of March and October', () => {
     const [a, b] = changes('Europe/London', new Date('2026-12-31T12:00Z'));
     expect([a.at.toISOString(), a.by, b.at.toISOString(), b.by]).toEqual(['2027-03-28T01:00:00.000Z', 60, '2027-10-31T01:00:00.000Z', -60]);
-    expect(faces('Europe/London', a).map((s) => s.replace(/\s/g, ' '))).toEqual(['1:00 am', '2:00 am']);
+    expect(faces('Europe/London', a).map((s) => s.replace(/\s/g, ' '))).toEqual(['1:00 AM', '2:00 AM']);
     expect(changes('Asia/Tokyo', new Date())).toEqual([]);
   });
   it('reads the ways of asking', () => {
@@ -132,14 +127,24 @@ describe('games', () => {
     // Going first, from its opening move on
     play(put(Array(9).fill(null), 4, 'X'), 'X');
   });
-  it('the snake eats, grows, and dies at the wall', () => {
-    let s = { ...newSnake(() => 0), food: 0 };
-    s.food = s.body[0] + 1;
-    s = step(s, 'right', () => 0);
-    expect(s.body).toHaveLength(4);
-    for (let i = 0; i < SIZE; i++) s = s.over ? s : step(s, 'right');
-    expect(s.over).toBe(true);
-    expect([canTurn('left', 'right'), canTurn('left', 'up')]).toEqual([false, true]);
+  it('marks a word guess, using up each letter once', () => {
+    const m = (g: string, a: string) => mark(g, a).map((x) => x[0]).join('');
+    expect(m('crane', 'crane')).toBe('rrrrr');
+    // One of the two Es is in the right place, so the other has nothing left
+    expect(m('geese', 'crane')).toBe('nnnnr');
+    // Two Ls guessed, one in the word
+    expect(m('llama', 'blaze')).toBe('nrrnn');
+    expect(keyMarks(['geese', 'stare'], 'crane')).toMatchObject({ g: 'no', e: 'right', a: 'right', r: 'near' });
+  });
+  it('has a word for every day, and they can all be typed', () => {
+    expect(ANSWER_COUNT).toBeGreaterThan(1500);
+    expect(Number.isInteger(ANSWER_COUNT)).toBe(true);
+    expect(wordOfTheDay(new Date(2027, 0, 1, 9))).toBe(wordOfTheDay(new Date(2027, 0, 1, 23)));
+    const seen = new Set(Array.from({ length: ANSWER_COUNT }, (_, i) => wordOfTheDay(new Date(2027, 0, 1 + i))));
+    expect(seen.size).toBe(ANSWER_COUNT);
+    expect([...seen].every((w) => /^[a-z]{5}$/.test(w) && isWord(w))).toBe(true);
+    expect(isWord(randomWord())).toBe(true);
+    expect(isWord('zzzzz')).toBe(false);
   });
   it('every daily puzzle can be done, and is the same all day', () => {
     for (let d = 0; d < 40; d++) {
@@ -155,7 +160,7 @@ describe('games', () => {
     }
     expect(puzzle(seeded(3)).numbers).toHaveLength(6);
   });
-  it('knows its names', () => expect(['games', 'tic-tac-toe', 'play snake', "today's puzzle"].map((q) => readGame(q)?.game)).toEqual(['menu', 'noughts', 'snake', 'numbers']));
+  it('knows its names', () => expect(['games', 'tic-tac-toe', 'play snake', "today's puzzle", 'wordle', 'daily word', 'snake plus'].map((q) => readGame(q)?.game)).toEqual(['menu', 'noughts', 'snake', 'numbers', 'wordle', 'wordle', 'snake']));
 });
 
 describe('practice', () => {

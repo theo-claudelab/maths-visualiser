@@ -9,7 +9,7 @@ const LinesScene = lazyScene(() => import('./components/LinesScene'), 'LinesScen
 const BADGES = {
   equation: 'Straight line',
   twoPoints: 'Line through two points',
-  pointGradient: 'Line from a gradient',
+  pointGradient: 'Line from a slope',
   parallel: 'Parallel line',
   perpendicular: 'Perpendicular line',
 } as const;
@@ -22,7 +22,7 @@ export const lines: TopicModule<LinesSolution> = {
     { input: 'y = 2x + 1' },
     { input: '2y + 4x = 8' },
     { input: '(1, 3) and (4, 9)' },
-    { input: 'gradient 3 through (2, 5)' },
+    { input: 'slope 3 through (2, 5)' },
     { input: 'parallel to y = 2x - 3 through (1, 6)' },
     { input: 'perpendicular to y = 2x + 1 through (4, 1)' },
     { input: 'x = 3' },

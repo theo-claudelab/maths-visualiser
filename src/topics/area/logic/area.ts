@@ -334,11 +334,11 @@ function working(shape: ShapeId, measure: Measure, D: Dims & { approx?: boolean 
     }
     case 'trapezium.area': {
       const [a, b, h] = need(shape, D, 'a', 'b', 'h');
-      return { formula: 'A = \\tfrac{1}{2}(a + b)h', sub: `\\tfrac{1}{2} \\times (${n(a)} + ${n(b)}) \\times ${n(h)}`, value: V(half.mul(a.add(b)).mul(h)), why: 'Two copies of a trapezium fit together into a parallelogram with base $a + b$, so the trapezium is half of that.', uses: ['a', 'b', 'h'] };
+      return { formula: 'A = \\tfrac{1}{2}(a + b)h', sub: `\\tfrac{1}{2} \\times (${n(a)} + ${n(b)}) \\times ${n(h)}`, value: V(half.mul(a.add(b)).mul(h)), why: 'Two copies of a trapezoid fit together into a parallelogram with base $a + b$, so the trapezoid is half of that.', uses: ['a', 'b', 'h'] };
     }
     case 'circle.area': {
       const [r] = need(shape, D, 'r');
-      return { formula: 'A = \\pi r^2', sub: `\\pi \\times ${n(r)}^2`, value: V(0, sq(r)), why: 'Square the radius, then times by $\\pi$. (Square first, then multiply.)', uses: ['r'] };
+      return { formula: 'A = \\pi r^2', sub: `\\pi \\times ${n(r)}^2`, value: V(0, sq(r)), why: 'Square the radius, then multiply by $\\pi$. (Square first, then multiply.)', uses: ['r'] };
     }
     case 'circle.perimeter': {
       if (D.d && !D.r) return { formula: 'C = \\pi d', sub: `\\pi \\times ${n(D.d)}`, value: V(0, D.d), why: 'The circumference is $\\pi$ times the diameter: a bit more than 3 diameters fit round the edge.', uses: ['d'] };
@@ -528,12 +528,12 @@ export function solveArea(input: string): AreaSolution {
       const [l, ok] = sqrt(D.r.mul(D.r).add(D.h.mul(D.h)));
       D.slant = l;
       D.approx = !ok;
-      steps.push({ title: 'Find the slant height with Pythagoras', latex: `l = \\sqrt{${n(D.r)}^2 + ${n(D.h)}^2} ${ok ? '=' : '\\approx'} ${ok ? n(l) : +l.toNumber().toFixed(3)}${u}`, explanation: 'The radius, the height and the slant height make a right-angled triangle, with the slant height as the hypotenuse.', hint: 'l² = r² + h²', tone: 'key' });
+      steps.push({ title: 'Find the slant height with the Pythagorean theorem', latex: `l = \\sqrt{${n(D.r)}^2 + ${n(D.h)}^2} ${ok ? '=' : '\\approx'} ${ok ? n(l) : +l.toNumber().toFixed(3)}${u}`, explanation: 'The radius, the height and the slant height make a right triangle, with the slant height as the hypotenuse.', hint: 'l² = r² + h²', tone: 'key' });
       focus.push(['r', 'h', 'slant']);
     } else if (measure === 'volume' && !D.h && D.slant) {
       const [h, ok] = sqrt(D.slant.mul(D.slant).sub(D.r.mul(D.r)));
       D.h = h;
-      steps.push({ title: 'Find the height with Pythagoras', latex: `h = \\sqrt{${n(D.slant)}^2 - ${n(D.r)}^2} ${ok ? '=' : '\\approx'} ${ok ? n(h) : +h.toNumber().toFixed(3)}${u}`, explanation: "The volume needs the perpendicular height, not the slant. They make a right-angled triangle with the radius.", hint: 'h² = l² − r²', tone: 'key' });
+      steps.push({ title: 'Find the height with the Pythagorean theorem', latex: `h = \\sqrt{${n(D.slant)}^2 - ${n(D.r)}^2} ${ok ? '=' : '\\approx'} ${ok ? n(h) : +h.toNumber().toFixed(3)}${u}`, explanation: "The volume needs the perpendicular height, not the slant. They make a right triangle with the radius.", hint: 'h² = l² − r²', tone: 'key' });
       focus.push(['r', 'h', 'slant']);
       if (!ok) D.approx = true;
     }

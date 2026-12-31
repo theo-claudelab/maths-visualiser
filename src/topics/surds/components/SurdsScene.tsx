@@ -31,7 +31,7 @@ export function SurdsScene({ problem }: { problem: SurdSolution }) {
           </Panel>
         )}
         {problem.groups && (
-          <Panel title="Like surds">
+          <Panel title="Like radicals">
             <Groups groups={problem.groups} on={at >= 0} />
           </Panel>
         )}
@@ -132,7 +132,7 @@ function Groups({ groups, on }: { groups: NonNullable<SurdSolution['groups']>; o
           </motion.div>
         ))}
       </div>
-      <p className="mt-3 text-center text-sm text-muted">Same colour, same root: they can be added together.</p>
+      <p className="mt-3 text-center text-sm text-muted">Same color, same root: they can be added together.</p>
     </div>
   );
 }

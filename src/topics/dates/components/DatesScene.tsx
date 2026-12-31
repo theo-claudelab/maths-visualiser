@@ -4,10 +4,10 @@ import { useNow } from '@/core/live/useNow';
 import { AnswerLayout, Facts, Headline } from '@/core/ui/Answer';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/core/ui/icons';
 import { Button, Panel, cx } from '@/core/ui/primitives';
-import { addMonths, dayOfYear, daysBetween, daysInYear, isoWeek, monthGrid, plural, spanText, startOfDay } from '../logic/dates';
+import { addMonths, dayOfYear, daysBetween, daysInYear, weekNumber, monthGrid, plural, spanText, startOfDay } from '../logic/dates';
 import type { DateQuery } from '../logic/dates';
 
-const long = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const long = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export function DatesScene({ problem }: { problem: DateQuery }) {
   const now = useNow();
@@ -16,7 +16,7 @@ export function DatesScene({ problem }: { problem: DateQuery }) {
     case 'today':
       return (
         <AnswerLayout side={<Month date={today} today={today} />}>
-          <Headline label="Today is" value={now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} note={`${now.getFullYear()}, week ${isoWeek(today)}`} />
+          <Headline label="Today is" value={now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })} note={`${now.getFullYear()}, week ${weekNumber(today)}`} />
           <YearBar now={now} />
           <About date={today} />
         </AnswerLayout>
@@ -119,7 +119,7 @@ function About({ date }: { date: Date }) {
   return (
     <Facts
       items={[
-        { label: 'Week number', value: isoWeek(date) },
+        { label: 'Week number', value: weekNumber(date) },
         { label: 'Day of the year', value: `${dayOfYear(date)} of ${total}` },
         { label: 'Leap year', value: total === 366 ? 'Yes' : 'No' },
       ]}
@@ -137,7 +137,7 @@ function Month({ date, today, from, title }: { date: Date; today: Date; from?: D
   const [lo, hi] = start <= date ? [start, date] : [date, start];
   return (
     <Panel
-      title={`${title ? `${title}: ` : ''}${page.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`}
+      title={`${title ? `${title}: ` : ''}${page.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`}
       actions={
         <>
           <Button size="sm" variant="ghost" aria-label="Month before" onClick={() => setTurned((n) => n - 1)}><ChevronLeftIcon size={16} /></Button>
@@ -146,7 +146,7 @@ function Month({ date, today, from, title }: { date: Date; today: Date; from?: D
       }
     >
       <div className="grid grid-cols-7 gap-y-1 text-center text-sm">
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="pb-1 text-xs text-muted" aria-hidden>{d}</span>)}
+        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="pb-1 text-xs text-muted" aria-hidden>{d}</span>)}
         {monthGrid(page).map((d, i) =>
           d ? (
             <button
@@ -154,7 +154,7 @@ function Month({ date, today, from, title }: { date: Date; today: Date; from?: D
               type="button"
               aria-label={long(d)}
               aria-current={daysBetween(d, today) === 0 ? 'date' : undefined}
-              onClick={() => ask(`${title ? 'born ' : ''}${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`)}
+              onClick={() => ask(`${title ? 'born ' : ''}${d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}`)}
               className={cx(
                 'mx-auto flex h-9 w-9 items-center justify-center rounded-full tabular-nums',
                 daysBetween(d, date) === 0 ? 'bg-accent font-semibold text-accent-fg' : daysBetween(d, today) === 0 ? 'ring-1 ring-accent' : !title && d >= lo && d <= hi ? 'bg-accent-soft' : 'hover:bg-surface-2',

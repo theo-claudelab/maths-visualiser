@@ -56,7 +56,7 @@ describe('solving', () => {
     expect(s.steps.map((t) => t.title)).toEqual([
       'Move everything else to the right',
       'Divide both sides by $2$',
-      'Read off the gradient and the $y$-intercept',
+      'Read off the slope and the $y$-intercept',
       'Make a table of values',
       'Plot the points and join them',
       'Answer',
@@ -72,7 +72,7 @@ describe('solving', () => {
 
   it('finds c by substitution', () => {
     const s = solveLines('(1, 3) and (4, 9)');
-    expect(s.steps.find((t) => t.title === 'Solve for $c$')!.latex).toBe('c = 1');
+    expect(s.steps.find((t) => t.title === 'Solve for $b$')!.latex).toBe('b = 1');
     expect(s.answer).toBe('y = 2x + 1');
   });
 

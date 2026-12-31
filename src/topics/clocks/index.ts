@@ -10,7 +10,7 @@ export const clocks: TopicModule<ClocksQuery> = {
   id: 'clocks',
   name: 'Clocks change',
   live: true,
-  examples: [{ input: 'when do the clocks change' }, { input: 'when do the clocks go back' }, { input: 'clocks change in New York' }],
+  examples: [{ input: 'when do the clocks change' }, { input: 'when does daylight saving time end' }, { input: 'clocks change in New York' }],
   recognise(input) {
     const problem = readClocks(input);
     return problem && { problem };

@@ -35,7 +35,7 @@ describe('solving', () => {
     expect(solvePolynomial('x³ - 6x² + 11x - 6 = 0').steps.map((t) => t.title)).toEqual([
       'Find a value of $x$ that makes it zero',
       'So $(x - 1)$ is a factor: divide it out',
-      'Factorise the quadratic',
+      'Factor the quadratic',
       'Set each factor equal to zero',
       'Solve each one',
       'Answer',

@@ -196,10 +196,10 @@ class Parser {
       case 'var':
         return { type: 'var', name: t.name };
       case 'lparen': {
-        if (this.peek().kind === 'rparen') throw new ParseError('Empty brackets', t.pos);
+        if (this.peek().kind === 'rparen') throw new ParseError('Empty parentheses', t.pos);
         const inner = this.expr();
         const close = this.next();
-        if (close.kind !== 'rparen') throw new ParseError('Missing a closing bracket ")"', close.pos);
+        if (close.kind !== 'rparen') throw new ParseError('Missing a closing parenthesis ")"', close.pos);
         return { type: 'group', inner };
       }
       case 'end':

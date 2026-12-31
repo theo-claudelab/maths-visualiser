@@ -31,14 +31,14 @@ describe('everyday routing', () => {
     ['100/8', 'fractions'], ['12 * 7', 'calculator'], ['25 x 4', 'calculator'], ['what is 12 * 7', 'calculator'],
     ['tokyo', 'weather'], ['time in tokyo', 'time'], ['days until christmas', 'dates'], ['3 days ago', 'dates'], ['12:18', 'ratio'],
     ['what is a black hole', 'lookup'], ['Beethoven', 'lookup'], ['define mean', 'define'], ['roll 2 dice', 'chance'], ['two dice, total of 7', 'probability'],
-    ['red', 'colour'], ['red 0.2, blue x', 'probability'], ['factorise', 'error'], ['weathe', 'error'], ['what is the mean of', 'error'],
+    ['red', 'colour'], ['red 0.2, blue x', 'probability'], ['factorise', 'error'], ['factor', 'error'], ['weathe', 'error'], ['what is the mean of', 'error'],
   ])('%s → %s', (input, want) => expect(id(input)).toBe(want));
 });
 
 describe('suggestions', () => {
   it('finishes what is being typed', () => {
     expect(suggest('days unt', topics)[0]).toBe('days until Christmas');
-    expect(suggest('factorise', topics).length).toBeGreaterThan(0);
+    expect(suggest('factor ', topics).length).toBeGreaterThan(0);
     expect(suggest('', topics)).toEqual([]);
   });
 });

@@ -58,7 +58,7 @@ export function checkQuadraticAnswer(input: string, sol: QuadraticSolution): Che
     return { status: 'correct', message: sol.roots.length === 1 ? 'Correct! There is just the one solution.' : 'Correct! Both solutions.' };
   }
   const negated = wrong.length > 0 && wrong.every((f) => sol.roots.some((r) => matches(r, f.neg())));
-  if (negated) return { status: 'incorrect', message: `Check the signs. The bracket $(${v} + 3)$ gives $${v} = -3$, not $3$.` };
+  if (negated) return { status: 'incorrect', message: `Check the signs. The factor $(${v} + 3)$ gives $${v} = -3$, not $3$.` };
   if (!wrong.length) return { status: 'partial', message: 'That one is right, but there is another solution.' };
   const close = wrong.some((f) => sol.roots.some((r) => Math.abs(rootValue(r) - f.toNumber()) < 0.06));
   if (close) return { status: 'partial', message: 'Close! Give your answers to 2 decimal places.' };
@@ -103,14 +103,14 @@ function checkExpression(text: string, sol: QuadraticSolution): CheckResult {
     const squared = containsNode(node, (n) => n.type === 'pow' && n.base.type === 'group');
     return squared
       ? { status: 'correct', message: 'Correct! That is the completed square.' }
-      : { status: 'partial', message: `That is equal, but write it with a squared bracket, like $(${sol.variable} + a)^2 + b$.` };
+      : { status: 'partial', message: `That is equal, but write it as a squared binomial, like $(${sol.variable} + a)^2 + b$.` };
   }
   if (sol.kind === 'expand') {
     return hasBrackets
-      ? { status: 'partial', message: 'That is equal, but it still has brackets. Multiply them out.' }
+      ? { status: 'partial', message: 'That is equal, but it still has parentheses. Multiply them out.' }
       : { status: 'correct', message: 'Correct! Fully expanded.' };
   }
-  if (!hasBrackets) return { status: 'partial', message: 'That is equal, but it is not factorised. Write it with brackets.' };
+  if (!hasBrackets) return { status: 'partial', message: 'That is equal, but it is not factored. Write it with parentheses.' };
   // Fully factorised: no bracket still has a common factor or a squared term inside
   const factors: Node[] = [];
   const walk = (n: Node): void => {
@@ -126,6 +126,6 @@ function checkExpression(text: string, sol: QuadraticSolution): CheckResult {
     const ints = p.toTerms().map((t) => t.coef);
     return p.degree > 1 || (ints.every((c) => c.isInteger()) && ints.reduce((g, c) => gcd(g, c.n), 0n) > 1n);
   });
-  if (notDone) return { status: 'partial', message: 'Nearly. It can be factorised further: look for a common factor or a bracket that splits.' };
-  return { status: 'correct', message: 'Correct! Fully factorised.' };
+  if (notDone) return { status: 'partial', message: 'Nearly. It can be factored further: look for a common factor or a factor that splits.' };
+  return { status: 'correct', message: 'Correct! Fully factored.' };
 }

@@ -8,12 +8,12 @@ import { SeriesChart } from '@/core/viz/SeriesChart';
 import { CURRENCIES, RANGES, exchange, fetchHistory, fetchRates, money, moneyQuestion } from '../logic/currency';
 import type { Money, Range } from '../logic/currency';
 
-const MAIN = ['GBP', 'USD', 'EUR', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'INR', 'NZD'];
-const day = (d: string, year = true) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
+const MAIN = ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'INR', 'NZD'];
+const day = (d: string, year = true) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
 
 export function CurrencyScene({ problem }: { problem: Money }) {
   const { amount, from } = problem;
-  const to = problem.to ?? (from === 'GBP' ? 'EUR' : 'GBP');
+  const to = problem.to ?? (from === 'USD' ? 'EUR' : 'USD');
   const ask = useAsk();
   const rates = useRemote('rates', fetchRates, 0);
   if (!rates.data) return <AnswerLayout><Headline label={CURRENCIES[from][0]} value={money(amount, from)} /><Waiting remote={rates} what="today's exchange rates" /></AnswerLayout>;

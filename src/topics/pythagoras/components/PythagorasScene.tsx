@@ -63,7 +63,7 @@ function SquaresDiagram({ sol, squares, done }: { sol: PythagorasSolution; squar
   const [A, B, C] = geo.tri;
   const mids: Record<Leg, Pt> = { a: { x: (A.x + B.x) / 2, y: A.y + 18 }, b: { x: A.x + 8, y: (A.y + C.y) / 2 + 5 }, c: { x: (B.x + C.x) / 2 + 10, y: (B.y + C.y) / 2 - 8 } };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full select-none" role="img" aria-label="A right-angled triangle with a square on each side">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full select-none" role="img" aria-label="A right triangle with a square on each side">
       {(['a', 'b', 'c'] as const).map((k, i) => {
         const ps = geo.sq[k];
         const m = centre(ps);

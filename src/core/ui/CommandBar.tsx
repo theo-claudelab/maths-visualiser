@@ -198,7 +198,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
                 else ref.current?.blur();
               }
             }}
-            aria-label="Ask anything, or type a maths problem"
+            aria-label="Ask anything, or type a math problem"
             aria-invalid={!!error}
             spellCheck={false}
             autoCapitalize="off"
@@ -227,8 +227,8 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
             setKeypad((k) => !k);
             setPower(false);
           }}
-          aria-label={keypad ? 'Hide maths symbols' : 'Show maths symbols'}
-          title="Maths symbols: < ≥ ( ) x² xⁿ …"
+          aria-label={keypad ? 'Hide math symbols' : 'Show math symbols'}
+          title="Math symbols: < ≥ ( ) x² xⁿ …"
           aria-pressed={keypad}
           className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition', keypad ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg')}
         >
@@ -274,7 +274,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
             <AnimatePresence>
               {power && (
                 <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="pt-2 text-center text-xs text-accent">
-                  Now type the power, like 4 for x⁴. Type anything else to carry on as normal.
+                  Now type the power, like 4 for x⁴. Type anything else to keep typing as normal.
                 </motion.p>
               )}
             </AnimatePresence>

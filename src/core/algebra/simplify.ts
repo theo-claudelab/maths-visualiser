@@ -27,7 +27,7 @@ export function simplify(ws: Workspace, steps: Step[]) {
         title: `Multiply ${w} by $${m}$`,
         explanation: single
           ? `Multiplying by $${m}$ clears the fraction, so there is nothing left to divide.`
-          : `$${m}$ is the lowest common multiple of the denominators, so multiplying by it clears every fraction.`,
+          : `$${m}$ is the least common multiple of the denominators, so multiplying by it clears every fraction.`,
         hint: `There's a fraction. What could you multiply ${w} by to get rid of it?`,
         operation: `\\times ${m}`,
       });
@@ -43,9 +43,9 @@ export function simplify(ws: Workspace, steps: Step[]) {
       expanded,
       hasBrackets
         ? {
-            title: 'Expand the brackets',
-            explanation: 'Multiply every term inside the bracket by what is outside it. Watch the signs: a minus outside changes the sign of each term inside.',
-            hint: 'Start by multiplying out the brackets.',
+            title: 'Expand the parentheses',
+            explanation: 'Multiply every term inside the parentheses by what is outside it. Watch the signs: a minus outside changes the sign of each term inside.',
+            hint: 'Start by multiplying out the parentheses.',
           }
         : { title: 'Simplify', explanation: 'Write each term in its simplest form.', hint: 'Can any of the terms be written more simply?' },
     );

@@ -53,10 +53,10 @@ function checkFactorised(text: string, sol: PolySolution): CheckResult {
   }
   if (!poly.eq(sol.poly)) return { status: 'incorrect', message: "That isn't equal to the original. Expand it to check." };
   if (!containsNode(node, (n) => n.type === 'group') && linearCount(node, sol.variable) < 2) {
-    return { status: 'partial', message: 'That is equal, but it is not factorised. Write it with brackets.' };
+    return { status: 'partial', message: 'That is equal, but it is not factored. Write it with parentheses.' };
   }
-  if (linearCount(node, sol.variable) < sol.linearFactors) return { status: 'partial', message: 'Nearly. It can be factorised further: try the factor theorem on what is left.' };
-  return { status: 'correct', message: 'Correct! Fully factorised.' };
+  if (linearCount(node, sol.variable) < sol.linearFactors) return { status: 'partial', message: 'Nearly. It can be factored further: try the factor theorem on what is left.' };
+  return { status: 'correct', message: 'Correct! Fully factored.' };
 }
 
 /** How many linear factors a product has: x(x − 1)(x + 2)² has 4. */

@@ -20,7 +20,7 @@ export function TrigScene({ problem }: { problem: TrigSolution }) {
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkTrig(s, problem)} />
       </div>
-      <Panel title={problem.kind === 'right' ? 'Right-angled triangle' : problem.kind === 'triangle' ? 'The triangle' : `y = ${problem.fn} x`}>
+      <Panel title={problem.kind === 'right' ? 'Right triangle' : problem.kind === 'triangle' ? 'The triangle' : `y = ${problem.fn} x`}>
         {problem.kind === 'right' && <RightDiagram sol={problem} lit={at >= problem.usesFrom + 1} done={done} />}
         {problem.kind === 'triangle' && <TriangleDiagram sol={problem} lit={at >= 0} done={done} />}
         {(problem.kind === 'equation' || problem.kind === 'value') && <TrigGraph sol={problem} done={done} />}
@@ -47,7 +47,7 @@ function SideLabel({ x, y, name, value, lit, anchor = 'middle' }: { x: number; y
   );
 }
 
-/** A right-angled triangle, θ at the bottom left, right angle at the bottom right. Not to scale for very thin triangles. */
+/** A right triangle, θ at the bottom left, right angle at the bottom right. Not to scale for very thin triangles. */
 function RightDiagram({ sol, lit, done }: { sol: Extract<TrigSolution, { kind: 'right' }>; lit: boolean; done: boolean }) {
   const shown = clamp(sol.tri.angle, 18, 72);
   const ratio = Math.tan((shown * Math.PI) / 180);
@@ -74,7 +74,7 @@ function RightDiagram({ sol, lit, done }: { sol: Extract<TrigSolution, { kind: '
   const r = 34;
   const arcEnd = { x: A.x + r * Math.cos((shown * Math.PI) / 180), y: A.y - r * Math.sin((shown * Math.PI) / 180) };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full select-none" role="img" aria-label="Right-angled triangle">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full select-none" role="img" aria-label="Right triangle">
       <motion.polygon points={`${A.x},${A.y} ${C.x},${C.y} ${D.x},${D.y}`} fill="var(--accent-soft)" initial={{ opacity: 0 }} animate={{ opacity: 0.5 }} />
       {side('adj', A, C)}
       {side('opp', C, D)}

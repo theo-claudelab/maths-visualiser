@@ -63,7 +63,7 @@ export function Numbers() {
   const run = streak.last >= today - 1 ? streak.run : 0;
 
   return (
-    <Panel title={extra ? 'Extra puzzle' : `Daily numbers · ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`} actions={run > 0 && <span className="text-xs text-muted">{run} day{run === 1 ? '' : 's'} in a row</span>}>
+    <Panel title={extra ? 'Extra puzzle' : `Daily numbers · ${new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}`} actions={run > 0 && <span className="text-xs text-muted">{run} day{run === 1 ? '' : 's'} in a row</span>}>
       <p className="text-center text-sm text-muted">Make</p>
       <p className={cx('text-center text-6xl font-semibold tabular-nums', solved && 'text-good')}>{game.target}</p>
       <div className="mx-auto mt-6 flex min-h-14 max-w-52 flex-wrap justify-center gap-2 sm:max-w-md" role="group" aria-label="Numbers">

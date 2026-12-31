@@ -9,9 +9,9 @@ const AlgebraScene = lazyScene(() => import('./components/AlgebraScene'), 'Algeb
 const BADGES: Record<AlgebraSolution['kind'], string> = {
   simplify: 'Simplify',
   expand: 'Expand',
-  factorise: 'Factorise',
+  factorise: 'Factor',
   substitute: 'Substitute',
-  subject: 'Change the subject',
+  subject: 'Solve for a letter',
 };
 
 /** Simplify, expand, factorise, substitute and rearrange expressions in any letters. */
@@ -21,9 +21,9 @@ export const algebra: TopicModule<AlgebraSolution> = {
   examples: [
     { input: '3a + 2b - a + 5b' },
     { input: 'expand 4(a + 2b) - 3(a - b)' },
-    { input: 'factorise 6x² - 9x' },
+    { input: 'factor 6x² - 9x' },
     { input: '3a + 2b when a = 4 and b = -1' },
-    { input: 'rearrange v = u + at for t' },
+
     { input: 'simplify x³ × x⁴ ÷ x⁹' },
     { input: 'simplify (x + 1)⁻²' },
     { input: 'simplify (x² + 5x + 6)/(x + 2)' },

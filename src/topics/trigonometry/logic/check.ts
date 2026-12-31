@@ -40,6 +40,6 @@ export function checkTrig(input: string, sol: TrigSolution): CheckResult {
   if (!wrong.length && hit.length === sol.values.length) return { status: 'correct', message: sol.values.length > 1 ? 'Correct! Both solutions.' : 'Correct!' };
   if (!wrong.length) return { status: 'partial', message: 'That one is right, but there is another solution between 0° and 360°.' };
   if (wrong.some((x) => sol.values.some((v) => Math.abs(v - x) < 0.6))) return { status: 'partial', message: 'Close! Check your rounding: give it to 1 decimal place.' };
-  if (sol.kind === 'right' || sol.kind === 'triangle') return { status: 'incorrect', message: 'Not quite. Check which sides you labelled, and that your calculator is in degrees.' };
+  if (sol.kind === 'right' || sol.kind === 'triangle') return { status: 'incorrect', message: 'Not quite. Check which sides you labeled, and that your calculator is in degrees.' };
   return { status: 'incorrect', message: 'Not quite. Try again.' };
 }

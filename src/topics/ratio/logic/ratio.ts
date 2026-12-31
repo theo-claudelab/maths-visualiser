@@ -166,7 +166,7 @@ export function readRatio(input: string): RatioRequest | null {
 
 export function solveRatio(input: string): RatioSolution {
   const req = readRatio(input);
-  if (!req) throw new RatioError('Try "share £60 in the ratio 2:3" or "simplify 12:18".');
+  if (!req) throw new RatioError('Try "share $60 in the ratio 2:3" or "simplify 12:18".');
   switch (req.kind) {
     case 'simplify':
       return simplify(req);
@@ -313,7 +313,7 @@ function simplify(req: RatioRequest): RatioSolution {
       title: `Divide every part by $${g}$`,
       frames: [[{ id: 'q', tex: scaled.map((p) => `${fmt(p)} \\div ${g}`).join(' : '), tone: 'focus' }], [{ id: 'q', tex: ratioTex(result), tone: 'merge' }]],
       latex: ratioTex(result),
-      explanation: `$${g}$ is the highest common factor of ${scaled.map((p) => `$${fmt(p)}$`).join(', ')}. Dividing every part by it gives the simplest form.`,
+      explanation: `$${g}$ is the greatest common factor of ${scaled.map((p) => `$${fmt(p)}$`).join(', ')}. Dividing every part by it gives the simplest form.`,
       hint: 'What is the biggest number that divides into every part?',
       tone: 'key',
     });

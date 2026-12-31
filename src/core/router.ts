@@ -21,5 +21,5 @@ export function route(input: string, topics: TopicModule[]): Route {
       firstError ??= { kind: 'error', message, module };
     }
   }
-  return firstError ?? { kind: 'error', message: "I don't recognise that yet. Try one of the examples." };
+  return firstError ?? { kind: 'error', message: "I don't recognize that yet. Try one of the examples." };
 }

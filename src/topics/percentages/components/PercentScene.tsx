@@ -13,7 +13,7 @@ export function PercentScene({ problem }: { problem: PercentSolution }) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-5">
         <Stage stepper={stepper} start={problem.start} />
-        <CheckBar placeholder={problem.unit === 'money' ? 'Got an answer? e.g. £92.00' : problem.unit === 'percent' ? 'Got an answer? e.g. 25%' : 'Got an answer? Type the number'} check={(s) => checkPercent(s, problem)} />
+        <CheckBar placeholder={problem.unit === 'money' ? 'Got an answer? e.g. $92.00' : problem.unit === 'percent' ? 'Got an answer? e.g. 25%' : 'Got an answer? Type the number'} check={(s) => checkPercent(s, problem)} />
       </div>
       <Panel title={problem.kind === 'compound' || problem.kind === 'simple' ? 'Year by year' : 'Compare'}>
         <Bars bars={problem.bars} visible={visible} money={problem.money} />

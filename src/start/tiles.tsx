@@ -14,13 +14,13 @@ import { toHex } from '@/topics/colour/logic/colour';
 import type { Colour } from '@/topics/colour/logic/colour';
 import { exchange, fetchRates, money } from '@/topics/currency/logic/currency';
 import type { Money } from '@/topics/currency/logic/currency';
-import { daysBetween, isoWeek, plural, span, startOfDay } from '@/topics/dates/logic/dates';
+import { daysBetween, weekNumber, plural, span, startOfDay } from '@/topics/dates/logic/dates';
 import type { DateQuery } from '@/topics/dates/logic/dates';
 import { GAMES } from '@/topics/games/logic/games';
 import type { GameQuery } from '@/topics/games/logic/games';
 import { pieces, startView } from '@/topics/grapher/logic/grapher';
 import type { Graph } from '@/topics/grapher/logic/grapher';
-import { NATIONS, comingUp } from '@/topics/holidays/logic/holidays';
+import { comingUp } from '@/topics/holidays/logic/holidays';
 import type { HolidayQuery } from '@/topics/holidays/logic/holidays';
 import { MoonPicture } from '@/topics/moon/components/MoonPicture';
 import { moonAt } from '@/topics/moon/logic/moon';
@@ -42,8 +42,8 @@ interface Face {
 }
 type TileProps<P> = { problem: P; q: string; show: (f: Face) => ReactNode };
 
-const inDays = (n: number) => (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${n.toLocaleString('en-GB')} days`);
-const short = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const inDays = (n: number) => (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${n.toLocaleString('en-US')} days`);
+const short = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
 const words = (q: string) => <span className="line-clamp-2 font-mono text-sm leading-snug font-medium whitespace-normal">{q}</span>;
 
 /** The answer in small, for topics that have one worth watching. The rest show the question. */
@@ -54,13 +54,13 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     if (p.kind !== 'here' && p.kind !== 'place') return show({ label: 'Time zones', value: words(q) });
     const zone = p.kind === 'here' ? hereZone() : place?.zone;
     if (!zone) return show({ label: 'Time', value: '…', note: q });
-    const day = now.toLocaleDateString('en-GB', { timeZone: zone, weekday: 'long' });
-    return show({ label: p.kind === 'here' ? 'Time' : place!.name, value: now.toLocaleTimeString('en-GB', { timeZone: zone }), note: p.kind === 'here' ? zoneCity(zone) : day });
+    const day = now.toLocaleDateString('en-US', { timeZone: zone, weekday: 'long' });
+    return show({ label: p.kind === 'here' ? 'Time' : place!.name, value: now.toLocaleTimeString('en-US', { timeZone: zone }), note: p.kind === 'here' ? zoneCity(zone) : day });
   },
   dates: ({ problem: p, q, show }: TileProps<DateQuery>) => {
     const now = useNow();
     const today = startOfDay(now);
-    if (p.kind === 'today') return show({ label: 'Date', value: short(now), note: `Week ${isoWeek(now)}` });
+    if (p.kind === 'today') return show({ label: 'Date', value: short(now), note: `Week ${weekNumber(now)}` });
     if (q.trim().toLowerCase() === 'new year') {
       const start = new Date(now.getFullYear(), 0, 1).getTime();
       const done = (now.getTime() - start) / (new Date(now.getFullYear() + 1, 0, 1).getTime() - start);
@@ -76,7 +76,7 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     }
     if (p.kind === 'age') {
       const age = span(p.born, today);
-      return show({ label: `Born ${p.born.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, value: plural(age.years, 'year'), note: `and ${plural(age.months, 'month')}` });
+      return show({ label: `Born ${p.born.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}`, value: plural(age.years, 'year'), note: `and ${plural(age.months, 'month')}` });
     }
     if (p.kind === 'between') return show({ label: `${short(p.from)} to ${short(p.to)}`, value: plural(Math.abs(daysBetween(p.from, p.to)), 'day') });
     const n = daysBetween(today, p.date);
@@ -107,7 +107,7 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     return show({ label: w.data.at.name, value: `${icon} ${deg(w.data.now.temp)}`, note: `${text}, ${deg(day.min)} to ${deg(day.max)}` });
   },
   currency: ({ problem: p, show }: TileProps<Money>) => {
-    const to = p.to ?? (p.from === 'GBP' ? 'EUR' : 'GBP');
+    const to = p.to ?? (p.from === 'USD' ? 'EUR' : 'USD');
     const r = useRemote('rates', fetchRates, 0);
     useRefresh(r.retry, 60);
     const label = `${money(p.amount, p.from)} in ${to}`;
@@ -117,10 +117,10 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
   },
   units: ({ problem: p, q, show }: TileProps<Conversion>) => (p.to ? show({ label: p.written ?? `${tidy(p.value)} ${p.from.id}`, value: `${tidy(convert(p.value, p.from, p.to), 5)} ${p.to.id}` }) : show({ label: 'Units', value: words(q) })),
   calculator: ({ problem: p, show }: TileProps<Desk>) => (p.sum ? show({ label: p.text, value: tidy(p.sum.value, 8) }) : show({ label: 'Calculator', value: 'Open', note: 'Any sum' })),
-  holidays: ({ problem: p, show }: TileProps<HolidayQuery>) => {
+  holidays: ({ show }: TileProps<HolidayQuery>) => {
     const now = useNow(60_000);
-    const next = comingUp(p.nation, now)[0];
-    return show({ label: p.nation === 'england' ? 'Bank holiday' : `Bank holiday, ${NATIONS[p.nation].short}`, value: inDays(daysBetween(now, next.date)), note: `${next.name}, ${short(next.date)}` });
+    const next = comingUp(now)[0];
+    return show({ label: 'Next holiday', value: inDays(daysBetween(now, next.date)), note: `${next.name}, ${short(next.date)}` });
   },
   clocks: ({ problem: p, show }: TileProps<ClocksQuery>) => {
     const now = useNow(60_000);
@@ -134,7 +134,7 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     const t = timers.find((x) => Math.round(x.length / 1000) === p.seconds && x.name === p.name);
     return show({ label: p.name || 'Timer', value: t ? (t.rangAt ? "Time's up" : clockText(Math.ceil(leftOn(t, now) / 1000))) : lengthText(p.seconds), note: t ? 'Going' : 'Tap to open' });
   },
-  colour: ({ problem: p, show }: TileProps<Colour>) => show({ label: 'Colour', value: toHex(p), note: <span className="mt-1.5 block h-1.5 rounded-full" style={{ background: toHex(p) }} /> }),
+  colour: ({ problem: p, show }: TileProps<Colour>) => show({ label: 'Color', value: toHex(p), note: <span className="mt-1.5 block h-1.5 rounded-full" style={{ background: toHex(p) }} /> }),
   grapher: ({ problem: p, q, show }: TileProps<Graph>) => {
     const v = startView(p.curves, 'degrees');
     const x = (n: number) => (((n - v.x0) / (v.x1 - v.x0)) * 100).toFixed(1);
@@ -154,7 +154,7 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
   games: ({ problem: p, show }: TileProps<GameQuery>) => show({ label: 'Game', value: <span className="text-base">{p.game === 'menu' ? 'Games' : GAMES[p.game].name}</span>, note: p.game === 'numbers' ? "Today's puzzle" : 'Play' }),
   practice: ({ problem: p, show }: TileProps<PracticeQuery>) => {
     const b = bests.use().find((x) => x.topic === p.topic);
-    return show({ label: 'Practise', value: <span className="text-base">{p.topic ? nameOf(p.topic) : 'Maths'}</span>, note: b ? `Best ${b.right} out of ${b.of}` : 'Ten questions' });
+    return show({ label: 'Practice', value: <span className="text-base">{p.topic ? nameOf(p.topic) : 'Math'}</span>, note: b ? `Best ${b.right} out of ${b.of}` : 'Ten questions' });
   },
 };
 

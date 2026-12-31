@@ -33,7 +33,7 @@ describe('right-angled triangles', () => {
 
   it('picks the right ratio', () => {
     expect(solveTrig('adjacent = 8, angle = 40, opposite = x').steps.map((s) => s.title)).toContain('Choose $TOA$');
-    expect(solveTrig('opposite 3, adjacent 4, find the hypotenuse').steps[1].title).toMatch(/Pythagoras/);
+    expect(solveTrig('opposite 3, adjacent 4, find the hypotenuse').steps[1].title).toMatch(/Pythagorean/);
   });
 
   it('rejects impossible triangles', () => {

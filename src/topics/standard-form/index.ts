@@ -7,24 +7,24 @@ import type { SFSolution } from './logic/standardForm';
 const StandardFormScene = lazyScene(() => import('./components/StandardFormScene'), 'StandardFormScene');
 
 const BADGE = {
-  toSF: 'To standard form',
-  fromSF: 'From standard form',
-  normalise: 'Standard form',
-  add: 'Standard form · add',
-  subtract: 'Standard form · subtract',
-  multiply: 'Standard form · multiply',
-  divide: 'Standard form · divide',
+  toSF: 'To scientific notation',
+  fromSF: 'From scientific notation',
+  normalise: 'Scientific notation',
+  add: 'Scientific notation · add',
+  subtract: 'Scientific notation · subtract',
+  multiply: 'Scientific notation · multiply',
+  divide: 'Scientific notation · divide',
 } as const;
 
 /** Standard form: converting both ways, and adding, subtracting, multiplying and dividing with it. */
 export const standardForm: TopicModule<SFSolution> = {
   id: 'standard-form',
-  name: 'Standard form',
+  name: 'Scientific notation',
   examples: [
-    { input: '45000 in standard form' },
-    { input: '0.00032 in standard form' },
-    { input: '7.3 billion in standard form' },
-    { input: '3.2 × 10⁻³ as an ordinary number' },
+    { input: '45000 in scientific notation' },
+    { input: '0.00032 in scientific notation' },
+    { input: '7.3 billion in scientific notation' },
+    { input: '3.2 × 10⁻³ in standard notation' },
     { input: '(6 × 10⁵) × (4 × 10³)' },
     { input: '(8 × 10⁶) ÷ (2 × 10²)' },
     { input: '(3 × 10⁴) + (5 × 10³)' },

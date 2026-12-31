@@ -8,7 +8,7 @@ const SimultaneousScene = lazyScene(() => import('./components/SimultaneousScene
 
 export const simultaneous: TopicModule<SimultaneousSolution> = {
   id: 'simultaneous',
-  name: 'Simultaneous equations',
+  name: 'Systems of equations',
   examples: [
     { input: '2x + 3y = 13, x - y = 4' },
     { input: '3x + 4y = 18, 2x + 3y = 13' },
@@ -19,7 +19,7 @@ export const simultaneous: TopicModule<SimultaneousSolution> = {
     if (!splitSystem(input.replace(/^\s*solve\s*:?\s*/i, ''))) return null;
     try {
       const problem = solveSimultaneous(input.replace(/^\s*solve\s*:?\s*/i, ''));
-      return { problem, badge: problem.method === 'substitution' ? 'Simultaneous · substitution' : 'Simultaneous · elimination' };
+      return { problem, badge: problem.method === 'substitution' ? 'System · substitution' : 'System · elimination' };
     } catch (e) {
       if (e instanceof SimultaneousError) throw new TopicInputError(e.message);
       throw e;

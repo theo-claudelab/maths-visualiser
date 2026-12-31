@@ -35,7 +35,7 @@ describe('try one like this', () => {
     });
   });
   it('builds sequences that still have a pattern', () => expect(route(similarQuestion('nth term of 2, 6, 12, 20, 30', topics, seeded(3))!, topics)).toMatchObject({ kind: 'match', badge: 'Quadratic sequence' }));
-  it('swaps formulas for rearranging', () => expect(similarQuestion('make x the subject of y = mx + c', topics, seeded(5))).toMatch(/subject/));
+  it('swaps formulas for rearranging', () => expect(similarQuestion('make x the subject of y = mx + c', topics, seeded(5))).toMatch(/^solve .* for \w$/));
   it('leaves powers, place values and accuracy alone', () => {
     expect(similarQuestion('round 3456 to the nearest 100', topics, seeded(9))).toMatch(/nearest 100$/);
     expect(similarQuestion('round 45678 to 3 significant figures', topics, seeded(9))).toMatch(/to 3 significant figures$/);

@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { useAsk } from '@/core/ask';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { Button } from '@/core/ui/primitives';
@@ -7,14 +8,16 @@ import { Noughts } from './Noughts';
 import { Numbers } from './Numbers';
 import { SnakeGame } from './SnakeGame';
 
-const PLAY: Record<Game, () => React.ReactNode> = { noughts: Noughts, snake: SnakeGame, numbers: Numbers };
+// (Its word list is worth fetching only when it's played)
+const Wordle = lazy(() => import('./Wordle').then((m) => ({ default: m.Wordle })));
+const PLAY: Record<Game, React.ComponentType> = { noughts: Noughts, snake: SnakeGame, numbers: Numbers, wordle: Wordle };
 
 export function GamesScene({ problem: { game } }: { problem: GameQuery }) {
   const ask = useAsk();
   if (game === 'menu')
     return (
       <AnswerLayout>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {Object.values(GAMES).map((g) => (
             <button key={g.ask} type="button" onClick={() => ask(g.ask)} className="rounded-3xl border border-line bg-surface/80 p-5 text-left backdrop-blur hover:border-accent/50">
               <span className="block text-lg font-semibold">{g.name}</span>
@@ -27,7 +30,7 @@ export function GamesScene({ problem: { game } }: { problem: GameQuery }) {
   const Play = PLAY[game];
   return (
     <AnswerLayout>
-      <Play key={game} />
+      <Suspense><Play key={game} /></Suspense>
       <div className="flex justify-center"><Button size="sm" variant="ghost" onClick={() => ask('games')}>More games</Button></div>
     </AnswerLayout>
   );

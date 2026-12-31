@@ -5,24 +5,24 @@ export const SKILLS: { id: string; name: string; also?: string }[] = [
   { id: 'fractions', name: 'Fractions' },
   { id: 'percentages', name: 'Percentages', also: 'percent' },
   { id: 'ratio', name: 'Ratio', also: 'ratio and proportion,proportion' },
-  { id: 'factors', name: 'Factors and primes', also: 'hcf and lcm,primes,lcm' },
+  { id: 'factors', name: 'Factors and primes', also: 'gcf and lcm,hcf and lcm,primes,lcm,gcf' },
   { id: 'rounding', name: 'Rounding', also: 'significant figures,decimal places,estimating' },
-  { id: 'standard-form', name: 'Standard form' },
-  { id: 'surds', name: 'Surds' },
-  { id: 'algebra', name: 'Algebra', also: 'expanding,factorising,simplifying' },
+  { id: 'standard-form', name: 'Scientific notation', also: 'standard form' },
+  { id: 'surds', name: 'Radicals', also: 'surds,square roots' },
+  { id: 'algebra', name: 'Algebra', also: 'expanding,factoring,factorising,simplifying' },
   { id: 'linear', name: 'Equations and inequalities', also: 'inequalities,linear equations' },
   { id: 'quadratics', name: 'Quadratics', also: 'quadratic equations' },
   { id: 'polynomials', name: 'Cubics' },
-  { id: 'simultaneous', name: 'Simultaneous equations' },
-  { id: 'rearranging', name: 'Rearranging formulae', also: 'changing the subject' },
+  { id: 'simultaneous', name: 'Systems of equations', also: 'simultaneous equations' },
+  { id: 'rearranging', name: 'Rearranging formulas', also: 'rearranging formulae,changing the subject,literal equations' },
   { id: 'sequences', name: 'Sequences', also: 'nth term' },
-  { id: 'lines', name: 'Straight lines', also: 'lines,gradients' },
-  { id: 'pythagoras', name: 'Pythagoras' },
+  { id: 'lines', name: 'Straight lines', also: 'lines,slope,slopes,gradients' },
+  { id: 'pythagoras', name: 'Pythagorean theorem', also: 'pythagoras' },
   { id: 'trigonometry', name: 'Trigonometry' },
   { id: 'area', name: 'Area and volume', also: 'volume,perimeter' },
   { id: 'averages', name: 'Averages', also: 'mean median and mode' },
 ];
-export const MIXED = { id: 'mixed', name: 'A bit of everything', also: 'mix,everything,maths' };
+export const MIXED = { id: 'mixed', name: 'A bit of everything', also: 'mix,everything,math,maths' };
 
 export interface PracticeQuery {
   /** null: still choosing. */
@@ -30,7 +30,7 @@ export interface PracticeQuery {
 }
 export function readPractice(input: string): PracticeQuery | null {
   const s = input.trim().toLowerCase().replace(/[?!.]+$/, '').replace(/&/g, 'and').replace(/\s+/g, ' ');
-  if (/^(?:maths |gcse )*(?:quiz|revision|practi[cs]e)$/.test(s)) return { topic: null };
+  if (/^(?:maths? |gcse )*(?:quiz|revision|practi[cs]e)$/.test(s)) return { topic: null };
   const m = /^(?:practi[cs]e|quiz(?: me)?|test me|revise)(?: (?:on|for|with))?(?: (?:some |my |gcse )?(.+?))?(?: questions?)?$/.exec(s);
   if (!m) return null;
   if (!m[1]) return { topic: null };
@@ -40,7 +40,7 @@ export function readPractice(input: string): PracticeQuery | null {
   return topic ? { topic: topic.id } : null;
 }
 export const nameOf = (id: string) => [...SKILLS, MIXED].find((k) => k.id === id)?.name ?? id;
-export const practiceQuestion = (id: string | null) => (id ? `practise ${id === 'mixed' ? 'mixed' : nameOf(id).toLowerCase()}` : 'practise');
+export const practiceQuestion = (id: string | null) => (id ? `practice ${id === 'mixed' ? 'mixed' : nameOf(id).toLowerCase()}` : 'practice');
 
 export type Mark = 'right' | 'wrong';
 export interface Asked {

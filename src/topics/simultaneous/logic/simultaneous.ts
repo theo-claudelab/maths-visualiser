@@ -55,7 +55,7 @@ export function solveSimultaneous(input: string): SimultaneousSolution {
   if (stmts.some((s) => s.ops.length !== 1 || s.ops[0] !== '=')) throw new SimultaneousError('Each equation needs exactly one "=".');
   const all = new Set<string>();
   stmts.forEach((s) => s.parts.forEach((p) => variablesIn(p, all)));
-  if (all.size !== 2) throw new SimultaneousError(all.size < 2 ? 'Simultaneous equations need two letters, like x and y.' : 'Use just two letters.');
+  if (all.size !== 2) throw new SimultaneousError(all.size < 2 ? 'A system of equations needs two letters, like x and y.' : 'Use just two letters.');
   const vars = [...all].sort() as [string, string];
   const [v1, v2] = vars;
 
@@ -80,7 +80,7 @@ export function solveSimultaneous(input: string): SimultaneousSolution {
       latex: question,
       explanation: same
         ? 'One equation is just a multiple of the other, so every point on the line works: there are infinitely many solutions.'
-        : 'The equations have the same gradient but different intercepts, so the lines never meet: there is no solution.',
+        : 'The equations have the same slope but different intercepts, so the lines never meet: there is no solution.',
       tone: 'warning',
     });
     return { vars, method: 'elimination', question, start, steps, equations: eqs, solution: same ? { kind: 'infinite' } : { kind: 'none' }, answer: same ? '\\text{infinitely many}' : '\\text{no solution}' };
@@ -319,7 +319,7 @@ function substitutionSteps(stmts: Statement[], isolated: number, steps: Step[]) 
   const subbed: Statement = { parts: other.parts.map((p) => replaceVar(p, iso.name, expr)), ops: ['='] };
   const value = solveOneLetter(subbed, remaining, steps, {
     title: `Substitute $${iso.name} = ${nodeToLatex(expr)}$ into equation (${otherIdx + 1})`,
-    explanation: `Equation (${isolated + 1}) tells you what $${iso.name}$ equals, so swap it in. Keep the brackets!`,
+    explanation: `Equation (${isolated + 1}) tells you what $${iso.name}$ equals, so swap it in. Keep the parentheses!`,
     hint: `Replace $${iso.name}$ in the other equation with what it equals.`,
     tone: 'key',
   });
@@ -347,7 +347,7 @@ export function checkSimultaneous(input: string, sol: SimultaneousSolution): Che
     const none = /no solution|none|parallel/i.test(text);
     const inf = /infinite|many|all/i.test(text);
     if ((sol.solution.kind === 'none' && none) || (sol.solution.kind === 'infinite' && inf)) return { status: 'correct', message: 'Correct!' };
-    return { status: 'incorrect', message: 'Look at the gradients of the two lines.' };
+    return { status: 'incorrect', message: 'Look at the slopes of the two lines.' };
   }
   const found: Record<string, Fraction> = {};
   for (const m of text.matchAll(/([a-z])\s*=\s*(-?\d+(?:\.\d+)?(?:\/\d+)?)/gi)) found[m[1]] = Fraction.parse(m[2]);

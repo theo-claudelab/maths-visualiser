@@ -22,7 +22,7 @@ describe('negative powers of brackets and algebraic fractions', () => {
 
   it('shows the cancelling', () => {
     const titles = solve('simplify (x² + 5x + 6)/(x + 2)').steps.map((t) => t.title);
-    expect(titles).toEqual(['Factorise the top and the bottom', 'Cancel the common factors', 'Answer']);
+    expect(titles).toEqual(['Factor the top and the bottom', 'Cancel the common factors', 'Answer']);
     expect(solve('simplify (x² + 5x + 6)/(x + 2)').steps[1].frames![0][0].tex).toContain('\\cancel{\\left(x + 2\\right)}');
   });
 

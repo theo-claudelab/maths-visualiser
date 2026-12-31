@@ -19,7 +19,7 @@ describe('converting', () => {
     ['write 0.00032 in standard form', '3.2 \\times 10^{-4}'],
     ['7 in standard form', '7 \\times 10^{0}'],
     ['123456 in standard form', '1.23456 \\times 10^{5}'],
-    ['3.2 × 10^4', '32\\,000'],
+    ['3.2 × 10^4', '32{,}000'],
     ['3.2 × 10⁻³ as an ordinary number', '0.0032'],
     ['6.02e3', '6020'],
     ['45 × 10^3', '4.5 \\times 10^{4}'],
@@ -45,7 +45,7 @@ describe('calculating', () => {
   ])('%s → %s', (s, expected) => expect(ans(s)).toBe(expected));
 
   it('matches the powers before adding', () => expect(solveStandardForm('(3 × 10^4) + (5 × 10^3)').steps[0].title).toBe('Write both with $10^{4}$'));
-  it('can give an ordinary number', () => expect(ans('(3 × 10^4) × (2 × 10^3) as an ordinary number')).toBe('60\\,000\\,000'));
+  it('can give an ordinary number', () => expect(ans('(3 × 10^4) × (2 × 10^3) as an ordinary number')).toBe('60{,}000{,}000'));
   it('refuses to divide by zero', () => expect(() => solveStandardForm('(3 × 10^4) ÷ (0 × 10^2)')).toThrow(/divide by 0/));
 });
 
@@ -82,14 +82,14 @@ describe('words and more ways of writing it', () => {
     ['a million', '1 \\times 10^{6}'],
     ['5 millionths in standard form', '5 \\times 10^{-6}'],
     ['write 0.00032 in index form', '3.2 \\times 10^{-4}'],
-    ['3.2 times 10 to the power of 4', '32\\,000'],
+    ['3.2 times 10 to the power of 4', '32{,}000'],
     ['4 × 10 to the power of minus 3', '0.004'],
-    ['3.2 · 10^4', '32\\,000'],
-    ['3.2 X 10^4', '32\\,000'],
-    ['3.2 ✕ 10^+4', '32\\,000'],
-    ['3.2 × 10**4', '32\\,000'],
+    ['3.2 · 10^4', '32{,}000'],
+    ['3.2 X 10^4', '32{,}000'],
+    ['3.2 ✕ 10^+4', '32{,}000'],
+    ['3.2 × 10**4', '32{,}000'],
     ['3.2E-3', '0.0032'],
-    ['10^5', '100\\,000'],
+    ['10^5', '100{,}000'],
     ['10⁻²', '0.01'],
     ['(3 × 10^4) times (2 × 10^3)', '6 \\times 10^{7}'],
     ['6 × 10^5 divided by 2 × 10^2', '3 \\times 10^{3}'],

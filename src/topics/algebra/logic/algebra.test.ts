@@ -13,6 +13,7 @@ describe('reading requests', () => {
     expect(readRequest('3a + 2b - a + 5b')?.kind).toBe('simplify');
     expect(readRequest('expand 3(2x - 5)')?.kind).toBe('expand');
     expect(readRequest('factorise 6x + 9')?.kind).toBe('factorise');
+    expect(readRequest('factor 6x + 9')?.kind).toBe('factorise');
     expect(readRequest('3a + 2b when a = 4 and b = -1')?.kind).toBe('substitute');
     expect(readRequest('make x the subject of y = 3x + 2')?.kind).toBe('subject');
     expect(readRequest('rearrange v = u + at for t')?.kind).toBe('subject');
@@ -61,7 +62,7 @@ describe('factorise', () => {
   });
   it('highlights the factor in each term', () => {
     const s = solve('factorise 6x + 9');
-    expect(s.steps[0].title).toBe('The highest common factor is $3$');
+    expect(s.steps[0].title).toBe('The greatest common factor is $3$');
     expect(s.steps[0].frames![0][0].tex).toContain('\\htmlClass{text-accent}{3}');
   });
   it('spots no common factor', () => {
@@ -102,7 +103,7 @@ describe('change the subject', () => {
   it('factorises when the subject appears twice', () => {
     const s = solve('make x the subject of ax + b = cx + d');
     expect(s.answer).toBe('x = \\frac{d - b}{a - c}');
-    expect(s.steps.some((st) => st.title.startsWith('Factorise'))).toBe(true);
+    expect(s.steps.some((st) => st.title.startsWith('Factor'))).toBe(true);
   });
   it('square roots', () => {
     expect(solve('make r the subject of A = 4r^2').answer).toBe('r = \\pm\\sqrt{\\frac{A}{4}}');

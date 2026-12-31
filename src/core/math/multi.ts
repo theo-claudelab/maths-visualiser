@@ -123,7 +123,7 @@ export function multiTerms(node: Node): MTerm[] {
       if (n.isNegative()) {
         // A negative power of a single term: (2x)⁻² = ¼x⁻²
         const one = collectTerms(base);
-        if (one.length !== 1) throw new NonLinearError('A negative power of a bracket with several terms is not supported.');
+        if (one.length !== 1) throw new NonLinearError('A negative power of parentheses with several terms is not supported.');
         const k = Number(n.n);
         if (-k > MAX_POWER) throw new NonLinearError('That power is too high.');
         const mono: Record<string, number> = {};

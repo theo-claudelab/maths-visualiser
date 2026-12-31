@@ -108,7 +108,7 @@ function Forms({ value }: { value: number }) {
   const items = [
     ...(fraction ? [{ label: 'As a fraction', value: <Tex math={`${value < 0 ? '-' : ''}\\frac{${Math.abs(fraction[0])}}{${fraction[1]}}`} /> }] : []),
     ...(!Number.isInteger(value) && Math.abs(value) >= 0.01 ? [{ label: 'To 2 decimal places', value: value.toFixed(2) }] : []),
-    ...(value && (Math.abs(value) >= 1000 || Math.abs(value) < 0.01) ? [{ label: 'Standard form', value: <Tex math={`${Number(Number(m).toPrecision(6))} \\times 10^{${Number(e)}}`} /> }] : []),
+    ...(value && (Math.abs(value) >= 1000 || Math.abs(value) < 0.01) ? [{ label: 'Scientific notation', value: <Tex math={`${Number(Number(m).toPrecision(6))} \\times 10^{${Number(e)}}`} /> }] : []),
     ...(value > 1 && Number.isInteger(value) && value < 1e9 ? [{ label: 'Square root', value: format(Number(Math.sqrt(value).toPrecision(8))) }] : []),
   ];
   return items.length ? <Facts items={items} /> : null;
@@ -120,5 +120,5 @@ function format(v: number): string {
     const [m, e] = v.toExponential().split('e');
     return `${Number(Number(m).toPrecision(8))} × 10${[...String(Number(e))].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('')}`;
   }
-  return v.toLocaleString('en-GB', { maximumSignificantDigits: Math.max(10, Math.ceil(Math.log10(a + 1))) });
+  return v.toLocaleString('en-US', { maximumSignificantDigits: Math.max(10, Math.ceil(Math.log10(a + 1))) });
 }

@@ -10,7 +10,7 @@ export const practice: TopicModule<PracticeQuery> = {
   id: 'practice',
   name: 'Practice',
   live: true,
-  examples: [{ input: 'practise' }, { input: 'practise fractions' }, { input: 'practise quadratics' }, { input: 'practise mixed' }],
+  examples: [{ input: 'practice' }, { input: 'practice fractions' }, { input: 'practice quadratics' }, { input: 'practice mixed' }],
   recognise(input) {
     const problem = readPractice(input);
     return problem && { problem };

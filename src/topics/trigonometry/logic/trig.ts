@@ -10,7 +10,7 @@ export type RightSide = 'opp' | 'adj' | 'hyp';
 export type Corner = 'A' | 'B' | 'C';
 export type Side = 'a' | 'b' | 'c';
 
-/** A right-angled triangle: the angle θ, and the sides named from it. */
+/** A right triangle: the angle θ, and the sides named from it. */
 export interface RightTriangle {
   opp: number;
   adj: number;
@@ -210,7 +210,7 @@ function solveValue(fn: Fn, angle: number): TrigSolution {
       latex: lineLatex(line),
       explanation:
         ref(angle) === 45
-          ? 'A right-angled triangle with two sides of $1$ has a hypotenuse of $\\sqrt{2}$ and two $45^\\circ$ angles.'
+          ? 'A right triangle with two sides of $1$ has a hypotenuse of $\\sqrt{2}$ and two $45^\\circ$ angles.'
           : ref(angle) === 30 || ref(angle) === 60
             ? 'Cut an equilateral triangle with sides of $2$ in half: the sides are $1$, $\\sqrt{3}$ and $2$, with angles $30^\\circ$ and $60^\\circ$.'
             : `At $${ref(angle)}^\\circ$, the graph of $\\${fn}$ is at $${EXACT[fn][ref(angle)] ?? exact}$.`,
@@ -290,7 +290,7 @@ function fmtK(k: number): string {
   return isWhole(k) ? `${clean(k)}` : `${+k.toFixed(4)}`;
 }
 
-// ─── Right-angled triangles ─────────────────────────────────────────────────
+// ─── Right triangles ─────────────────────────────────────────────────
 
 const RATIO: Record<Fn, [RightSide, RightSide]> = { sin: ['opp', 'hyp'], cos: ['adj', 'hyp'], tan: ['opp', 'adj'] };
 const MNEMONIC: Record<Fn, string> = { sin: 'SOH', cos: 'CAH', tan: 'TOA' };
@@ -300,7 +300,7 @@ const LETTER: Record<RightSide, string> = { opp: 'O', adj: 'A', hyp: 'H' };
 function solveRight(given: Partial<Record<RightSide | 'angle', number>>, find: RightSide | 'angle'): TrigSolution {
   const sides = (['opp', 'adj', 'hyp'] as const).filter((s) => given[s] !== undefined);
   for (const s of sides) if (given[s]! <= 0) throw new TrigError('Sides must be longer than 0.');
-  if (given.angle !== undefined && (given.angle <= 0 || given.angle >= 90)) throw new TrigError('In a right-angled triangle, the other angles are between 0° and 90°.');
+  if (given.angle !== undefined && (given.angle <= 0 || given.angle >= 90)) throw new TrigError('In a right triangle, the other angles are between 0° and 90°.');
   if (given.hyp !== undefined && sides.some((s) => s !== 'hyp' && given[s]! >= given.hyp!)) throw new TrigError('The hypotenuse is the longest side, so it must be longer than the others.');
   if (given[find] !== undefined) throw new TrigError(`The ${find === 'angle' ? 'angle' : SIDE_NAME[find]} is already given.`);
   const known = sides.length + (given.angle !== undefined ? 1 : 0);
@@ -335,7 +335,7 @@ function solveRight(given: Partial<Record<RightSide | 'angle', number>>, find: R
       lines = [`${fmt(given.hyp!)}^2 = x^2 + ${fmt(given[other]!)}^2`, `x^2 = ${fmt(given.hyp!)}^2 - ${fmt(given[other]!)}^2 = ${mid(given.hyp! ** 2 - given[other]! ** 2)}`, `x = \\sqrt{${mid(given.hyp! ** 2 - given[other]! ** 2)}} ${eqOrApprox(x)} ${fmt(x)}`];
     }
     steps.push({
-      title: "No angle: use Pythagoras' theorem",
+      title: "No angle: use the Pythagorean theorem",
       frames: lines.map((t) => [{ id: 'w', tex: t, tone: 'new' }]),
       latex: lines[lines.length - 1],
       explanation: `With two sides and no angle, $a^2 + b^2 = c^2$, where $c$ is the hypotenuse. ${find === 'hyp' ? 'Add the squares of the shorter sides.' : 'For a shorter side, subtract: hypotenuse² − other side².'}`,
@@ -402,7 +402,7 @@ function solveRight(given: Partial<Record<RightSide | 'angle', number>>, find: R
   return { kind: 'right', tri, given, find, uses: [top, bottom, 'angle'], usesFrom, question, start, steps, answer, values: [x], unit: find === 'angle' ? '°' : '', exact: isWhole(x) };
 }
 
-/** Every side and the angle of a right-angled triangle, from any two of them. */
+/** Every side and the angle of a right triangle, from any two of them. */
 function complete(g: Partial<Record<RightSide | 'angle', number>>): RightTriangle {
   let { opp, adj, hyp, angle } = g;
   if (angle === undefined) {

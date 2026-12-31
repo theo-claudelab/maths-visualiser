@@ -11,9 +11,9 @@ export const Tex = memo(function Tex({ math, display = false, className }: { mat
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
-/** Plain text with inline maths in $...$ and **bold**. */
+/** Plain text with inline maths in $...$ (a \\$ inside is a dollar sign) and **bold**. */
 export function RichText({ text, className }: { text: string; className?: string }) {
-  const parts = text.split(/(\$[^$]+\$|\*\*[^*]+\*\*)/g).filter(Boolean);
+  const parts = text.split(/(\$(?:\\.|[^$\\])+\$|\*\*[^*]+\*\*)/g).filter(Boolean);
   return (
     <span className={className}>
       {parts.map((p, i) =>

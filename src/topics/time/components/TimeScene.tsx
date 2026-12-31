@@ -10,17 +10,17 @@ import type { TimeQuery } from '../logic/time';
 
 const CITIES: Place[] = [
   { name: 'Los Angeles', zone: 'America/Los_Angeles' },
+  { name: 'Chicago', zone: 'America/Chicago' },
   { name: 'New York', zone: 'America/New_York' },
   { name: 'London', zone: 'Europe/London' },
   { name: 'Paris', zone: 'Europe/Paris' },
   { name: 'Dubai', zone: 'Asia/Dubai' },
-  { name: 'Mumbai', zone: 'Asia/Kolkata' },
   { name: 'Tokyo', zone: 'Asia/Tokyo' },
   { name: 'Sydney', zone: 'Australia/Sydney' },
 ];
 
-const time = (at: Date, zone: string, seconds = false) => at.toLocaleTimeString('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', ...(seconds && { second: '2-digit' }) });
-const date = (at: Date, zone: string) => at.toLocaleDateString('en-GB', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const time = (at: Date, zone: string, seconds = false) => at.toLocaleTimeString('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit', ...(seconds && { second: '2-digit' }) });
+const date = (at: Date, zone: string) => at.toLocaleDateString('en-US', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const awake = (at: Date, zone: string) => {
   const h = wallClock(zone, at).hour;
   return h >= 8 && h < 22;
@@ -53,7 +53,7 @@ export function TimeScene({ problem }: { problem: TimeQuery }) {
         {!/\(/.test(from.name + to.name) && (
           <Panel>
             <Slider label={`Time in ${from.name}: slide to plan a call`} min={0} max={95} value={Math.round((wallClock(from.zone, at).hour * 60 + wallClock(from.zone, at).minute) / 15)} show={time(at, from.zone)} onChange={(q) => ask(`${quarter(q)} ${from.name} in ${to.name}`)} />
-            <p className="mt-3 text-sm text-muted">{awake(at, from.zone) && awake(at, to.zone) ? 'A good time for both: between 8:00 and 22:00 in each place.' : `It's early or late in ${awake(at, from.zone) ? to.name : awake(at, to.zone) ? from.name : 'both places'}.`}</p>
+            <p className="mt-3 text-sm text-muted">{awake(at, from.zone) && awake(at, to.zone) ? 'A good time for both: between 8 am and 10 pm in each place.' : `It's early or late in ${awake(at, from.zone) ? to.name : awake(at, to.zone) ? from.name : 'both places'}.`}</p>
           </Panel>
         )}
         <div className="grid grid-cols-2 gap-4">

@@ -7,7 +7,7 @@ export class PythagorasError extends Error {
 
 export type Leg = 'a' | 'b' | 'c';
 
-/** A right-angled triangle with shorter sides a and b and hypotenuse c. */
+/** A right triangle with shorter sides a and b and hypotenuse c. */
 export interface PythagorasSolution {
   kind: 'side' | 'distance' | 'check';
   question: string;
@@ -71,7 +71,7 @@ export function readPythagoras(input: string): PythagorasRequest | null {
   if (pts.length === 2 && (mentions || /\b(distance|length|how far|far apart)\b/.test(lower))) return { kind: 'distance', points: [pts[0], pts[1]] };
   if (pts.length) return null;
 
-  // Is it right-angled?
+  // Is it a right triangle?
   const nums = [...lower.matchAll(new RegExp(NUM, 'g'))].map((m) => Number(m[1]));
   if (/right[\s-]*angled?|\bcheck\b|\bis\b.*\btriangle\b/.test(lower) && nums.length === 3 && !/\bfind\b|=\s*(\?|x)/.test(lower)) {
     return { kind: 'check', lengths: [nums[0], nums[1], nums[2]] };
@@ -105,13 +105,13 @@ export function readPythagoras(input: string): PythagorasRequest | null {
     return { kind: 'side', given: { a: Number(side[1]), c: Number(hyp[1]) }, find: 'b' };
   }
   if (nums.length === 2 && (mentions || /\b(shorter|short|legs?|sides?)\b/.test(lower))) return { kind: 'side', given: { a: nums[0], b: nums[1] }, find: 'c' };
-  if (mentions) throw new PythagorasError('Give two sides, like "pythagoras 3 and 4", or "hypotenuse 13, side 5".');
+  if (mentions) throw new PythagorasError('Give two sides, like "pythagorean theorem 3 and 4", or "hypotenuse 13, side 5".');
   return null;
 }
 
 export function solvePythagoras(input: string): PythagorasSolution {
   const req = readPythagoras(input);
-  if (!req) throw new PythagorasError('Try "pythagoras 3 and 4" or "hypotenuse 13, side 5".');
+  if (!req) throw new PythagorasError('Try "pythagorean theorem 3 and 4" or "hypotenuse 13, side 5".');
   if (req.kind === 'check') return check(req.lengths);
   if (req.kind === 'distance') return distance(req.points);
   return side(req.given, req.find);
@@ -140,7 +140,7 @@ function side(given: Partial<Record<Leg, number>>, find: Leg, intro: Step[] = []
     const squaresFrom = steps.length;
     const lines = theoremLines(`${fmt(a)}^2 + ${fmt(b)}^2 = ${name}^2`, `${fmt(a * a)} + ${fmt(b * b)} = ${name}^2`, `${name}^2 = ${fmt(c2)}`);
     steps.push({
-      title: "Pythagoras' theorem: $a^2 + b^2 = c^2$",
+      title: "The Pythagorean theorem: $a^2 + b^2 = c^2$",
       frames: [[{ id: 'w', tex: 'a^2 + b^2 = c^2', tone: 'focus' }]],
       latex: 'a^2 + b^2 = c^2',
       explanation: 'The square on the hypotenuse has the same area as the squares on the other two sides added together.',
@@ -165,7 +165,7 @@ function side(given: Partial<Record<Leg, number>>, find: Leg, intro: Step[] = []
   });
   const squaresFrom = steps.length;
   steps.push({
-    title: "Pythagoras' theorem: $a^2 + b^2 = c^2$",
+    title: "The Pythagorean theorem: $a^2 + b^2 = c^2$",
     frames: [[{ id: 'w', tex: 'a^2 + b^2 = c^2', tone: 'focus' }]],
     latex: 'a^2 + b^2 = c^2',
     explanation: 'The square on the hypotenuse equals the two smaller squares added together, so a smaller square is the big square **minus** the other small one.',
@@ -208,7 +208,7 @@ function distance(points: [[number, number], [number, number]]): PythagorasSolut
   const start: Line = [{ id: 'q', tex: question }];
   const intro: Step[] = [
     {
-      title: 'Make a right-angled triangle',
+      title: 'Make a right triangle',
       frames: [[{ id: 'w', tex: `\\text{across} = ${fmt(x2)} - ${paren(x1)} = ${fmt(x2 - x1)}, \\quad \\text{up} = ${fmt(y2)} - ${paren(y1)} = ${fmt(y2 - y1)}`, tone: 'new' }]],
       latex: `\\text{across} = ${fmt(dx)}, \\quad \\text{up} = ${fmt(dy)}`,
       explanation: 'Go across, then up (or down): those are the two shorter sides, and the straight line between the points is the hypotenuse. A minus sign only means left or down, so use the size.',
@@ -225,13 +225,13 @@ function distance(points: [[number, number], [number, number]]): PythagorasSolut
 }
 const paren = (x: number) => (x < 0 ? `(${fmt(x)})` : fmt(x));
 
-// ─── Is it right-angled? ────────────────────────────────────────────────────
+// ─── Is it a right triangle? ────────────────────────────────────────────────────
 
 function check(lengths: [number, number, number]): PythagorasSolution {
   const [a, b, c] = [...lengths].sort((x, y) => x - y);
   if (a <= 0) throw new PythagorasError('Sides must be longer than 0.');
   if (a + b <= c) throw new PythagorasError("Those lengths can't make a triangle: the two shorter ones must add up to more than the longest.");
-  const question = `${fmt(lengths[0])},\\; ${fmt(lengths[1])},\\; ${fmt(lengths[2])} \\;\\text{right-angled?}`;
+  const question = `${fmt(lengths[0])},\\; ${fmt(lengths[1])},\\; ${fmt(lengths[2])} \\;\\text{a right triangle?}`;
   const start: Line = [{ id: 'q', tex: question }];
   const sum = a * a + b * b;
   const right = Math.abs(sum - c * c) < 1e-9;
@@ -239,7 +239,7 @@ function check(lengths: [number, number, number]): PythagorasSolution {
     {
       title: 'The longest side would be the hypotenuse',
       latex: `c = ${fmt(c)}`,
-      explanation: "If it's right-angled, the longest side is opposite the right angle. Test whether the theorem works.",
+      explanation: "If it's a right triangle, the longest side is opposite the right angle. Test whether the theorem works.",
     },
     {
       title: "Does $a^2 + b^2 = c^2$?",
@@ -250,7 +250,7 @@ function check(lengths: [number, number, number]): PythagorasSolution {
       tone: 'key',
     },
   ];
-  const answer = right ? '\\text{Yes, it is right-angled}' : `\\text{No: } ${fmt(sum)} \\neq ${fmt(c * c)}`;
+  const answer = right ? '\\text{Yes, it is a right triangle}' : `\\text{No: } ${fmt(sum)} \\neq ${fmt(c * c)}`;
   steps.push({
     title: 'Answer',
     latex: answer,

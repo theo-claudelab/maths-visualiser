@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, daysBetween, easter, isoWeek, monthGrid, readDates, spanText } from './dates';
+import { addMonths, daysBetween, easter, monthGrid, readDates, spanText, weekNumber } from './dates';
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day);
 const now = new Date(2026, 11, 31, 16, 0); // Thursday 31 December 2026
@@ -11,11 +11,11 @@ describe('calendar', () => {
     expect(easter(2025)).toEqual(d(2025, 4, 20));
     expect(easter(2027)).toEqual(d(2027, 3, 28));
   });
-  it('ISO weeks at the ends of years', () => {
-    expect(isoWeek(d(2026, 12, 31))).toBe(53);
-    expect(isoWeek(d(2027, 1, 3))).toBe(53);
-    expect(isoWeek(d(2027, 1, 4))).toBe(1);
-    expect(isoWeek(d(2024, 12, 30))).toBe(1);
+  it('weeks start on Sunday, and week 1 has January 1', () => {
+    expect(weekNumber(d(2026, 12, 31))).toBe(53);
+    expect(weekNumber(d(2027, 1, 1))).toBe(1);
+    expect(weekNumber(d(2027, 1, 2))).toBe(1);
+    expect(weekNumber(d(2027, 1, 3))).toBe(2);
   });
   it('months and spans', () => {
     expect(addMonths(d(2026, 1, 31), 1)).toEqual(d(2026, 2, 28));
@@ -34,6 +34,13 @@ describe('reading', () => {
     ['what day was 20 July 1969', d(1969, 7, 20)],
     ['July 20, 1969', d(1969, 7, 20)],
     ['25/12/2030', d(2030, 12, 25)],
+    ['3/4/2027', d(2027, 3, 4)],
+    ['thanksgiving 2027', d(2027, 11, 25)],
+    ['labor day 2027', d(2027, 9, 6)],
+    ["mother's day 2027", d(2027, 5, 9)],
+    ['memorial day 2027', d(2027, 5, 31)],
+    ['4th of july 2027', d(2027, 7, 4)],
+    ['election day 2028', d(2028, 11, 7)],
     ['2030-12-25', d(2030, 12, 25)],
     ['next friday', d(2027, 1, 1)],
     ['days until thursday', d(2027, 1, 7)],

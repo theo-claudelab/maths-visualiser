@@ -10,7 +10,7 @@ import { topics } from '@/topics';
 import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
 import { Tile } from './tiles';
 
-const IDEAS = [`weather in ${homeCity()}`, '£1 to euros', 'time in New York', 'days until Christmas', 'next bank holiday', 'daily number puzzle', 'practise mixed', 'y = sin(x)', 'when do the clocks change'];
+const IDEAS = [`weather in ${homeCity()}`, '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'];
 
 /** The start page: whatever you've pinned, up to date. Each tile opens the full answer. */
 export function Start({ onPick }: { onPick: (input: string) => void }) {

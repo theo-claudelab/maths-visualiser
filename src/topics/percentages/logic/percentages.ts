@@ -238,7 +238,7 @@ export function checkPercent(input: string, sol: PercentSolution): CheckResult {
   const target = sol.kind === 'change' ? Math.abs(exact) : exact;
   const tol = sol.unit === 'money' ? 0.006 : sol.unit === 'percent' ? (sol.value.isTerminating() ? 1e-9 : 0.051) : sol.value.isTerminating() ? 1e-9 : 0.006;
   if (Math.abs(v - target) <= tol) return { status: 'correct', message: 'Correct!' };
-  if (Math.abs(v - target) < 1) return { status: 'partial', message: sol.unit === 'money' ? 'Close. Round to 2 decimal places (to the nearest penny).' : 'Close. Check your rounding.' };
+  if (Math.abs(v - target) < 1) return { status: 'partial', message: sol.unit === 'money' ? 'Close. Round to 2 decimal places (to the nearest cent).' : 'Close. Check your rounding.' };
   if (sol.kind === 'reverse') return { status: 'incorrect', message: 'Not quite. Divide by the multiplier rather than taking the percentage off.' };
   if (sol.kind === 'change') return { status: 'incorrect', message: 'Not quite. Divide the change by the **original** amount.' };
   return { status: 'incorrect', message: 'Not quite. Work out the multiplier first.' };

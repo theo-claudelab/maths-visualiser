@@ -29,7 +29,7 @@ export function checkAlgebraAnswer(input: string, sol: AlgebraSolution): CheckRe
     } catch {
       return { status: 'invalid', message: "I couldn't read that expression." };
     }
-    if (!sameRational(fn, sol.fraction.fn)) return { status: 'incorrect', message: "That isn't equal to the original. Check the factorising." };
+    if (!sameRational(fn, sol.fraction.fn)) return { status: 'incorrect', message: "That isn't equal to the original. Check the factoring." };
     if (!isSimplified(fn)) return { status: 'partial', message: 'That is equal, but it can be simplified further: cancel the common factors.' };
     return { status: 'correct', message: 'Correct! Fully simplified.' };
   }
@@ -44,7 +44,7 @@ export function checkAlgebraAnswer(input: string, sol: AlgebraSolution): CheckRe
     if (v.eq(sol.value!)) return { status: 'correct', message: 'Correct!' };
     if (v.eq(sol.value!.neg())) return { status: 'incorrect', message: 'Check your signs, especially with negative numbers.' };
     if (Math.abs(v.toNumber() - sol.value!.toNumber()) < 0.01) return { status: 'partial', message: 'Very close. Give the exact value.' };
-    return { status: 'incorrect', message: 'Not quite. Check your BIDMAS: powers, then multiplying, then adding.' };
+    return { status: 'incorrect', message: 'Not quite. Check your PEMDAS: powers, then multiplying, then adding.' };
   }
 
   if (sol.kind === 'subject') return checkSubject(node, sol);
@@ -59,7 +59,7 @@ export function checkAlgebraAnswer(input: string, sol: AlgebraSolution): CheckRe
   const hasBrackets = containsNode(node, (n) => n.type === 'group');
 
   if (sol.kind === 'factorise') {
-    if (!hasBrackets) return { status: 'partial', message: "That's equal, but it isn't factorised. Take a common factor outside a bracket." };
+    if (!hasBrackets) return { status: 'partial', message: "That's equal, but it isn't factored. Take a common factor outside parentheses." };
     // The bracket shouldn't still have a common factor
     const groups: ReturnType<typeof collectTerms>[] = [];
     const walk = (n: typeof node): void => {
@@ -71,11 +71,11 @@ export function checkAlgebraAnswer(input: string, sol: AlgebraSolution): CheckRe
     };
     walk(node);
     const notDone = groups.some((g) => g.length > 1 && g.every((t) => t.coef.isInteger()) && (hcfOf(g).coef.abs().gt(1) || Object.keys(hcfOf(g).mono).length > 0));
-    if (notDone) return { status: 'partial', message: 'Nearly. Something still divides into every term in the bracket. Factorise fully.' };
-    return { status: 'correct', message: 'Correct! Fully factorised.' };
+    if (notDone) return { status: 'partial', message: 'Nearly. Something still divides into every term in the parentheses. Factor fully.' };
+    return { status: 'correct', message: 'Correct! Fully factored.' };
   }
 
-  if (hasBrackets) return { status: 'partial', message: "That's equal, but there are still brackets to multiply out." };
+  if (hasBrackets) return { status: 'partial', message: "That's equal, but there are still parentheses to multiply out." };
   if (multiTerms(node).length !== terms.length) return { status: 'partial', message: "That's equal, but there are still like terms to collect." };
   return { status: 'correct', message: 'Correct!' };
 }

@@ -204,7 +204,7 @@ function fromEquation(stmt: Statement): LinesSolution {
   if (!k.eq(1)) {
     push(steps, ws.divideAll(k, false), {
       title: `Divide both sides by $${k.toLatex()}$`,
-      explanation: `That leaves $y$ on its own, in the form $y = mx + c$.`,
+      explanation: `That leaves $y$ on its own, in the form $y = mx + b$.`,
       hint: 'What is $y$ multiplied by? Undo it.',
       operation: `\\div ${paren(k)}`,
     });
@@ -221,11 +221,11 @@ function fromEquation(stmt: Statement): LinesSolution {
 
   const interceptStep = steps.length;
   steps.push({
-    title: 'Read off the gradient and the $y$-intercept',
+    title: 'Read off the slope and the $y$-intercept',
     frames: [ws.line(tones)],
     latex: lineLatex(tokens),
-    explanation: `In $y = mx + c$, $m$ is the **gradient** and $c$ is the **$y$-intercept**. Here $m = ${m.toLatex()}$ and $c = ${c.toLatex()}$: the line crosses the $y$-axis at $(0, ${c.toLatex()})$, and ${gradientWords(m)}.`,
-    hint: 'Compare it with $y = mx + c$. Which number is $m$ and which is $c$?',
+    explanation: `In $y = mx + b$, $m$ is the **slope** and $b$ is the **$y$-intercept**. Here $m = ${m.toLatex()}$ and $b = ${c.toLatex()}$: the line crosses the $y$-axis at $(0, ${c.toLatex()})$, and ${gradientWords(m)}.`,
+    hint: 'Compare it with $y = mx + b$. Which number is $m$ and which is $b$?',
     tone: 'key',
   });
 
@@ -252,7 +252,7 @@ function fromEquation(stmt: Statement): LinesSolution {
   });
   steps.push({
     title: 'Answer',
-    latex: `\\begin{gathered}\\text{gradient } = ${m.toLatex()} \\\\ y\\text{-intercept } = (0, ${c.toLatex()})\\end{gathered}`,
+    latex: `\\begin{gathered}\\text{slope } = ${m.toLatex()} \\\\ y\\text{-intercept } = (0, ${c.toLatex()})\\end{gathered}`,
     explanation: `The line is $${answer}$.`,
     tone: 'result',
   });
@@ -288,15 +288,15 @@ function flatLine(stmt: Statement, line: StraightLine): LinesSolution {
       frames: [[{ id: 'eq', tex: lineTex(line), tone: 'focus' }]],
       latex: lineTex(line),
       explanation: vertical
-        ? `Every point on it has $x = ${k.toLatex()}$, whatever $y$ is: $(${k.toLatex()}, 0)$, $(${k.toLatex()}, 1)$, $(${k.toLatex()}, 5)$… So it goes straight up and down. Its gradient can't be worked out.`
-        : `Every point on it has $y = ${k.toLatex()}$, whatever $x$ is: $(0, ${k.toLatex()})$, $(1, ${k.toLatex()})$, $(5, ${k.toLatex()})$… So it goes straight across, with gradient $0$.`,
+        ? `Every point on it has $x = ${k.toLatex()}$, whatever $y$ is: $(${k.toLatex()}, 0)$, $(${k.toLatex()}, 1)$, $(${k.toLatex()}, 5)$… So it goes straight up and down. Its slope can't be worked out.`
+        : `Every point on it has $y = ${k.toLatex()}$, whatever $x$ is: $(0, ${k.toLatex()})$, $(1, ${k.toLatex()})$, $(5, ${k.toLatex()})$… So it goes straight across, with slope $0$.`,
       hint: vertical ? 'What do all the points with $x$ equal to this have in common?' : 'What do all the points with $y$ equal to this have in common?',
       tone: 'key',
     },
     {
       title: 'Answer',
       latex: lineTex(line),
-      explanation: vertical ? `A vertical line through $${k.toLatex()}$ on the $x$-axis.` : `A horizontal line through $${k.toLatex()}$ on the $y$-axis. Gradient $0$, $y$-intercept $(0, ${k.toLatex()})$.`,
+      explanation: vertical ? `A vertical line through $${k.toLatex()}$ on the $x$-axis.` : `A horizontal line through $${k.toLatex()}$ on the $y$-axis. Slope $0$, $y$-intercept $(0, ${k.toLatex()})$.`,
       tone: 'result',
     },
   ];
@@ -331,10 +331,10 @@ function fromTwoPoints([p1, p2]: [Pt, Pt]): LinesSolution {
   // Skip "6 / 1" and don't repeat a fraction that is already as simple as it gets
   const frames = dx.eq(1) ? [f1, f2, f4] : f3[2].tex === m.toLatex() ? [f1, f2, f3] : [f1, f2, f3, f4];
   steps.push({
-    title: 'Find the gradient',
+    title: 'Find the slope',
     frames,
     latex: lineLatex(frames[frames.length - 1]),
-    explanation: `Gradient $= \\dfrac{\\text{change in } y}{\\text{change in } x}$. Going from $${pointTex(p1)}$ to $${pointTex(p2)}$, $y$ changes by $${dy.toLatex()}$ and $x$ changes by $${dx.toLatex()}$.`,
+    explanation: `Slope $= \\dfrac{\\text{change in } y}{\\text{change in } x}$. Going from $${pointTex(p1)}$ to $${pointTex(p2)}$, $y$ changes by $${dy.toLatex()}$ and $x$ changes by $${dx.toLatex()}$.`,
     hint: 'How far up (or down) do you go, and how far across?',
     tone: 'key',
   });
@@ -362,7 +362,7 @@ function fromPointGradient(p: Pt, m: Fraction): LinesSolution {
   const cStep = findC(steps, m, p);
   const line = { m, c: p.y.sub(m.mul(p.x)) };
   const drawStep = steps.length;
-  steps.push({ title: 'Answer', latex: lineTex(line), tone: 'result', explanation: `Gradient $${m.toLatex()}$, crossing the $y$-axis at $(0, ${line.c.toLatex()})$.` });
+  steps.push({ title: 'Answer', latex: lineTex(line), tone: 'result', explanation: `Slope $${m.toLatex()}$, crossing the $y$-axis at $(0, ${line.c.toLatex()})$.` });
   return {
     kind: 'pointGradient',
     question: start[0].tex,
@@ -406,10 +406,10 @@ function fromRelation(kind: 'parallel' | 'perpendicular', stmt: Statement, p: Pt
   if (kind === 'parallel') {
     const f: Line = [...mTok, { id: 'val', tex: m.toLatex(), tone: 'new' }];
     steps.push({
-      title: 'Parallel lines have the same gradient',
+      title: 'Parallel lines have the same slope',
       frames: [f],
       latex: lineLatex(f),
-      explanation: `The gradient of $${givenTex}$ is $${given.m.toLatex()}$.${rearranged} So the new line has gradient $${m.toLatex()}$ too.`,
+      explanation: `The slope of $${givenTex}$ is $${given.m.toLatex()}$.${rearranged} So the new line has slope $${m.toLatex()}$ too.`,
       hint: 'What do parallel lines have in common?',
       tone: 'key',
     });
@@ -417,11 +417,11 @@ function fromRelation(kind: 'parallel' | 'perpendicular', stmt: Statement, p: Pt
     const f1: Line = [...mTok, { id: 'val', tex: `-\\frac{1}{${given.m.toLatex()}}`, tone: 'new' }];
     const f2: Line = [...mTok, { id: 'val', tex: m.toLatex(), tone: 'merge' }];
     steps.push({
-      title: 'Perpendicular gradient: flip it and change the sign',
+      title: 'Perpendicular slope: flip it and change the sign',
       frames: [f1, f2],
       latex: lineLatex(f2),
-      explanation: `The gradient of $${givenTex}$ is $${given.m.toLatex()}$.${rearranged} Perpendicular gradients multiply to $-1$, so the new gradient is $-1 \\div ${paren(given.m)} = ${m.toLatex()}$.`,
-      hint: 'Perpendicular gradients multiply to make $-1$. Take the negative reciprocal.',
+      explanation: `The slope of $${givenTex}$ is $${given.m.toLatex()}$.${rearranged} Perpendicular slopes multiply to $-1$, so the new slope is $-1 \\div ${paren(given.m)} = ${m.toLatex()}$.`,
+      hint: 'Perpendicular slopes multiply to make $-1$. Take the negative reciprocal.',
       tone: 'key',
     });
   }
@@ -440,45 +440,45 @@ function findC(steps: Step[], m: Fraction, p: Pt): number {
     { id: 'y', tex: 'y' },
     { id: 'eq', tex: '=' },
     { id: 'mx', tex: m.isZero() ? '0x' : mtermTex(m, { x: 1 }, true) },
-    { id: 'c', tex: '+ c' },
+    { id: 'c', tex: '+ b' },
   ];
   const subbed: Line = [
     { id: 'y', tex: p.y.toLatex(), tone: 'new' },
     { id: 'eq', tex: '=' },
     { id: 'mx', tex: `${m.toLatex()} \\times ${paren(p.x)}`, tone: 'new' },
-    { id: 'c', tex: '+ c' },
+    { id: 'c', tex: '+ b' },
   ];
   const worked: Line = [
     { id: 'y', tex: p.y.toLatex() },
     { id: 'eq', tex: '=' },
     { id: 'mx', tex: mx.toLatex(), tone: 'merge' },
-    { id: 'c', tex: '+ c' },
+    { id: 'c', tex: '+ b' },
   ];
   steps.push({
-    title: `Put $${pointTex(p)}$ into $y = mx + c$`,
+    title: `Put $${pointTex(p)}$ into $y = mx + b$`,
     frames: [general, subbed, worked],
     latex: lineLatex(worked),
     explanation: `The line goes through $${pointTex(p)}$, so $y = ${p.y.toLatex()}$ when $x = ${p.x.toLatex()}$.`,
-    hint: `Write $y = ${m.toLatex()}x + c$, then substitute the point.`,
+    hint: `Write $y = ${m.toLatex()}x + b$, then substitute the point.`,
   });
   const moved: Line = [
-    { id: 'c', tex: 'c', tone: 'focus' },
+    { id: 'c', tex: 'b', tone: 'focus' },
     { id: 'eq', tex: '=' },
     { id: 'y', tex: p.y.toLatex() },
     { id: 'mx', tex: `- ${paren(mx)}`, tone: 'new' },
   ];
   const solved: Line = [
-    { id: 'c', tex: 'c' },
+    { id: 'c', tex: 'b' },
     { id: 'eq', tex: '=' },
     { id: 'y', tex: c.toLatex(), tone: 'merge' },
   ];
   const at = steps.length;
   steps.push({
-    title: 'Solve for $c$',
+    title: 'Solve for $b$',
     frames: [moved, solved],
     latex: lineLatex(solved),
-    explanation: `Subtract $${paren(mx)}$ from both sides: $c = ${minus(p.y, mx)} = ${c.toLatex()}$. That's where the line crosses the $y$-axis.`,
-    hint: 'Get $c$ on its own.',
+    explanation: `Subtract $${paren(mx)}$ from both sides: $b = ${minus(p.y, mx)} = ${c.toLatex()}$. That's where the line crosses the $y$-axis.`,
+    hint: 'Get $b$ on its own.',
     tone: 'key',
   });
   return at;
@@ -507,7 +507,7 @@ const sameLine = (a: StraightLine, b: StraightLine) =>
 export function checkLines(input: string, sol: LinesSolution): CheckResult {
   const text = cleanMinus(input).trim();
   if (!text) return { status: 'invalid', message: 'Type your answer first.' };
-  if (/=/.test(text) && !/^\s*(m|c|gradient|slope|intercept|y-intercept)\s*=/i.test(text)) {
+  if (/=/.test(text) && !/^\s*(m|b|c|gradient|slope|intercept|y-intercept)\s*=/i.test(text)) {
     let user: StraightLine;
     try {
       const stmt = parseStatement(text);
@@ -520,30 +520,30 @@ export function checkLines(input: string, sol: LinesSolution): CheckResult {
     }
     if (sameLine(user, sol.line)) return { status: 'correct', message: `Correct! $${sol.answer}$.` };
     if ('vertical' in user || 'vertical' in sol.line) return { status: 'incorrect', message: 'Not quite. Check whether the line is vertical.' };
-    if (user.m.eq(sol.line.m)) return { status: 'partial', message: 'The gradient is right, but the $y$-intercept isn\'t. Substitute a point to find $c$.' };
-    if (user.c.eq(sol.line.c)) return { status: 'partial', message: 'The $y$-intercept is right, but the gradient isn\'t.' };
-    return { status: 'incorrect', message: 'Not quite. Find the gradient first, then $c$.' };
+    if (user.m.eq(sol.line.m)) return { status: 'partial', message: 'The slope is right, but the $y$-intercept isn\'t. Substitute a point to find $b$.' };
+    if (user.c.eq(sol.line.c)) return { status: 'partial', message: 'The $y$-intercept is right, but the slope isn\'t.' };
+    return { status: 'incorrect', message: 'Not quite. Find the slope first, then $b$.' };
   }
   if ('vertical' in sol.line) return { status: 'invalid', message: `Write the line as an equation, like x = 3.` };
   const { m, c } = sol.line;
-  // "m = 2, c = 1", "gradient 2 intercept (0, 1)", or just "2, 1"
+  // "m = 2, b = 1", "gradient 2 intercept (0, 1)", or just "2, 1"
   const grab = (re: RegExp) => {
     const g = re.exec(text);
     return g ? num(g[1]) : null;
   };
   let gm = grab(new RegExp(String.raw`\b(?:m|gradient|slope)\s*(?:=|is|:)?\s*(${NUM})`, 'i'));
-  let gc = grab(new RegExp(String.raw`\b(?:c|intercept)\s*(?:=|is|:|at)?\s*(?:\(\s*0\s*,\s*)?(${NUM})`, 'i'));
+  let gc = grab(new RegExp(String.raw`\b(?:b|c|intercept)\s*(?:=|is|:|at)?\s*(?:\(\s*0\s*,\s*)?(${NUM})`, 'i'));
   if (gm === null && gc === null) {
     const nums = [...text.matchAll(new RegExp(NUM, 'g'))].map((x) => num(x[0]));
     if (nums.length === 1) gm = nums[0];
     else if (nums.length === 2) [gm, gc] = nums;
-    else return { status: 'invalid', message: 'Give the equation (y = …), or the gradient and intercept like "m = 2, c = 1".' };
+    else return { status: 'invalid', message: 'Give the equation (y = …), or the slope and intercept like "m = 2, b = 1".' };
   }
   const okM = gm === null ? null : gm.eq(m);
   const okC = gc === null ? null : gc.eq(c);
-  if (okM === false && okC === false) return { status: 'incorrect', message: 'Neither is right yet. Compare with $y = mx + c$.' };
-  if (okM === false) return { status: 'incorrect', message: `The gradient isn't $${gm!.toLatex()}$. It's the number in front of $x$.` };
+  if (okM === false && okC === false) return { status: 'incorrect', message: 'Neither is right yet. Compare with $y = mx + b$.' };
+  if (okM === false) return { status: 'incorrect', message: `The slope isn't $${gm!.toLatex()}$. It's the number in front of $x$.` };
   if (okC === false) return { status: 'incorrect', message: `The $y$-intercept isn't $${gc!.toLatex()}$. It's the number on its own.` };
-  if (okM && okC) return { status: 'correct', message: 'Correct! Gradient and $y$-intercept both right.' };
-  return { status: 'correct', message: okM ? `Correct, the gradient is $${m.toLatex()}$.` : `Correct, it crosses the $y$-axis at $(0, ${c.toLatex()})$.` };
+  if (okM && okC) return { status: 'correct', message: 'Correct! Slope and $y$-intercept both right.' };
+  return { status: 'correct', message: okM ? `Correct, the slope is $${m.toLatex()}$.` : `Correct, it crosses the $y$-axis at $(0, ${c.toLatex()})$.` };
 }

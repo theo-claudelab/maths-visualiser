@@ -10,7 +10,7 @@ export const qr: TopicModule<QrQuery> = {
   id: 'qr',
   name: 'QR code',
   live: true,
-  examples: [{ input: 'qr code' }, { input: 'qr code bbc.co.uk' }],
+  examples: [{ input: 'qr code' }, { input: 'qr code nasa.gov' }],
   recognise(input) {
     const problem = readQr(input);
     return problem && { problem };

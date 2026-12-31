@@ -27,14 +27,14 @@ describe('solving', () => {
     ['hypotenuse 10, side 7', 'b = \\sqrt{51} \\approx 7.1'],
     ['distance between (1, 2) and (7, 10)', 'd = 10'],
     ['distance between (-2, 1) and (3, -3)', 'd = \\sqrt{41} \\approx 6.4'],
-    ['is 5, 12, 13 a right-angled triangle?', '\\text{Yes, it is right-angled}'],
+    ['is 5, 12, 13 a right-angled triangle?', '\\text{Yes, it is a right triangle}'],
     ['is 5, 6, 8 right-angled', '\\text{No: } 61 \\neq 64'],
   ])('%s → %s', (s, answer) => expect(solvePythagoras(s).answer).toBe(answer));
 
   it('walks through the theorem', () => {
     expect(solvePythagoras('pythagoras 3 and 4').steps.map((s) => s.title)).toEqual([
       'Find the hypotenuse',
-      "Pythagoras' theorem: $a^2 + b^2 = c^2$",
+      "The Pythagorean theorem: $a^2 + b^2 = c^2$",
       'Put the numbers in and square them',
       'Square root',
       'Answer',

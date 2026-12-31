@@ -22,13 +22,13 @@ export const ratio: TopicModule<RatioSolution> = {
   id: 'ratio',
   name: 'Ratio & proportion',
   examples: [
-    { input: 'share £60 between Amy and Ben in the ratio 2:3' },
-    { input: 'divide £90 in the ratio 2:3:4' },
+    { input: 'share $60 between Amy and Ben in the ratio 2:3' },
+    { input: 'divide $90 in the ratio 2:3:4' },
     { input: 'simplify 12:18' },
     { input: 'the ratio of boys to girls is 3:5. there are 24 boys. how many girls?' },
-    { input: 'Amy and Ben share money in the ratio 2:7. Ben gets £35 more than Amy' },
+    { input: 'Amy and Ben share money in the ratio 2:7. Ben gets $35 more than Amy' },
     { input: 'write 4:10 in the form 1:n' },
-    { input: '3 pens cost £4.20, how much do 7 cost?' },
+    { input: '3 pens cost $4.20, how much do 7 cost?' },
     { input: '4 workers take 6 days to build a wall. how long would 3 workers take?' },
   ],
   recognise(input) {

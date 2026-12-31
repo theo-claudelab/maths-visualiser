@@ -11,7 +11,7 @@ export const dates: TopicModule<DateQuery> = {
   id: 'dates',
   name: 'Dates',
   live: true,
-  examples: [{ input: 'today' }, { input: 'days until Christmas' }, { input: 'what day was 20 July 1969' }, { input: '90 days from now' }, { input: 'days between 1 March and 25 June' }, { input: 'born 4 May 2008' }, { input: 'Easter 2030' }],
+  examples: [{ input: 'today' }, { input: 'days until Christmas' }, { input: 'what day was July 20, 1969' }, { input: '90 days from now' }, { input: 'days between March 1 and June 25' }, { input: 'born May 4, 2008' }, { input: 'Easter 2030' }],
   recognise(input) {
     try {
       const problem = readDates(input);

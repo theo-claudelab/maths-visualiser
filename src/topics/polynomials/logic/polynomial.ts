@@ -260,11 +260,11 @@ function breakDown(steps: Step[], s: State): { coefs: Coefs; solve: () => PRoot[
       s.factors.push(n1, n2);
       const line = s.line({ [n1.id]: 'new', [n2.id]: 'new' });
       steps.push({
-        title: 'Factorise the quadratic',
+        title: 'Factor the quadratic',
         frames: [line],
         latex: lineLatex(line),
-        explanation: `$${before} = ${k === 1n ? '' : k}\\left(${polyTex(f1, v)}\\right)\\left(${polyTex(f2, v)}\\right)$. Expand the brackets to check.`,
-        hint: `Factorise $${before}$ into two brackets.`,
+        explanation: `$${before} = ${k === 1n ? '' : k}\\left(${polyTex(f1, v)}\\right)\\left(${polyTex(f2, v)}\\right)$. Expand the parentheses to check.`,
+        hint: `Factor $${before}$ into two sets of parentheses.`,
       });
       return null;
     }
@@ -366,7 +366,7 @@ function zeroProduct(steps: Step[], s: State, roots: PRoot[], leftover: { coefs:
     title: once.length > 1 ? 'Solve each one' : 'Solve it',
     frames: [sols],
     latex: lineLatex(sols),
-    explanation: once.some((f) => degreeOf(f.coefs) > 1) ? `$${v}^n = 0$ only when $${v} = 0$.` : 'Each bracket is a simple linear equation.',
+    explanation: once.some((f) => degreeOf(f.coefs) > 1) ? `$${v}^n = 0$ only when $${v} = 0$.` : 'Each factor is a simple linear equation.',
     hint: `Solve each factor $= 0$ for $${v}$.`,
   });
   if (leftover) roots.push(...leftover.solve());
@@ -388,7 +388,7 @@ function quadraticSteps(steps: Step[], q: Coefs, v: string): PRoot[] {
     title: `Solve $${tex}$`,
     frames: [[{ id: 'quad', tex, tone: 'focus' }]],
     latex: tex,
-    explanation: "This quadratic doesn't factorise, so use the quadratic formula.",
+    explanation: "This quadratic doesn't factor, so use the quadratic formula.",
   });
   steps.push(...sol.steps.filter((st) => st.title !== 'Answer'));
   return sol.roots.map((r) => ({ value: rootValue(r), tex: rootTex(r), exact: true }));
@@ -568,7 +568,7 @@ function factorise(stmt: Statement, v: string): PolySolution {
   const poly = Poly.fromTerms(ws.terms(0).map((t) => ({ coef: t.coef, deg: t.deg })));
   const top = poly.degree;
   const fr = Array.from({ length: top + 1 }, (_, d) => poly.coef(d));
-  if (fr.some((x) => !x.isInteger())) throw new PolynomialError('Factorising only works with whole-number coefficients for now.');
+  if (fr.some((x) => !x.isInteger())) throw new PolynomialError('Factoring only works with whole-number coefficients for now.');
   let c: Coefs = fr.map((x) => x.n);
   const g0 = c.reduce((a, n) => gcd(a, n), 0n);
   const g = c[c.length - 1] < 0n ? -g0 : g0;
@@ -582,27 +582,27 @@ function factorise(stmt: Statement, v: string): PolySolution {
       title: g === -1n ? 'Take out $-1$' : `Take out the common factor $${g}$`,
       frames: [line],
       latex: lineLatex(line),
-      explanation: g === -1n ? 'This makes the first term positive inside the bracket.' : `Every term is a multiple of $${g}$.`,
+      explanation: g === -1n ? 'This makes the first term positive inside the parentheses.' : `Every term is a multiple of $${g}$.`,
     });
   }
   const leftover = breakDown(steps, s);
   if (leftover && degreeOf(leftover.coefs) >= 3) {
     steps.push({
-      title: "The rest doesn't factorise",
+      title: "The rest doesn't factor",
       latex: lineLatex(s.line()),
       explanation: `No whole number or fraction makes $${polyTex(leftover.coefs, v)}$ zero, so it has no more factors with whole numbers.`,
       tone: 'warning',
     });
   } else if (leftover) {
     steps.push({
-      title: "The quadratic doesn't factorise",
+      title: "The quadratic doesn't factor",
       latex: lineLatex(s.line()),
       explanation: `No two whole numbers work for $${polyTex(leftover.coefs, v)}$, so it stays as it is.`,
       tone: 'warning',
     });
   }
   const answer = lineLatex(s.line());
-  steps.push({ title: 'Answer', latex: answer, tone: 'result', explanation: 'Expand the brackets to check you get back to the start.' });
+  steps.push({ title: 'Answer', latex: answer, tone: 'result', explanation: 'Expand the parentheses to check you get back to the start.' });
   return { kind: 'factorise', variable: v, question: statementToLatex(stmt), start, steps, answer, roots: [],
     coefs: fr.map((x) => x.toNumber()),
     rootsStep: steps.length - 1,

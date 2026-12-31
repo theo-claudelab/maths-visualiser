@@ -196,11 +196,11 @@ export function fractionSteps(node: Node, v: string): { start: Line; steps: Step
     const fd = factorInt(ints(raw.den));
     const factored: Line = [{ id: 'e', tex: fracTex(factoredTex(fn, v), factoredTex(fd, v)) }];
     steps.push({
-      title: 'Factorise the top and the bottom',
+      title: 'Factor the top and the bottom',
       frames: [factored],
       latex: lineLatex(factored),
-      explanation: 'Only whole brackets (factors) can be cancelled, never single terms, so factorise first.',
-      hint: 'Factorise the top and the bottom fully.',
+      explanation: 'Only whole factors can be cancelled, never single terms, so factor first.',
+      hint: 'Factor the top and the bottom fully.',
     });
     // Strike through what's in both
     const cancelled = cancelTex(fn, fd, v);
@@ -210,7 +210,7 @@ export function fractionSteps(node: Node, v: string): { start: Line; steps: Step
       frames: [[{ id: 'e', tex: cancelled, tone: 'focus' }], after],
       latex: lineLatex(after),
       explanation: 'A factor on the top and the same factor on the bottom divide to make $1$.',
-      hint: 'Which brackets appear on both the top and the bottom?',
+      hint: 'Which factors appear on both the top and the bottom?',
       tone: 'key',
     });
   }

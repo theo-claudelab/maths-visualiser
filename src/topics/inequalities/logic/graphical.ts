@@ -277,7 +277,7 @@ export function solveGraphical(hps: HalfPlane[], vp: Viewport): GraphicalSolutio
     else {
       const m = a.neg().div(b);
       const k = c.neg().div(b);
-      how = `Its gradient is $${m.toLatex()}$ and it crosses the $y$-axis at $${k.toLatex()}$. It passes through $${pointLatex(p1)}$ and $${pointLatex(p2)}$.`;
+      how = `Its slope is $${m.toLatex()}$ and it crosses the $y$-axis at $${k.toLatex()}$. It passes through $${pointLatex(p1)}$ and $${pointLatex(p2)}$.`;
     }
     steps.push({
       title: `Draw the line $${hp.boundaryLatex}$`,
@@ -350,7 +350,7 @@ export function checkPoints(input: string, hps: HalfPlane[], solution: Graphical
   if (!text) return { status: 'invalid', message: 'Type points like (1, 2), (3, 0).' };
   const matches = [...text.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)];
   const leftover = text.replace(/\(\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\)/g, '').replace(/[\s,;]/g, '');
-  if (!matches.length || leftover) return { status: 'invalid', message: 'Write each point in brackets, like (1, 2), (3, 0).' };
+  if (!matches.length || leftover) return { status: 'invalid', message: 'Write each point in parentheses, like (1, 2), (3, 0).' };
   const pts = matches.map((m) => ({ x: Fraction.parse(m[1]), y: Fraction.parse(m[2]) }));
   const bad = pts.filter((p) => !satisfiesAll(hps, p));
   if (bad.length) {

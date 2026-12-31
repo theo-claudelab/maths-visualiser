@@ -253,7 +253,7 @@ function ShareButton({ step }: { step: number }) {
     // Phones and tablets: the system share sheet
     if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
       try {
-        await navigator.share({ url, title: 'Maths walkthrough' });
+        await navigator.share({ url, title: 'Math walkthrough' });
       } catch {
         /* closed without sharing */
       }

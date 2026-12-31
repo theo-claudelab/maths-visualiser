@@ -12,12 +12,12 @@ export const rounding: TopicModule<RoundingSolution> = {
   name: 'Rounding',
   examples: [
     { input: 'round 3.14159 to 2 decimal places' },
-    { input: '2.996 to 2 dp' },
+    { input: '2.996 to 2 decimal places' },
     { input: 'round 45678 to 3 significant figures' },
     { input: '0.004567 to 2 sf' },
     { input: 'round 3456 to the nearest 100' },
     { input: 'estimate 4.87 × 21.3 ÷ 0.48' },
-    { input: 'error interval for 7.4 rounded to 1 dp' },
+    { input: 'error interval for 7.4 rounded to 1 decimal place' },
   ],
   recognise(input) {
     try {

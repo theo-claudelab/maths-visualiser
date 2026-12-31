@@ -9,7 +9,7 @@ export type TimeQuery =
 
 const parts = (zone: string, at: Date) => {
   const p: Record<string, number> = {};
-  for (const { type, value } of new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(at)) p[type] = Number(value);
+  for (const { type, value } of new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(at)) p[type] = Number(value);
   return p as { year: number; month: number; day: number; hour: number; minute: number; second: number };
 };
 

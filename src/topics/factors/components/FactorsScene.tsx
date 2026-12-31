@@ -18,7 +18,7 @@ export function FactorsScene({ problem }: { problem: FactorsSolution }) {
         : problem.kind === 'factors' || problem.kind === 'multiples'
           ? 'Got an answer? e.g. 1, 2, 3, 4, 6'
           : problem.kind === 'both'
-            ? 'Got an answer? e.g. HCF 12, LCM 360'
+            ? 'Got an answer? e.g. GCF 12, LCM 360'
             : 'Got an answer? e.g. 12';
   const showTrees = problem.trees.some((t) => t.splits.length);
   return (
@@ -115,7 +115,7 @@ function Venn({ sol, at }: { sol: FactorsSolution; at: number }) {
     const i = sol.steps.findIndex((s) => s.title.startsWith(title));
     return i >= 0 && at >= i;
   };
-  const hcfLit = after('HCF');
+  const hcfLit = after('GCF');
   const lcmLit = after('LCM');
   const chips = (xs: number[], cx: number, lit: boolean) =>
     xs.map((p, i) => {
@@ -148,7 +148,7 @@ function Venn({ sol, at }: { sol: FactorsSolution; at: number }) {
       </svg>
       <div className="mt-1 flex justify-center gap-3 text-sm">
         {sol.value.hcf !== undefined && (
-          <span className={cx('rounded-xl px-2.5 py-1 transition-colors', hcfLit ? 'bg-accent-soft text-accent' : 'text-muted')}>HCF = middle{hcfLit ? ` = ${sol.value.hcf}` : ''}</span>
+          <span className={cx('rounded-xl px-2.5 py-1 transition-colors', hcfLit ? 'bg-accent-soft text-accent' : 'text-muted')}>GCF = middle{hcfLit ? ` = ${sol.value.hcf}` : ''}</span>
         )}
         {sol.value.lcm !== undefined && (
           <span className={cx('rounded-xl px-2.5 py-1 transition-colors', lcmLit ? 'bg-accent-soft text-accent' : 'text-muted')}>LCM = everything{lcmLit ? ` = ${sol.value.lcm}` : ''}</span>

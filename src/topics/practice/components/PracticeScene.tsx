@@ -22,12 +22,12 @@ function Choose() {
   return (
     <AnswerLayout>
       <div className="text-center">
-        <h2 className="text-2xl font-semibold">What do you want to practise?</h2>
+        <h2 className="text-2xl font-semibold">What do you want to practice?</h2>
         <p className="mt-1 text-sm text-muted">Ten questions, marked as you go, with full working when you want it.</p>
       </div>
       {going && (
         <button type="button" onClick={() => ask(practiceQuestion(going.topic))} className="w-full rounded-2xl border border-accent/50 bg-accent-soft px-4 py-3 text-left">
-          Carry on with {nameOf(going.topic).toLowerCase()} <span className="text-sm text-muted">· question {going.asked.filter((a) => a.mark).length + 1} of {going.length}</span>
+          Keep going with {nameOf(going.topic).toLowerCase()} <span className="text-sm text-muted">· question {going.asked.filter((a) => a.mark).length + 1} of {going.length}</span>
         </button>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -218,9 +218,9 @@ function Results({ s, start }: { s: Session; start: (next?: Session) => void }) 
         <p className="mt-1 text-5xl font-semibold tabular-nums sm:text-6xl" role="status">{right} <span className="text-2xl text-muted">out of {s.length}</span></p>
         <p className="mt-2 text-sm text-muted">{right === s.length ? 'Every one right.' : missed.length === 1 ? 'Just one to go over.' : `${missed.length} to go over.`}{!s.from && best && best.right > right && ` Your best is ${best.right}.`}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {missed.length > 0 && <Button variant="primary" onClick={() => start(secondGo(s))}>Practise the ones you missed</Button>}
+          {missed.length > 0 && <Button variant="primary" onClick={() => start(secondGo(s))}>Practice the ones you missed</Button>}
           <Button variant={missed.length ? 'secondary' : 'primary'} onClick={() => start()}>Another ten</Button>
-          <Button variant="ghost" onClick={() => ask('practise')}>Change topic</Button>
+          <Button variant="ghost" onClick={() => ask('practice')}>Change topic</Button>
         </div>
       </Panel>
       <Panel title="Your questions">

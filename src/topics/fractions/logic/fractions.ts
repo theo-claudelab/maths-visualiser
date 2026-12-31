@@ -221,7 +221,7 @@ function calc(terms: Term[], ops: FracOp[]): FractionsSolution {
         title: `Make the bottoms the same: $${d}$`,
         frames: [tokens(xs.map((x, i) => eq(x, ks[i])), xs.map(() => 'focus')), line],
         latex: line.map((l) => l.tex).join(' '),
-        explanation: `You can only add or subtract fractions when the denominators match. $${d}$ is the lowest common multiple of ${xs.map((x) => `$${x.d}$`).join(', ')}. Whatever you do to the bottom, do to the top, so the value doesn't change.`,
+        explanation: `You can only add or subtract fractions when the denominators match. $${d}$ is the least common multiple of ${xs.map((x) => `$${x.d}$`).join(', ')}. Whatever you do to the bottom, do to the top, so the value doesn't change.`,
         hint: `What is the smallest number all the bottoms go into?`,
         tone: 'key',
       });
@@ -283,7 +283,7 @@ function finish(steps: Step[], start: Line, question: string, kind: FractionsKin
       title: `Simplify: divide top and bottom by $${g}$`,
       frames: [[{ id: 'a', tex: `\\frac{${n} \\div ${g}}{${d} \\div ${g}}`, tone: 'focus' }], line],
       latex: ftex(result),
-      explanation: `$${g}$ is the highest common factor of $${n < 0n ? -n : n}$ and $${d}$, so dividing by it gives the simplest form.`,
+      explanation: `$${g}$ is the greatest common factor of $${n < 0n ? -n : n}$ and $${d}$, so dividing by it gives the simplest form.`,
       hint: 'Is there a number that divides into the top and the bottom?',
     });
   }
@@ -314,7 +314,7 @@ function simplifyOne(t: Term): FractionsSolution {
   const g = gcd(t.num < 0n ? -t.num : t.num, t.den);
   if (t.form === 'fraction' && g > 1n) {
     steps.push({
-      title: `Find the highest common factor: $${g}$`,
+      title: `Find the greatest common factor: $${g}$`,
       frames: [[{ id: 'a', tex: q, tone: 'focus' }]],
       latex: q,
       explanation: `$${g}$ is the biggest number that divides into both $${t.num}$ and $${t.den}$.`,
@@ -417,7 +417,7 @@ function toDecimal(t: Term, percent: boolean): FractionsSolution {
       title: `Divide $${f.n} \\div ${f.d}$`,
       frames: [[{ id: 'a', tex: `${f.n} \\div ${f.d} ${exact ? '=' : '\\approx'} ${dec}`, tone: 'new' }]],
       latex: `${f.n} \\div ${f.d} ${exact ? '=' : '\\approx'} ${dec}`,
-      explanation: exact ? 'A fraction is a division: top ÷ bottom.' : 'A fraction is a division: top ÷ bottom. This one recurs (repeats for ever), so round it to 3 decimal places.',
+      explanation: exact ? 'A fraction is a division: top ÷ bottom.' : 'A fraction is a division: top ÷ bottom. This one recurs (repeats forever), so round it to 3 decimal places.',
       hint: 'A fraction means top divided by bottom.',
       tone: 'key',
     });

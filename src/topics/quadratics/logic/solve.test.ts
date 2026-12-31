@@ -35,7 +35,7 @@ describe('solving by factorising', () => {
   });
   it('a ≠ 1 by splitting the middle term', () => {
     expect(roots('2x^2 + 3x - 2 = 0')).toEqual(['-2', '\\frac{1}{2}']);
-    expect(titles('2x^2 + 3x - 2 = 0')).toContain('Factorise each pair');
+    expect(titles('2x^2 + 3x - 2 = 0')).toContain('Factor each pair');
     expect(roots('6x^2 - 7x - 3 = 0')).toEqual(['-\\frac{1}{3}', '\\frac{3}{2}']);
   });
   it('divides out a common factor and fixes a negative x² term', () => {
@@ -52,7 +52,7 @@ describe('solving by factorising', () => {
   });
   it('goes straight to the brackets when already factorised', () => {
     const s = solveQuadratic('(x - 4)(2x + 1) = 0');
-    expect(s.steps[0].title).toBe('Set each bracket equal to zero');
+    expect(s.steps[0].title).toBe('Set each factor equal to zero');
     expect(s.roots.map(rootTex)).toEqual(['-\\frac{1}{2}', '4']);
   });
 });
@@ -117,7 +117,7 @@ describe('expressions', () => {
     expect(solveQuadratic('2x^2 + 4x').answer).toBe('2x\\left(x + 2\\right)');
     expect(solveQuadratic('3x^2 + 9x + 6').answer).toBe('3\\left(x + 2\\right)\\left(x + 1\\right)');
     expect(solveQuadratic('2x^2 + 3x - 2').answer).toBe('\\left(2x - 1\\right)\\left(x + 2\\right)');
-    expect(solveQuadratic('x^2 + x + 1').steps.some((s) => s.title.includes("doesn't factorise"))).toBe(true);
+    expect(solveQuadratic('x^2 + x + 1').steps.some((s) => s.title.includes("doesn't factor"))).toBe(true);
   });
 });
 

@@ -196,8 +196,8 @@ export function solveBag(input: string): BagSolution {
       : colours.map((c, i) => `\\text{after ${c.name}: } ${colours.map((d, j) => ff(d.count - (i === j ? 1 : 0), T - 1)).join(', ')}`).join('\\quad '),
     explanation: replace
       ? 'The first one goes back in, so nothing changes: the second-pick branches are the same.'
-      : `One has been taken out, so there are only $${T - 1}$ left, and one fewer of the colour that was picked.`,
-    hint: replace ? 'Was it put back? Then does anything change?' : 'One has gone. How many are left, and how many of each colour?',
+      : `One has been taken out, so there are only $${T - 1}$ left, and one fewer of the color that was picked.`,
+    hint: replace ? 'Was it put back? Then does anything change?' : 'One has gone. How many are left, and how many of each color?',
     tone: replace ? undefined : 'key',
   });
   steps.push({
@@ -213,15 +213,15 @@ export function solveBag(input: string): BagSolution {
   const questions: BagSolution['questions'] = [];
   colours.forEach((c, i) => questions.push({ label: `both ${c.name}`, p: outcomes.find((o) => o.i === i && o.j === i)!.p, cells: [[i, i]] }));
   const same = outcomes.filter((o) => o.i === o.j);
-  questions.push({ label: 'the same colour', p: same.reduce((a, o) => a.add(o.p), Fraction.ZERO), cells: same.map((o) => [o.i, o.j]) });
+  questions.push({ label: 'the same color', p: same.reduce((a, o) => a.add(o.p), Fraction.ZERO), cells: same.map((o) => [o.i, o.j]) });
   const diff = outcomes.filter((o) => o.i !== o.j);
-  questions.push({ label: 'different colours', p: diff.reduce((a, o) => a.add(o.p), Fraction.ZERO), cells: diff.map((o) => [o.i, o.j]) });
+  questions.push({ label: 'different colors', p: diff.reduce((a, o) => a.add(o.p), Fraction.ZERO), cells: diff.map((o) => [o.i, o.j]) });
   const atLeast = outcomes.filter((o) => o.i === 0 || o.j === 0);
   questions.push({ label: `at least one ${colours[0].name}`, p: atLeast.reduce((a, o) => a.add(o.p), Fraction.ZERO), cells: atLeast.map((o) => [o.i, o.j]) });
 
   steps.push({
     title: 'Add the outcomes you want',
-    latex: `P(\\text{same colour}) = ${same.map((o) => fmt(o.p, false)).join(' + ')} = ${fmt(questions.find((q) => q.label === 'the same colour')!.p, false)}`,
+    latex: `P(\\text{same color}) = ${same.map((o) => fmt(o.p, false)).join(' + ')} = ${fmt(questions.find((q) => q.label === 'the same color')!.p, false)}`,
     explanation: `"Or" means add. For "at least one ${colours[0].name}", it's quicker to do $1 - P(\\text{no ${colours[0].name}})$.`,
     hint: 'Or → add the outcomes that fit.',
     tone: 'key',

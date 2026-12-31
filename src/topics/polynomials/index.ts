@@ -19,7 +19,7 @@ export const polynomials: TopicModule<PolySolution> = {
     { input: '2x³ + 3x² - 8x + 3 = 0' },
     { input: 'x⁴ - 5x² + 4 = 0' },
     { input: 'x³ - 2x - 5 = 0' },
-    { input: 'factorise x³ - 7x - 6' },
+    { input: 'factor x³ - 7x - 6' },
   ],
   recognise(input) {
     if (!readPolynomial(input)) return null;
@@ -27,7 +27,7 @@ export const polynomials: TopicModule<PolySolution> = {
       const problem = solvePolynomial(input);
       const degree = problem.coefs.length - 1;
       const name = degree === 3 ? 'Cubic' : degree === 4 ? 'Quartic' : `Power ${degree}`;
-      return { problem, badge: problem.kind === 'factorise' ? `Factorise · ${name.toLowerCase()}` : name };
+      return { problem, badge: problem.kind === 'factorise' ? `Factor · ${name.toLowerCase()}` : name };
     } catch (e) {
       if (e instanceof PolynomialError) throw new TopicInputError(e.message);
       throw e;
@@ -36,7 +36,7 @@ export const polynomials: TopicModule<PolySolution> = {
   Scene: PolynomialScene,
   // A cubic with whole-number roots ("x³ − 6x² + 11x − 6 = 0") stays one: build it from three random roots
   similar(_problem, input, rand) {
-    const m = /^\s*(factorise\s+)?([2-9]?)x³\s*([+-][^=]*?)(\s*=\s*0)?\s*$/i.exec(input.replace(/[−–]/g, '-'));
+    const m = /^\s*(factor(?:i[sz]e)?\s+)?([2-9]?)x³\s*([+-][^=]*?)(\s*=\s*0)?\s*$/i.exec(input.replace(/[−–]/g, '-'));
     if (!m || /x⁴|\^/.test(input)) return null;
     // Only when the original has a whole-number root; otherwise it's a trial-and-improvement question
     try {

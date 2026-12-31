@@ -66,7 +66,7 @@ export function readRequest(input: string): AlgebraRequest | null {
     if (Object.keys(values).length) return { kind: 'substitute', expr: sub[1], values };
   }
 
-  const cmd = /^(simplify|expand(?:\s+and\s+simplify)?|multiply out|factorise|factorize|factor(?:ise)? fully|factorise fully)\b\s*:?\s*(.+)$/i.exec(text);
+  const cmd = /^(simplify|expand(?:\s+and\s+simplify)?|multiply out|factor(?:i[sz]e)?(?: fully| completely)?)\b\s*:?\s*(.+)$/i.exec(text);
   if (cmd) {
     const c = cmd[1].toLowerCase();
     const kind = c.startsWith('fact') ? 'factorise' : c.startsWith('simp') ? 'simplify' : 'expand';
@@ -126,15 +126,15 @@ function simplifyExpression(text: string, kind: 'simplify' | 'expand'): AlgebraS
   const expanded = ws.expand();
   if (expanded) {
     push(steps, expanded, {
-      title: hasBrackets ? 'Expand the brackets' : 'Multiply out',
+      title: hasBrackets ? 'Expand the parentheses' : 'Multiply out',
       explanation: twoBrackets
-        ? 'Multiply **each** term in the first bracket by **each** term in the second.'
+        ? 'Multiply **each** term in the first parentheses by **each** term in the second.'
         : hasBrackets
-          ? 'Multiply every term inside the bracket by what is outside it. A minus outside changes every sign inside.'
+          ? 'Multiply every term inside the parentheses by what is outside it. A minus outside changes every sign inside.'
           : indexLaws
             ? 'Use the index laws: multiplying **adds** the powers ($x^3 \\times x^4 = x^7$), dividing **subtracts** them ($x^5 \\div x^2 = x^3$), and a power of a power **multiplies** them ($(x^2)^3 = x^6$). Deal with the numbers separately.'
             : 'Multiply the numbers together, then write the letters together.',
-      hint: hasBrackets ? 'Multiply out the brackets first.' : indexLaws ? 'Add the powers when multiplying, subtract them when dividing.' : 'Multiply the numbers, then the letters.',
+      hint: hasBrackets ? 'Multiply out the parentheses first.' : indexLaws ? 'Add the powers when multiplying, subtract them when dividing.' : 'Multiply the numbers, then the letters.',
     });
   }
   const collected = ws.collect();
@@ -151,7 +151,7 @@ function simplifyExpression(text: string, kind: 'simplify' | 'expand'): AlgebraS
     latex: answer,
     explanation: steps.length
       ? negativePowerNote(collectTerms(multiTerms(node)))
-      : 'There are no brackets and no like terms to collect. To take out a common factor, type "factorise" first.',
+      : 'There are no parentheses and no like terms to collect. To take out a common factor, type "factor" first.',
     tone: 'result',
   });
   return { kind: steps.length > 1 && hasBrackets ? 'expand' : kind, question: nodeToLatex(node), start, steps, answer, terms: collectTerms(multiTerms(node)) };
@@ -194,8 +194,8 @@ function factoriseExpression(text: string): AlgebraSolution {
   const steps: Step[] = [];
   simplify(ws, steps);
   const terms = ws.terms(0);
-  if (terms.some((t) => !t.coef.isInteger())) throw new AlgebraError('Factorising only works with whole-number coefficients for now.');
-  if (terms.length < 2) throw new AlgebraError('There is only one term, so there is nothing to factorise.');
+  if (terms.some((t) => !t.coef.isInteger())) throw new AlgebraError('Factoring only works with whole-number coefficients for now.');
+  if (terms.length < 2) throw new AlgebraError('There is only one term, so there is nothing to factor.');
   const hcf = hcfOf(terms);
   const hcfTex = mtermTex(hcf.coef, hcf.mono, true);
   const inner = terms.map((t) => ({ coef: t.coef.div(hcf.coef), mono: divideMono(t.mono, hcf.mono) }));
@@ -205,7 +205,7 @@ function factoriseExpression(text: string): AlgebraSolution {
     steps.push({
       title: "There's no common factor",
       latex: lineLatex(before),
-      explanation: 'No number (other than 1) or letter goes into every term, so it does not factorise this way.',
+      explanation: 'No number (other than 1) or letter goes into every term, so it does not factor this way.',
       tone: 'warning',
     });
     return { kind: 'factorise', question: nodeToLatex(node), start, steps, answer: lineLatex(before) };
@@ -220,7 +220,7 @@ function factoriseExpression(text: string): AlgebraSolution {
   const coefPart = hcf.coef.abs().eq(1) ? '' : `$${hcf.coef.abs()}$ is the biggest number that divides ${terms.map((t) => `$${t.coef.abs()}$`).join(' and ')}`;
   const letterPart = monoDegree(hcf.mono) ? `$${mtermTex(Fraction.ONE, hcf.mono, true)}$ is in every term` : '';
   steps.push({
-    title: `The highest common factor is $${hcfTex}$`,
+    title: `The greatest common factor is $${hcfTex}$`,
     frames: [split],
     latex: lineLatex(split),
     explanation: [coefPart, letterPart].filter(Boolean).join(', and ') + '.',
@@ -230,11 +230,11 @@ function factoriseExpression(text: string): AlgebraSolution {
   const answer = `${hcfTex === '1' ? '' : hcfTex === '-1' ? '-' : hcfTex}\\left(${mtermsTex(inner)}\\right)`;
   const final: Line = [{ id: terms[0].id, tex: answer, tone: 'new' }];
   steps.push({
-    title: 'Take it outside the bracket',
+    title: 'Take it outside the parentheses',
     frames: [final],
     latex: answer,
     explanation: `Write $${hcfTex}$ outside, and what's left of each term inside. Expand it to check you get back to the start.`,
-    hint: 'Divide each term by the common factor; those go inside the bracket.',
+    hint: 'Divide each term by the common factor; those go inside the parentheses.',
   });
   steps.push({ title: 'Answer', latex: answer, tone: 'result' });
   return { kind: 'factorise', question: nodeToLatex(node), start, steps, answer, terms: collectTerms(multiTerms(node)), factor: { hcf, inner } };
@@ -315,8 +315,8 @@ function substitute(text: string, values: Record<string, Fraction>): AlgebraSolu
     title: 'Substitute the values',
     frames: [[...prefix, ...subbed]],
     latex: lineLatex([...prefix, ...subbed]),
-    explanation: `Replace each letter with its number: ${valuesText}. Put negative numbers in brackets, and remember letters next to each other mean multiply.`,
-    hint: 'Swap each letter for its value. Use brackets for negatives.',
+    explanation: `Replace each letter with its number: ${valuesText}. Put negative numbers in parentheses, and remember letters next to each other mean multiply.`,
+    hint: 'Swap each letter for its value. Use parentheses for negatives.',
   });
   const hasPowers = containsNode(node, (n) => n.type === 'pow');
   steps.push({
@@ -324,8 +324,8 @@ function substitute(text: string, values: Record<string, Fraction>): AlgebraSolu
     frames: [[...prefix, ...worked]],
     latex: lineLatex([...prefix, ...worked]),
     explanation: hasPowers
-      ? 'BIDMAS: do powers before multiplying. A negative number squared is positive.'
-      : 'BIDMAS: multiply before adding or subtracting. A negative times a positive is negative.',
+      ? 'PEMDAS: do powers before multiplying. A negative number squared is positive.'
+      : 'PEMDAS: multiply before adding or subtracting. A negative times a positive is negative.',
     hint: 'Do the multiplications (and powers) before adding.',
   });
   if (items.length > 1) {
@@ -401,10 +401,10 @@ function changeSubject(text: string, s: string): AlgebraSolution {
   if (left.length > 1) {
     const fac: Line = [{ id: left[0].id, tex: `${sTex}\\left(${coefTex}\\right)`, tone: 'new' }, rel, ...rightTokens];
     steps.push({
-      title: `Factorise: take out $${sTex}$`,
+      title: `Factor: take out $${sTex}$`,
       frames: [fac],
       latex: lineLatex(fac),
-      explanation: `Every term on the left has $${sTex}$ in it, so take it outside a bracket. Now $${sTex}$ appears only once.`,
+      explanation: `Every term on the left has $${sTex}$ in it, so take it outside parentheses. Now $${sTex}$ appears only once.`,
       hint: `Take $${sTex}$ out as a common factor.`,
       tone: 'key',
     });

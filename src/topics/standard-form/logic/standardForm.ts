@@ -67,11 +67,11 @@ function dec(f: Fraction): string {
   if (f.isTerminating()) return f.toDecimalString();
   return `${+f.toNumber().toPrecision(3)}`;
 }
-/** "45 000" style grouping for long ordinary numbers. */
+/** "45,000" style grouping for long ordinary numbers. */
 export function ordinary(f: Fraction): string {
   const s = dec(f);
   const [int, frac] = s.replace('-', '').split('.');
-  const grouped = int.length > 4 ? int.replace(/\B(?=(\d{3})+(?!\d))/g, '\\,') : int;
+  const grouped = int.length > 4 ? int.replace(/\B(?=(\d{3})+(?!\d))/g, '{,}') : int;
   return `${s.startsWith('-') ? '-' : ''}${grouped}${frac ? `.${frac}` : ''}`;
 }
 export const sfTex = (x: SF) => `${dec(x.m)} \\times 10^{${x.e}}`;
@@ -170,13 +170,13 @@ export function readStandardForm(input: string): SFRequest | null {
   const mentions = /standard\s*form|scientific\s+notation|index\s+form/.test(lower);
   // Big and small number words ("7 billion", "five millionths") are a standard form question on their own
   const scaleWord = /\b(thousand|million|billion|trillion)s?\b|\b(thousandths?|millionths?|billionths?)\b/.test(lower);
-  const want = /ordinary|decimal|normal number|as a number|in full|write (it )?out/.test(lower) ? 'ordinary' : (mentions || scaleWord) && !/from standard form/.test(lower) ? 'sf' : null;
+  const want = /ordinary|standard notation|decimal|normal number|as a number|in full|write (it )?out/.test(lower) ? 'ordinary' : (mentions || scaleWord) && !/from standard form/.test(lower) ? 'sf' : null;
   let text = wordsToMaths(raw)
     .replace(/(\d),(?=\d{3}\b)/g, '$1')
     .replace(/(\d)\s(?=\d{3}\b)/g, '$1')
     // Strip the words, keeping the maths
     .replace(/\b(write|convert|express|give|work out|calculate|find|change|put|simplify|evaluate|what is|the answer|your answer|answer|please)\b/gi, ' ')
-    .replace(/\b(in|into|as|to|from)\s+(standard\s*form|scientific notation|index form|an?\s+ordinary\s+number|ordinary\s+numbers?|a\s+decimal|decimals?|a\s+normal\s+number|a\s+number|full)\b/gi, ' ')
+    .replace(/\b(in|into|as|to|from)\s+(standard\s*form|scientific\s+notation|standard\s+notation|index form|an?\s+ordinary\s+number|ordinary\s+numbers?|a\s+decimal|decimals?|a\s+normal\s+number|a\s+number|full)\b/gi, ' ')
     .replace(/\b(standard\s*form|scientific notation|index form)\b/gi, ' ')
     .replace(/[:?=]/g, ' ')
     .trim();
@@ -204,7 +204,7 @@ export function readStandardForm(input: string): SFRequest | null {
 
 export function solveStandardForm(input: string): SFSolution {
   const req = readStandardForm(input);
-  if (!req) throw new StandardFormError('Write it like 3.2 × 10^4, or "45000 in standard form".');
+  if (!req) throw new StandardFormError('Write it like 3.2 × 10^4, or "45000 in scientific notation".');
   const [a] = req.terms;
   if (req.ops.length) return operate(req.terms.map((t) => t.x), req.ops, req.want !== 'ordinary');
   if (!a.sf) return toSF(a.x.m);
@@ -225,7 +225,7 @@ function digitsOf(v: Fraction): { digits: string; point: number; first: number }
 }
 
 function toSF(v: Fraction): SFSolution {
-  if (v.isZero()) throw new StandardFormError('0 has no standard form.');
+  if (v.isZero()) throw new StandardFormError('0 has no scientific notation.');
   const sf = normalise(v);
   const { digits, point, first } = digitsOf(v);
   const q = ordinary(v);
@@ -238,7 +238,7 @@ function toSF(v: Fraction): SFSolution {
     title: 'Make a number between 1 and 10',
     frames: [[{ id: 'n', tex: q }], [{ id: 'n', tex: mantissa, tone: 'new' }]],
     latex: mantissa,
-    explanation: `Put the decimal point just after the first digit that isn't zero: $${mantissa}$. Standard form always starts with a number from $1$ up to (but not including) $10$.`,
+    explanation: `Put the decimal point just after the first digit that isn't zero: $${mantissa}$. Scientific notation always starts with a number from $1$ up to (but not including) $10$.`,
     hint: 'Where does the point go so there is one non-zero digit in front of it?',
   });
   steps.push({
@@ -307,7 +307,7 @@ function fixUp(x: SF, intro: Step[] = [], start?: Line, question?: string, kind:
       title: `$${dec(x.m)}$ isn't between 1 and 10`,
       frames: [[{ id: 'm', tex: `${dec(n.m)} \\times 10^{${shift}}`, tone: 'new' }, { id: 'p', tex: `\\times 10^{${x.e}}` }]],
       latex: `${dec(n.m)} \\times 10^{${shift}} \\times 10^{${x.e}}`,
-      explanation: `Write $${dec(x.m)}$ in standard form first: $${dec(x.m)} = ${dec(n.m)} \\times 10^{${shift}}$.`,
+      explanation: `Write $${dec(x.m)}$ in scientific notation first: $${dec(x.m)} = ${dec(n.m)} \\times 10^{${shift}}$.`,
       hint: 'Make the first number between 1 and 10.',
     });
     steps.push({
@@ -384,7 +384,7 @@ function operate(xs: SF[], ops: Op[], wantSF: boolean): SFSolution {
       frames: [line],
       latex: line.map((t) => t.tex).join(' '),
       explanation: `You can only add or subtract the numbers when the powers match. ${moved.map((x) => `$${sfTex(x)} = ${sfTex({ m: x.m.div(TEN.pow(top - x.e)), e: top })}$`).join(', ')}: when the power goes up, the number gets smaller to make up for it.`,
-      hint: 'Make the powers of 10 the same first (or write them all out as ordinary numbers).',
+      hint: 'Make the powers of 10 the same first (or write them all out in full).',
       tone: 'key',
     });
   }
@@ -409,7 +409,7 @@ function operate(xs: SF[], ops: Op[], wantSF: boolean): SFSolution {
 
 function toOrdinary(x: SF, steps: Step[], start: Line, q: string, kind: SFKind): SFSolution {
   const v = valueOf(x);
-  steps.push({ title: 'Write it as an ordinary number', frames: [[{ id: 't0', tex: ordinary(v), tone: 'new' }]], latex: ordinary(v), explanation: `Move the point ${Math.abs(x.e)} places ${x.e >= 0 ? 'right' : 'left'}.` });
+  steps.push({ title: 'Write it in standard notation', frames: [[{ id: 't0', tex: ordinary(v), tone: 'new' }]], latex: ordinary(v), explanation: `Move the point ${Math.abs(x.e)} places ${x.e >= 0 ? 'right' : 'left'}.` });
   steps.push({ title: 'Answer', latex: `${q} = ${ordinary(v)}`, tone: 'result' });
   return { kind, question: q, start, steps, answer: ordinary(v), value: v, wantSF: false, rounded: !v.isTerminating() };
 }
@@ -418,7 +418,7 @@ function toOrdinary(x: SF, steps: Step[], start: Line, q: string, kind: SFKind):
 
 /** Accepts 4.5 × 10^4, 4.5x10^4, 4.5e4, or an ordinary number like 45000 / 45,000. */
 export function checkStandardForm(input: string, sol: SFSolution): CheckResult {
-  const req = readStandardForm(/\d/.test(input) && !/10\s*\^|e[+-]?\d|10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/i.test(input) ? `${input} standard form` : input);
+  const req = readStandardForm(/\d/.test(input) && !/10\s*\^|e[+-]?\d|10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/i.test(input) ? `${input} scientific notation` : input);
   if (!req || req.ops.length || req.terms.length !== 1) return { status: 'invalid', message: 'Write a number like 4.5 × 10^4 or 45000.' };
   const t = req.terms[0];
   const v = valueOf(t.x);
@@ -430,7 +430,7 @@ export function checkStandardForm(input: string, sol: SFSolution): CheckResult {
     return { status: 'incorrect', message: 'Not quite. Check the number in front.' };
   }
   if (sol.wantSF && (!t.sf || !isNormal(t.x))) {
-    return { status: 'partial', message: t.sf ? 'Right value, but the first number must be between 1 and 10.' : 'Right value. Now write it in standard form.' };
+    return { status: 'partial', message: t.sf ? 'Right value, but the first number must be between 1 and 10.' : 'Right value. Now write it in scientific notation.' };
   }
   return { status: 'correct', message: 'Correct!' };
 }

@@ -3,7 +3,7 @@ import { AnswerLayout, Facts, Headline } from '@/core/ui/Answer';
 import { moonAt } from '../logic/moon';
 import { MoonPicture } from './MoonPicture';
 
-const soon = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+const soon = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'long' });
 
 export function MoonScene() {
   const now = useNow(60_000);

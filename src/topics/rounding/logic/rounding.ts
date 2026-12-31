@@ -95,19 +95,19 @@ export function readRounding(input: string): RoundingRequest | null {
   let sf: number | undefined;
   let label = '';
   const dpM = /(\d+)\s*(?:d\.?\s*p\.?|decimal places?)\b/i.exec(lower);
-  const sfM = /(\d+)\s*(?:s\.?\s*f\.?|sig(?:nificant)?\.?\s*(?:figs?|figures?))\b/i.exec(lower);
-  const nearest = /nearest\s+(?:(10|100|1000|10000|100000|1000000)|(whole number|integer|unit|ten thousand|hundred thousand|ten|hundred|thousand|million|tenth|hundredth|thousandth|penny|pound|cm|mm|m|metre|kg|g))\b/i.exec(lower);
+  const sfM = /(\d+)\s*(?:s\.?\s*f\.?|sig(?:nificant)?\.?\s*(?:figs?|figures?|digits?))\b/i.exec(lower);
+  const nearest = /nearest\s+(?:(10|100|1000|10000|100000|1000000)|(whole number|integer|unit|ten thousand|hundred thousand|ten|hundred|thousand|million|tenth|hundredth|thousandth|penny|cent|pound|dollar|cm|mm|metre|meter|m|kg|g))\b/i.exec(lower);
   if (dpM) {
     dp = Number(dpM[1]);
-    label = `${dp} d.p.`;
+    label = `${dp} decimal place${dp === 1 ? '' : 's'}`;
   } else if (sfM) {
     sf = Number(sfM[1]);
-    label = `${sf} s.f.`;
+    label = `${sf} significant figure${sf === 1 ? '' : 's'}`;
   } else if (nearest) {
     if (nearest[1]) dp = -Math.round(Math.log10(Number(nearest[1])));
     else {
       const w = nearest[2];
-      dp = w === 'penny' ? 2 : ['pound', 'cm', 'mm', 'm', 'metre', 'kg', 'g'].includes(w) ? 0 : PLACE[w];
+      dp = ['penny', 'cent'].includes(w) ? 2 : ['pound', 'dollar', 'cm', 'mm', 'm', 'metre', 'meter', 'kg', 'g'].includes(w) ? 0 : PLACE[w];
     }
     label = `the nearest ${nearest[1] ?? nearest[2]}`;
   }

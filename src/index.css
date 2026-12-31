@@ -300,17 +300,3 @@ input[type='number']::-webkit-inner-spin-button {
   background-size: 1rem;
 }
 
-/* The logo's cursor blinks a few times, then rests as the bar of the A */
-.logo-cursor {
-  animation: logo-blink 1.1s step-end 4;
-}
-@keyframes logo-blink {
-  50% {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .logo-cursor {
-    animation: none;
-  }
-}

@@ -125,7 +125,7 @@ export function parseSurd(input: string): Node {
     if (c === '(') {
       i++;
       const inner = expr();
-      if (peek() !== ')') throw new SurdError('A bracket is missing a ")".');
+      if (peek() !== ')') throw new SurdError('A parenthesis is missing a ")".');
       i++;
       return { t: 'group', inner };
     }
@@ -378,7 +378,7 @@ function collect(terms: [Fraction, bigint][], v: Surd): SurdSolution {
   if (simplified.some(([, m], i) => m !== terms[i][1])) {
     const which = terms.filter(([, n]) => squareOut(n)[0] > 1n).map(([, n]) => `$${simplifyLines(n).join(' ').replace(/= /g, '= ')}$`);
     steps.push({
-      title: 'Simplify each surd first',
+      title: 'Simplify each radical first',
       frames: [[{ id: 'q', tex: sumTex(simplified), tone: 'new' }]],
       latex: sumTex(simplified),
       explanation: `${which.join('; ')}. Now you can see which ones are alike.`,
@@ -388,10 +388,10 @@ function collect(terms: [Fraction, bigint][], v: Surd): SurdSolution {
   }
   const answer = surdTex(v);
   steps.push({
-    title: 'Collect like surds',
+    title: 'Collect like radicals',
     frames: [[{ id: 'q', tex: answer, tone: 'merge' }]],
     latex: answer,
-    explanation: `Like surds have the same number under the root, and add like like terms in algebra: $2\\sqrt{3} + 5\\sqrt{3} = 7\\sqrt{3}$, just like $2x + 5x = 7x$. Different roots can't be combined.`,
+    explanation: `Like radicals have the same number under the root, and add like like terms in algebra: $2\\sqrt{3} + 5\\sqrt{3} = 7\\sqrt{3}$, just like $2x + 5x = 7x$. Different roots can't be combined.`,
     hint: 'Add the numbers in front of matching roots.',
   });
   steps.push({ title: 'Answer', latex: `${q} = ${answer}`, tone: 'result' });
@@ -428,7 +428,7 @@ function multiplyDivide(node: Bin, v: Surd): SurdSolution {
       title: 'Simplify',
       frames: [[{ id: 'q', tex: answer, tone: 'merge' }]],
       latex: answer,
-      explanation: inner.d === 1n && squareOut(inner.n)[0] > 1n ? `$${simplifyLines(inner.n).join(' ')}$${coef.eq(1) ? '' : `, then times by $${coef.toLatex()}$`}.` : 'Tidy it into its simplest form (no square numbers under the root, no root on the bottom).',
+      explanation: inner.d === 1n && squareOut(inner.n)[0] > 1n ? `$${simplifyLines(inner.n).join(' ')}$${coef.eq(1) ? '' : `, then multiply by $${coef.toLatex()}$`}.` : 'Tidy it into its simplest form (no square numbers under the root, no root on the bottom).',
       hint: 'Is there a square number under the root?',
     });
   }
@@ -453,10 +453,10 @@ function expand(node: Node, v: Surd): SurdSolution {
   const flat = products.flat();
   const raw = sumTex(flat);
   steps.push({
-    title: node.t === 'pow' ? 'Write it as two brackets and multiply out' : lt.length > 1 && rt.length > 1 ? 'Multiply every term by every term' : 'Multiply out the bracket',
+    title: node.t === 'pow' ? 'Write it as two sets of parentheses and multiply out' : lt.length > 1 && rt.length > 1 ? 'Multiply every term by every term' : 'Multiply out the parentheses',
     frames: [[{ id: 'q', tex: raw, tone: 'new' }]],
     latex: raw,
-    explanation: `${node.t === 'pow' ? `Squaring a bracket means multiplying it by itself. ` : ''}Like expanding $(a + b)(c + d)$: each term in the first bracket times each term in the second. $\\sqrt{a} \\times \\sqrt{b} = \\sqrt{ab}$.`,
+    explanation: `${node.t === 'pow' ? `Squaring parentheses means multiplying it by itself. ` : ''}Like expanding $(a + b)(c + d)$: each term in the first parentheses times each term in the second. $\\sqrt{a} \\times \\sqrt{b} = \\sqrt{ab}$.`,
     hint: 'First × first, first × second, second × first, second × second.',
     tone: 'key',
   });
@@ -476,7 +476,7 @@ function expand(node: Node, v: Surd): SurdSolution {
     });
   }
   const answer = surdTex(v);
-  steps.push({ title: 'Collect like terms', frames: [[{ id: 'q', tex: answer, tone: 'merge' }]], latex: answer, explanation: 'Add the plain numbers together, and the matching surds together.', hint: 'Which terms are alike?' });
+  steps.push({ title: 'Collect like terms', frames: [[{ id: 'q', tex: answer, tone: 'merge' }]], latex: answer, explanation: 'Add the plain numbers together, and the matching radicals together.', hint: 'Which terms are alike?' });
   steps.push({ title: 'Answer', latex: `${q} = ${answer}`, tone: 'result' });
   return {
     kind: 'expand',
@@ -517,8 +517,8 @@ function rationalise(node: Bin, v: Surd): SurdSolution {
       title: `Multiply top and bottom by $${byTex}$`,
       frames: [[{ id: 'q', tex: `${q} \\times \\frac{${byTex}}{${byTex}}`, tone: 'focus' }]],
       latex: `${q} \\times \\frac{${byTex}}{${byTex}}`,
-      explanation: `Change the sign in the middle of the bottom bracket. Then the bottom is a difference of two squares, $(a + b)(a - b) = a^2 - b^2$, and the roots cancel out.`,
-      hint: 'Use the same bracket with the sign in the middle flipped.',
+      explanation: `Change the sign in the middle of the bottom. Then the bottom is a difference of two squares, $(a + b)(a - b) = a^2 - b^2$, and the roots cancel out.`,
+      hint: 'Use the same two terms with the sign in the middle flipped.',
       tone: 'key',
     });
   }
@@ -546,7 +546,7 @@ function generic(node: Node, v: Surd): SurdSolution {
     question: q,
     start: [{ id: 'q', tex: q }],
     steps: [
-      { title: 'Work it out', frames: [[{ id: 'q', tex: answer, tone: 'new' }]], latex: answer, explanation: 'Multiply out any brackets, simplify each root, and collect like surds.', tone: 'key' },
+      { title: 'Work it out', frames: [[{ id: 'q', tex: answer, tone: 'new' }]], latex: answer, explanation: 'Multiply out any parentheses, simplify each root, and collect like radicals.', tone: 'key' },
       { title: 'Answer', latex: `${q} = ${answer}`, tone: 'result' },
     ],
     answer,
@@ -583,6 +583,6 @@ export function checkSurds(input: string, sol: SurdSolution): CheckResult {
     return { status: 'partial', message: hasRoot(node) && node.t === 'div' && hasRoot(node.r) ? 'Right value, but there is still a root on the bottom.' : 'Right value, but it can be simplified further.' };
   }
   const terms = sumTerms(node);
-  if (terms && new Set(terms.map(([, r]) => squareOut(r)[1])).size < terms.length) return { status: 'partial', message: 'Right value. Now collect the like surds.' };
+  if (terms && new Set(terms.map(([, r]) => squareOut(r)[1])).size < terms.length) return { status: 'partial', message: 'Right value. Now collect the like radicals.' };
   return { status: 'correct', message: 'Correct!' };
 }

@@ -29,7 +29,7 @@ export function WeatherScene({ problem }: { problem: WeatherQuery }) {
       {ready ? <Forecast key={weather.data!.at.name} w={weather.data!} stale={weather.stale} /> : <AnswerLayout><Waiting remote={weather} what="the weather" /></AnswerLayout>}
       {!problem.place && !here && 'geolocation' in navigator && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
-          {asking === 'refused' ? "Couldn't get your location. Type a place instead, like “weather in Leeds”." : `Going by your time zone (${homeCity()}).`}
+          {asking === 'refused' ? "Couldn't get your location. Type a place instead, like “weather in Boston”." : `Going by your time zone (${homeCity()}).`}
           {asking !== 'refused' && <Button size="sm" onClick={locate} disabled={asking === 'yes'}>Use my location</Button>}
         </div>
       )}
@@ -41,11 +41,13 @@ type Show = 'temp' | 'rain' | 'wind';
 interface Metric { f: boolean; deg: (c: number) => string; speed: (kmh: number) => string }
 const metric = (f: boolean): Metric => ({ f, deg: (c) => `${Math.round(f ? (c * 9) / 5 + 32 : c)}°`.replace('-', '−'), speed: (v) => (f ? `${Math.round(v / 1.609344)} mph` : `${Math.round(v)} km/h`) });
 const uvWord = (uv: number) => (uv < 3 ? 'low' : uv < 6 ? 'moderate' : uv < 8 ? 'high' : uv < 11 ? 'very high' : 'extreme');
-const dayName = (d: string, style: 'short' | 'long' = 'short') => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: style });
+/** "2027-01-04T15:00" → "3:00 PM". The times are already local to the place. */
+const clockTime = (t: string) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const dayName = (d: string, style: 'short' | 'long' = 'short') => new Date(`${d}T12:00`).toLocaleDateString('en-US', { weekday: style });
 
 function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
   const clock = useNow();
-  const [f, setF] = useStoredState('fahrenheit', false);
+  const [f, setF] = useStoredState('temp-f', true);
   const [show, setShow] = useState<Show>('temp');
   // 0 is the next 24 hours; the other days run midnight to midnight
   const [chosen, setDay] = useState(0);
@@ -79,11 +81,11 @@ function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
     >
       <Headline
         dim={stale}
-        label={<>{w.at.name}{w.at.region && `, ${w.at.region}`} · {i === 0 ? `${clock.toLocaleTimeString('en-GB', { timeZone: w.at.zone, hour: '2-digit', minute: '2-digit' })} there` : dayName(day.date, 'long')}</>}
+        label={<>{w.at.name}{w.at.region && `, ${w.at.region}`} · {i === 0 ? `${clock.toLocaleTimeString('en-US', { timeZone: w.at.zone, hour: 'numeric', minute: '2-digit' })} there` : dayName(day.date, 'long')}</>}
         value={<><span aria-hidden>{icon}</span> {m.deg(i === 0 ? w.now.temp : day.max)}{f ? 'F' : 'C'}</>}
         note={i === 0 ? `${text}, feels like ${m.deg(w.now.feels)}. High ${m.deg(day.max)}, low ${m.deg(day.min)}` : `${text}, low ${m.deg(day.min)}`}
       />
-      <Panel title={i === 0 ? 'Next 24 hours' : dayName(day.date, 'long')} actions={<Segmented size="sm" label="Units" value={f ? 'F' : 'C'} onChange={(v) => setF(v === 'F')} options={[{ value: 'C', label: '°C' }, { value: 'F', label: '°F' }]} />}>
+      <Panel title={i === 0 ? 'Next 24 hours' : dayName(day.date, 'long')} actions={<Segmented size="sm" label="Units" value={f ? 'F' : 'C'} onChange={(v) => setF(v === 'F')} options={[{ value: 'F', label: '°F' }, { value: 'C', label: '°C' }]} />}>
         <div className="mb-3"><Segmented size="sm" label="Show" value={show} onChange={setShow} options={[{ value: 'temp', label: 'Temperature' }, { value: 'rain', label: 'Rain' }, { value: 'wind', label: 'Wind' }]} /></div>
         <SeriesChart
           title={{ temp: 'Temperature', rain: 'Chance of rain', wind: 'Wind' }[show]}
@@ -93,16 +95,16 @@ function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
           dim={stale}
           values={hours.map((h) => (show === 'temp' ? (f ? (h.temp * 9) / 5 + 32 : h.temp) : show === 'rain' ? h.rain : f ? h.wind / 1.609344 : h.wind))}
           format={(v) => (show === 'temp' ? `${Number(v.toFixed(1))}°` : show === 'rain' ? `${v}%` : `${Number(v.toFixed(0))} ${f ? 'mph' : 'km/h'}`)}
-          name={(k) => `${hours[k].time.slice(11, 16)}, ${describe(hours[k].code, hours[k].day)[1].toLowerCase()}`}
-          marks={hours.flatMap((h, k) => (k % 4 === (i === 0 ? 1 : 0) ? [{ at: k, text: h.time.slice(11, 16) }] : []))}
+          name={(k) => `${clockTime(hours[k].time)}, ${describe(hours[k].code, hours[k].day)[1].toLowerCase()}`}
+          marks={hours.flatMap((h, k) => (k % 4 === (i === 0 ? 1 : 0) ? [{ at: k, text: clockTime(h.time).replace(':00', '') }] : []))}
         />
       </Panel>
       <Facts
         items={[
-          { label: 'Sunrise', value: day.sunrise.slice(11) },
-          { label: 'Sunset', value: day.sunset.slice(11) },
+          { label: 'Sunrise', value: clockTime(day.sunrise) },
+          { label: 'Sunset', value: clockTime(day.sunset) },
           { label: 'Strongest sun (UV)', value: `${Math.round(day.uv)}, ${uvWord(Math.round(day.uv))}` },
-          ...(i === 0 ? [{ label: 'Humidity', value: `${w.now.humidity}%` }, { label: 'Wind', value: m.speed(w.now.wind) }, { label: 'Pressure', value: `${Math.round(w.now.pressure)} hPa` }] : [{ label: 'Chance of rain', value: `${day.rain}%` }]),
+          ...(i === 0 ? [{ label: 'Humidity', value: `${w.now.humidity}%` }, { label: 'Wind', value: m.speed(w.now.wind) }, { label: 'Pressure', value: f ? `${(w.now.pressure * 0.02953).toFixed(2)} inHg` : `${Math.round(w.now.pressure)} hPa` }] : [{ label: 'Chance of rain', value: `${day.rain}%` }]),
         ]}
       />
     </AnswerLayout>

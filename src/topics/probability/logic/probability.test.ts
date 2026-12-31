@@ -46,8 +46,8 @@ describe('bags and tree diagrams', () => {
     const q = Object.fromEntries(s.questions.map((x) => [x.label, x.p.toString()]));
     expect(q['both red']).toBe('3/28');
     expect(q['both blue']).toBe('5/14');
-    expect(q['the same colour']).toBe('13/28');
-    expect(q['different colours']).toBe('15/28');
+    expect(q['the same color']).toBe('13/28');
+    expect(q['different colors']).toBe('15/28');
     expect(q['at least one red']).toBe('9/14');
     expect(s.outcomes.reduce((a, o) => a.add(o.p), Fraction.ZERO).toString()).toBe('1');
   });

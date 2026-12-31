@@ -153,7 +153,7 @@ export interface RearrangeRequest {
 
 export function readRearrange(input: string): RearrangeRequest | null {
   const t = input.replace(/[−–]/g, '-').trim();
-  const subjectM = /\bmake\s+([a-zA-Zπ])\s+(?:the\s+)?subject\b/i.exec(t) ?? /\b(?:rearrange|solve|change)\b.*?\bfor\s+([a-zA-Z])\b/i.exec(t) ?? /\b([a-zA-Z])\s+in terms of\b/i.exec(t);
+  const subjectM = /\bmake\s+([a-zA-Zπ])\s+(?:the\s+)?subject\b/i.exec(t) ?? /\bfor\s+([a-zA-Z])\s*[.?]*$/i.exec(/^\s*(?:rearrange|solve|change)\b/i.test(t) ? t : '') ?? /^\s*(?:rearrange|solve|change)\s+for\s+([a-zA-Z])\b/i.exec(t) ?? /\b([a-zA-Z])\s+in terms of\b/i.exec(t);
   if (!subjectM) return null;
   const subject = subjectM[1];
   let formula = t
@@ -163,7 +163,7 @@ export function readRearrange(input: string): RearrangeRequest | null {
     .trim();
   // Keep just the bit with the equals sign
   const m = /[^=]*=[^=]*/.exec(formula);
-  if (!m) throw new RearrangeError('Give the formula with an equals sign, like "make r the subject of V = πr²h".');
+  if (!m) throw new RearrangeError('Give the formula with an equals sign, like "solve V = πr²h for r".');
   formula = m[0].trim().replace(/\s+(?:and|then)\s*$/, '');
   if (/[<>≤≥]/.test(formula)) return null;
   const pi = /π|\bpi\b/.test(formula) ? freeLetter(formula) : null;
@@ -329,7 +329,7 @@ export function solveRearrange(input: string): RearrangeSolution {
         break;
       }
       case 'pow': {
-        if (has(work.exp, s)) throw new RearrangeError(`${s} is in a power: that needs logarithms, which aren't on the GCSE course.`);
+        if (has(work.exp, s)) throw new RearrangeError(`${s} is in a power: that needs logarithms, which aren't on the high school course.`);
         const k = rootOf(work.exp);
         const e = strip(work.exp);
         if (k) {
@@ -381,7 +381,7 @@ function collect(req: RearrangeRequest, L: Node, R: Node, steps: Step[], start: 
     throw e;
   }
   const lead = (ts: MTerm[]) => (ts[0]?.coef.isNegative() && ts.some((t) => !t.coef.isNegative()) ? [...ts.filter((t) => !t.coef.isNegative()), ...ts.filter((t) => t.coef.isNegative())] : ts);
-  if (`${M(lt)} = ${M(rt)}` !== `${T(L)} = ${T(R)}`) steps.push({ title: 'Multiply out any brackets', latex: `${M(lt)} = ${M(rt)}`, explanation: `$${s}$ appears more than once, so get all the $${s}$ terms where you can see them.`, hint: 'Expand the brackets.' });
+  if (`${M(lt)} = ${M(rt)}` !== `${T(L)} = ${T(R)}`) steps.push({ title: 'Multiply out any parentheses', latex: `${M(lt)} = ${M(rt)}`, explanation: `$${s}$ appears more than once, so get all the $${s}$ terms where you can see them.`, hint: 'Expand the parentheses.' });
   const isS = (t: MTerm) => (t.mono[s] ?? 0) > 0;
   if ([...lt, ...rt].some((t) => (t.mono[s] ?? 0) > 1)) throw new RearrangeError(`${s} ends up squared as well as on its own: that's a quadratic, so it can't be made the subject this way.`);
   let sTerms = collectTerms([...lt.filter(isS), ...rt.filter(isS).map((t) => ({ ...t, coef: t.coef.neg() }))]);
@@ -408,12 +408,12 @@ function collect(req: RearrangeRequest, L: Node, R: Node, steps: Step[], start: 
   const shownBracket = lead(bracket);
   const bracketNode = mtermsToNode(shownBracket);
   const factored = bracket.length > 1 ? `${s}\\left(${T(bracketNode)}\\right)` : `${T(bracketNode)}${s}`.replace(/^1(?=[a-zA-Z])/, '');
-  if (bracket.length > 1) steps.push({ title: `Factorise: take $${s}$ out`, latex: `${factored} = ${M(flip ? rest.map((t) => ({ ...t, coef: t.coef.neg() })) : lead(rest))}`, explanation: `Every term on the left has an $${s}$, so it can come outside a bracket.`, hint: `Take ${s} out as a common factor.`, tone: 'key' });
+  if (bracket.length > 1) steps.push({ title: `Factor: take $${s}$ out`, latex: `${factored} = ${M(flip ? rest.map((t) => ({ ...t, coef: t.coef.neg() })) : lead(rest))}`, explanation: `Every term on the left has an $${s}$, so it can come outside parentheses.`, hint: `Take ${s} out as a common factor.`, tone: 'key' });
   if (flip) bracket = bracket.map((t) => ({ ...t, coef: t.coef.neg() }));
   const result = rest.length ? div(mtermsToNode(lead(rest)), mtermsToNode(lead(bracket)), pi) : num(0);
   const answer = `${s} = ${T(result)}`;
   const one = bracket.length === 1 && bracket[0].coef.eq(1) && !Object.keys(bracket[0].mono).length;
-  if (!one) steps.push({ title: `Divide both sides by $${bracket.length > 1 ? `(${T(bracketNode)})` : T(bracketNode)}$`, latex: answer, frames: [[{ id: 'L', tex: s }, { id: 'eq', tex: '=' }, { id: 'R', tex: T(result), tone: 'new' }]], explanation: flip ? 'That leaves the subject on its own. Every term on top was negative, so multiply the top and bottom by $-1$ to tidy it: the fraction is still the same.' : 'That leaves the subject on its own.', hint: 'Divide by the bracket.' });
+  if (!one) steps.push({ title: `Divide both sides by $${bracket.length > 1 ? `(${T(bracketNode)})` : T(bracketNode)}$`, latex: answer, frames: [[{ id: 'L', tex: s }, { id: 'eq', tex: '=' }, { id: 'R', tex: T(result), tone: 'new' }]], explanation: flip ? 'That leaves the subject on its own. Every term on top was negative, so multiply the top and bottom by $-1$ to tidy it: the fraction is still the same.' : 'That leaves the subject on its own.', hint: 'Divide by the parentheses.' });
   steps.push({ title: 'Answer', latex: answer, tone: 'result' });
   return { subject: s, question, start, steps, answer, result, others, pi, ops: [], method: 'collect', outside: '' };
 }

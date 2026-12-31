@@ -232,6 +232,6 @@ describe('input validation', () => {
     expect(err('x^2 > 4')).toMatch(/not linear/);
     expect(err('-3 < x > 2')).toMatch(/same way/);
     expect(err('x < 2x + 1 < 5')).toMatch(/middle/);
-    expect(err('2(x + 1 > 3')).toMatch(/bracket/);
+    expect(err('2(x + 1 > 3')).toMatch(/parenthesis/);
   });
 });

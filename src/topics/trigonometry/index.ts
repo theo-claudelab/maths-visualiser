@@ -26,7 +26,7 @@ export const trigonometry: TopicModule<TrigSolution> = {
     try {
       if (!readTrig(input)) return null;
       const problem = solveTrig(input);
-      const badge = problem.kind === 'right' && problem.given.angle === undefined && problem.find !== 'angle' ? 'Pythagoras' : BADGE[problem.kind];
+      const badge = problem.kind === 'right' && problem.given.angle === undefined && problem.find !== 'angle' ? 'Pythagorean theorem' : BADGE[problem.kind];
       return { problem, badge };
     } catch (e) {
       if (e instanceof TrigError) throw new TopicInputError(e.message);

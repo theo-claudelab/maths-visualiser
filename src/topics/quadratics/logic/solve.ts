@@ -130,7 +130,7 @@ export function solveQuadratic(input: string): QuadraticSolution {
   if (command === 'expand' || command === 'multiply out' || command === 'simplify' || (command === null && hasBracketProduct(stmt.parts[0]))) {
     return expandExpression(stmt, v);
   }
-  if (degree !== 2) throw new QuadraticError('Only quadratic expressions (with x²) can be factorised for now.');
+  if (degree !== 2) throw new QuadraticError('Only quadratic expressions (with x²) can be factored for now.');
   return factoriseExpression(stmt, v);
 }
 
@@ -169,7 +169,7 @@ function solveEquation(stmt: Statement, v: string, bySquare = false): QuadraticS
   if (ws.coef(0, 2).isNegative()) {
     push(steps, ws.divideAll(Fraction.of(-1), false), {
       title: `Multiply both sides by $-1$`,
-      explanation: `This makes the $${v}^2$ term positive, which makes it easier to factorise. Zero stays zero.`,
+      explanation: `This makes the $${v}^2$ term positive, which makes it easier to factor. Zero stays zero.`,
       operation: '\\times(-1)',
     });
   }
@@ -215,7 +215,7 @@ function solveEquation(stmt: Statement, v: string, bySquare = false): QuadraticS
     // ax² + bx = 0 → x(ax + b) = 0
     const fac = `${v}\\left(${linTex(a, b, v)}\\right)`;
     steps.push(lineStep(current, [{ id: current[0].id, tex: fac }], {
-      title: `Factorise: take out $${v}$`,
+      title: `Factor: take out $${v}$`,
       explanation: `Both terms contain $${v}$, so $${v}$ is a common factor.`,
       hint: `What do both terms have in common?`,
     }));
@@ -252,7 +252,7 @@ function finish(stmt: Statement, v: string, start: Line, steps: Step[], roots: R
       roots.length === 0
         ? `The graph of $y = ${poly.toLatex(v)}$ never crosses the $${v}$-axis.`
         : decimals.length
-          ? `As decimals: ${roots.map((r) => `$${v} \\approx ${rootDecimal(r)}$`).join(' or ')} (to 2 d.p.). These are where the graph crosses the $${v}$-axis.`
+          ? `As decimals: ${roots.map((r) => `$${v} \\approx ${rootDecimal(r)}$`).join(' or ')} (to 2 decimal places). These are where the graph crosses the $${v}$-axis.`
           : roots.length === 1
             ? `There is only one solution: the graph just touches the $${v}$-axis at $${v} = ${rootTex(roots[0])}$.`
             : `These are where the graph crosses the $${v}$-axis. You can check each one by putting it back into the equation.`,
@@ -289,7 +289,7 @@ function zeroProductSteps(steps: Step[], factors: { a: Fraction; b: Fraction }[]
     eqs.push({ id: ids[i], tex: `${linTexF(f.a, f.b, v)} = 0` });
   });
   steps.push({
-    title: 'Set each bracket equal to zero',
+    title: 'Set each factor equal to zero',
     frames: [eqs],
     latex: lineLatex(eqs),
     explanation: 'If two things multiply to make $0$, at least one of them must be $0$.',
@@ -305,8 +305,8 @@ function zeroProductSteps(steps: Step[], factors: { a: Fraction; b: Fraction }[]
     title: 'Solve each one',
     frames: [sols],
     latex: lineLatex(sols),
-    explanation: 'Each bracket is a simple linear equation.',
-    hint: `Solve each bracket $= 0$ for $${v}$.`,
+    explanation: 'Each factor is a simple linear equation.',
+    hint: `Solve each factor $= 0$ for $${v}$.`,
   });
 }
 
@@ -337,11 +337,11 @@ function factoriseSteps(steps: Step[], current: Line, a: bigint, b: bigint, c: b
       ...eqZero(current),
     ];
     steps.push({
-      title: 'Write it as two brackets',
+      title: 'Write it as two sets of parentheses',
       frames: [line],
       latex: lineLatex(line),
-      explanation: `The two numbers go in the brackets: $(${v} ${sgn(p)})(${v} ${sgn(q)})$. Expand it to check: you get back $${linTex2(a, b, c, v)}$.`,
-      hint: 'Put each number in its own bracket with the letter.',
+      explanation: `The two numbers go in the parentheses: $(${v} ${sgn(p)})(${v} ${sgn(q)})$. Expand it to check: you get back $${linTex2(a, b, c, v)}$.`,
+      hint: 'Put each number in its own parentheses with the letter.',
     });
   } else {
     // Split the middle term: ax² + px + qx + c
@@ -369,11 +369,11 @@ function factoriseSteps(steps: Step[], current: Line, a: bigint, b: bigint, c: b
       ...eqZero(current),
     ];
     steps.push({
-      title: 'Factorise each pair',
+      title: 'Factor each pair',
       frames: [grouped],
       latex: lineLatex(grouped),
-      explanation: `Take a common factor out of the first two terms and the last two. Both leave the same bracket, $${bracket}$.`,
-      hint: 'Take out a common factor from the first pair, then from the second pair. The brackets should match.',
+      explanation: `Take a common factor out of the first two terms and the last two. Both leave the same factor, $${bracket}$.`,
+      hint: 'Take out a common factor from the first pair, then from the second pair. The parentheses should match.',
     });
     factors = [
       { a: Fraction.of(g1), b: Fraction.of(k) },
@@ -385,11 +385,11 @@ function factoriseSteps(steps: Step[], current: Line, a: bigint, b: bigint, c: b
       ...eqZero(current),
     ];
     steps.push({
-      title: 'Take out the common bracket',
+      title: 'Take out the common factor',
       frames: [final],
       latex: lineLatex(final),
       explanation: `$${bracket}$ is in both parts, so it is a common factor.`,
-      hint: 'Both parts share a bracket. Take it out.',
+      hint: 'Both parts share a factor. Take it out.',
     });
   }
   return { factors, pairSearch, pairStep };
@@ -443,8 +443,8 @@ function formulaSteps(steps: Step[], current: Line, a: bigint, b: bigint, c: big
     title: 'Use the quadratic formula',
     frames: [[{ id, tex: formula, tone: 'focus' }]],
     latex: formula,
-    explanation: `It doesn't factorise into whole-number brackets, so use the formula with $a = ${a}$, $b = ${b}$, $c = ${c}$.`,
-    hint: 'Does it factorise? If not, which formula solves any quadratic?',
+    explanation: `It doesn't factor into whole-number parentheses, so use the formula with $a = ${a}$, $b = ${b}$, $c = ${c}$.`,
+    hint: 'Does it factor? If not, which formula solves any quadratic?',
     tone: 'key',
   });
   const sub = `${v} = \\frac{-${paren(b)} \\pm \\sqrt{${paren(b)}^2 - 4 \\times ${paren(a)} \\times ${paren(c)}}}{2 \\times ${paren(a)}}`;
@@ -452,7 +452,7 @@ function formulaSteps(steps: Step[], current: Line, a: bigint, b: bigint, c: big
     title: 'Substitute the values',
     frames: [[{ id, tex: sub, tone: 'new' }]],
     latex: sub,
-    explanation: 'Put brackets around negative numbers so the signs come out right.',
+    explanation: 'Put parentheses around negative numbers so the signs come out right.',
     hint: `Put $a = ${a}$, $b = ${b}$ and $c = ${c}$ into the formula.`,
   });
   const D = b * b - 4n * a * c;
@@ -504,11 +504,11 @@ function expandExpression(stmt: Statement, v: string): QuadraticSolution {
   const expanded = ws.expand();
   if (expanded) {
     push(steps, expanded, {
-      title: 'Expand the brackets',
+      title: 'Expand the parentheses',
       explanation: twoBrackets
-        ? 'Multiply **each** term in the first bracket by **each** term in the second. That gives four terms.'
-        : 'Multiply each term inside the bracket by what is outside it.',
-      hint: twoBrackets ? 'First × first, first × second, second × first, second × second.' : 'Multiply out the bracket.',
+        ? 'Multiply **each** term in the first parentheses by **each** term in the second. That gives four terms.'
+        : 'Multiply each term inside the parentheses by what is outside it.',
+      hint: twoBrackets ? 'First × first, first × second, second × first, second × second.' : 'Multiply out the parentheses.',
     });
   }
   const collected = ws.collect();
@@ -528,7 +528,7 @@ function factoriseExpression(stmt: Statement, v: string): QuadraticSolution {
   simplify(ws, steps);
   const poly = Poly.fromTerms(ws.terms(0).map((t) => ({ coef: t.coef, deg: t.deg })));
   const coefs = [2, 1, 0].map((d) => poly.coef(d));
-  if (coefs.some((c) => !c.isInteger())) throw new QuadraticError('Factorising only works with whole-number coefficients for now.');
+  if (coefs.some((c) => !c.isInteger())) throw new QuadraticError('Factoring only works with whole-number coefficients for now.');
   let [a, b, c] = coefs.map((f) => f.n);
   let current = ws.line();
   let outside = '';
@@ -544,7 +544,7 @@ function factoriseExpression(stmt: Statement, v: string): QuadraticSolution {
       title: g === -1n ? 'Take out $-1$' : `Take out the common factor $${g}$`,
       frames: [line],
       latex: inner,
-      explanation: g === -1n ? `This makes the $${v}^2$ term positive inside the bracket.` : `Every term is a multiple of $${g}$.`,
+      explanation: g === -1n ? `This makes the $${v}^2$ term positive inside the parentheses.` : `Every term is a multiple of $${g}$.`,
       hint: 'Is there a number that divides into every term?',
     });
     current = [
@@ -589,14 +589,14 @@ function factoriseExpression(stmt: Statement, v: string): QuadraticSolution {
     answer = wrap(res.factors.map((f) => `\\left(${linTexF(f.a, f.b, v)}\\right)`).join(''));
   } else {
     steps.push({
-      title: "It doesn't factorise",
+      title: "It doesn't factor",
       latex: current.map((t) => t.tex).join(' '),
-      explanation: `No two whole numbers multiply to $${a * c}$ and add to $${b}$, so it doesn't factorise into brackets with whole numbers. To solve it $= 0$, you'd use the quadratic formula.`,
+      explanation: `No two whole numbers multiply to $${a * c}$ and add to $${b}$, so it doesn't factor with whole numbers. To solve it $= 0$, you'd use the quadratic formula.`,
       tone: 'warning',
     });
     answer = wrap(outside ? `\\left(${linTex2(a, b, c, v)}\\right)` : linTex2(a, b, c, v));
   }
-  steps.push({ title: 'Answer', latex: answer, tone: 'result', explanation: 'Expand your brackets to check you get back to the start.' });
+  steps.push({ title: 'Answer', latex: answer, tone: 'result', explanation: 'Expand your parentheses to check you get back to the start.' });
   return { kind: 'factorise', variable: v, question: statementToLatex(stmt), start, steps, answer, roots: [], poly, pairSearch, pairStep };
 }
 
@@ -646,7 +646,7 @@ function squareSteps(steps: Step[], terms: { id: string; coef: Fraction; deg: nu
       title: `Halve the coefficient of $${v}$`,
       frames: [current.map((t) => (t.id === i1 ? { ...t, tone: 'focus' as const } : t))],
       latex: lineLatex(current),
-      explanation: `Half of $${b.toLatex()}$ is $${half.toLatex()}$, so the bracket will be $(${linTexF(Fraction.ONE, p, v)})$.`,
+      explanation: `Half of $${b.toLatex()}$ is $${half.toLatex()}$, so the squared part will be $(${linTexF(Fraction.ONE, p, v)})$.`,
       hint: `What is half of the number in front of $${v}$?`,
     });
     const written: Line = [{ id: i2, tex: bracket, tone: 'new' }, { id: i1, tex: `- ${sq.toLatex()}`, tone: 'new' }, ...cTok, ...tail];
@@ -668,26 +668,26 @@ function squareSteps(steps: Step[], terms: { id: string; coef: Fraction; deg: nu
       title: `Take out $${a.toLatex()}$ from the $${v}^2$ and $${v}$ terms`,
       frames: [out],
       latex: lineLatex(out),
-      explanation: `$${termTex(a, 2, v, true)} ${termTex(b, 1, v, false)} = ${lead(a)}(${inner})$. The bracket now starts with just $${v}^2$, which is easy to complete.${t0 ? ` Leave the $${c.toLatex()}$ outside.` : ''}`,
-      hint: `Factorise $${a.toLatex()}$ out of the first two terms only.`,
+      explanation: `$${termTex(a, 2, v, true)} ${termTex(b, 1, v, false)} = ${lead(a)}(${inner})$. The part in parentheses now starts with just $${v}^2$, which is easy to complete.${t0 ? ` Leave the $${c.toLatex()}$ outside.` : ''}`,
+      hint: `Factor $${a.toLatex()}$ out of the first two terms only.`,
     });
     const inside: Line = [{ id: i2, tex: `${lead(a)}\\left[${bracket} - ${sq.toLatex()}\\right]`, tone: 'new' }, ...cTok, ...tail];
     steps.push({
-      title: 'Complete the square inside the bracket',
+      title: 'Complete the square inside the parentheses',
       frames: [inside],
       latex: lineLatex(inside),
-      explanation: `Half of $${b.div(a).toLatex()}$ is $${half.toLatex()}$. $${bracket}$ gives an extra $${sq.toLatex()}$, so take it away inside the bracket.`,
-      hint: `Halve the number in front of $${v}$ inside the bracket.`,
+      explanation: `Half of $${b.div(a).toLatex()}$ is $${half.toLatex()}$. $${bracket}$ gives an extra $${sq.toLatex()}$, so take it away inside the parentheses.`,
+      hint: `Halve the number in front of $${v}$ inside the parentheses.`,
       tone: 'key',
     });
     const outside = a.mul(sq).neg();
     const multiplied: Line = [{ id: i2, tex: `${lead(a)}${bracket}` }, { id: i1, tex: signed(outside), tone: 'new' }, ...cTok, ...tail];
     steps.push({
-      title: 'Multiply out the square bracket',
+      title: 'Multiply out the brackets',
       frames: [multiplied],
       latex: lineLatex(multiplied),
       explanation: `$${a.toLatex()} \\times ${bracket} = ${lead(a)}${bracket}$ and $${a.toLatex()} \\times \\left(-${sq.toLatex()}\\right) = ${outside.toLatex()}$.`,
-      hint: `Multiply both parts of the square bracket by $${a.toLatex()}$.`,
+      hint: `Multiply both parts in the brackets by $${a.toLatex()}$.`,
     });
   }
   let line: Line = [{ id: i2, tex: `${lead(a)}${bracket}` }, { id: i1, tex: signed(a.mul(sq).neg()) }, ...cTok, ...tail];
@@ -728,7 +728,7 @@ function completeSquareExpression(stmt: Statement, v: string): QuadraticSolution
   steps.push({
     title: 'Answer',
     latex: `\\begin{gathered}${answer} \\\\ \\text{turning point } (${vx.toLatex()}, ${q.toLatex()})\\end{gathered}`,
-    explanation: 'Expand the bracket to check you get back to the start.',
+    explanation: 'Expand the parentheses to check you get back to the start.',
     tone: 'result',
   });
   const poly = Poly.fromTerms(terms.map((t) => ({ coef: t.coef, deg: t.deg })));
@@ -760,7 +760,7 @@ function squareEquationSteps(steps: Step[], ws: Workspace, current: Line, v: str
       title: `${q.isNegative() ? 'Add' : 'Subtract'} $${q.abs().toLatex()}$ ${q.isNegative() ? 'to' : 'from'} both sides`,
       frames: [moved],
       latex: lineLatex(moved),
-      explanation: 'Get the squared bracket on its own.',
+      explanation: 'Get the squared binomial on its own.',
       hint: 'Move the number to the other side.',
     });
   }

@@ -14,7 +14,7 @@ export const quadratics: TopicModule<QuadraticSolution> = {
     { input: '2x² + 3x - 2 = 0' },
     { input: 'x² + 4x + 1 = 0' },
     { input: 'x(x + 3) = 10' },
-    { input: 'factorise x² - 25' },
+    { input: 'factor x² - 25' },
     { input: 'complete the square x² + 6x + 5' },
     { input: 'complete the square 2x² - 8x + 3' },
     { input: 'x² + 4x - 3 = 0 by completing the square' },
@@ -26,7 +26,7 @@ export const quadratics: TopicModule<QuadraticSolution> = {
     try {
       const problem = solveQuadratic(input);
       const badge =
-        problem.kind === 'square' ? 'Completing the square' : problem.method === 'square' ? 'Quadratic · completing the square' : problem.kind === 'equation' ? 'Quadratic' : problem.kind === 'factorise' ? 'Factorise' : 'Expand';
+        problem.kind === 'square' ? 'Completing the square' : problem.method === 'square' ? 'Quadratic · completing the square' : problem.kind === 'equation' ? 'Quadratic' : problem.kind === 'factorise' ? 'Factor' : 'Expand';
       return { problem, badge };
     } catch (e) {
       if (e instanceof QuadraticError) throw new TopicInputError(e.message);

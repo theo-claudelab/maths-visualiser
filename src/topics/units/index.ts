@@ -11,7 +11,7 @@ export const units: TopicModule<Conversion> = {
   id: 'units',
   name: 'Units',
   live: true,
-  examples: [{ input: 'unit converter' }, { input: '5 miles in km' }, { input: '72 F to C' }, { input: '5 ft 11 in cm' }, { input: '11 stone in kg' }, { input: '60 mph in m/s' }, { input: '3.5 GB in MB' }, { input: 'how many pints in 2 litres' }, { input: '250 grams' }],
+  examples: [{ input: 'unit converter' }, { input: '5 miles in km' }, { input: '72 F to C' }, { input: '5 ft 11 in cm' }, { input: '150 lb in kg' }, { input: '60 mph in m/s' }, { input: '3.5 GB in MB' }, { input: 'how many cups in 2 liters' }, { input: '250 grams' }],
   recognise(input) {
     try {
       const problem = readUnits(input);

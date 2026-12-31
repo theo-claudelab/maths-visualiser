@@ -59,9 +59,9 @@ function Countdown({ seconds, name }: { seconds: number; name: string }) {
           }}
           className="mx-auto mb-4 block w-full max-w-72 rounded-xl border border-transparent bg-transparent px-3 py-1.5 text-center text-lg font-semibold outline-none placeholder:font-normal placeholder:text-muted hover:border-line focus:border-accent/60"
         />
-        <Dial part={left / (mine?.length ?? seconds * 1000)} text={clockText(Math.ceil(left / 1000))} done={done} status={done ? "Time's up" : going ? `Ends at ${new Date(now + left).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : mine ? 'Paused' : 'Ready'} />
+        <Dial part={left / (mine?.length ?? seconds * 1000)} text={clockText(Math.ceil(left / 1000))} done={done} status={done ? "Time's up" : going ? `Ends at ${new Date(now + left).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : mine ? 'Paused' : 'Ready'} />
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button variant="primary" onClick={toggle}>{done ? 'Start again' : going ? 'Pause' : mine ? 'Carry on' : 'Start'}</Button>
+          <Button variant="primary" onClick={toggle}>{done ? 'Start again' : going ? 'Pause' : mine ? 'Resume' : 'Start'}</Button>
           {mine && !done && (
             <Button
               onClick={() => {
@@ -87,7 +87,7 @@ function Countdown({ seconds, name }: { seconds: number; name: string }) {
                   <span className="block truncate text-sm text-muted">{t.name || lengthText(Math.round(t.length / 1000))}</span>
                   <span className="block text-xl font-semibold tabular-nums">{isDone(t) ? "Time's up" : clockText(Math.ceil(leftOn(t, now) / 1000))}</span>
                 </button>
-                <Button size="sm" onClick={() => toggleTimer(t.id)}>{isDone(t) ? 'Again' : t.endsAt !== null ? 'Pause' : 'Carry on'}</Button>
+                <Button size="sm" onClick={() => toggleTimer(t.id)}>{isDone(t) ? 'Again' : t.endsAt !== null ? 'Pause' : 'Resume'}</Button>
                 <Button size="sm" variant="ghost" aria-label={`Remove ${t.name || 'timer'}`} onClick={() => removeTimer(t.id)}><XIcon size={16} /></Button>
               </li>
             ))}
@@ -110,7 +110,7 @@ function StopwatchFace() {
     <Panel>
       <Dial part={(spent % 60) / 60} text={clockText(spent)} tail={`.${String(Math.floor((spent % 1) * 100)).padStart(2, '0')}`} status={going ? 'Running' : spent ? 'Paused' : 'Ready'} />
       <div className="mt-6 flex justify-center gap-2">
-        <Button variant="primary" onClick={toggleStopwatch}>{going ? 'Pause' : spent ? 'Carry on' : 'Start'}</Button>
+        <Button variant="primary" onClick={toggleStopwatch}>{going ? 'Pause' : spent ? 'Resume' : 'Start'}</Button>
         {going && <Button onClick={lapStopwatch}>Lap</Button>}
         {spent > 0 && <Button onClick={resetStopwatch}>Reset</Button>}
       </div>

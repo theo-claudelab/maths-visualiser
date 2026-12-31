@@ -81,9 +81,9 @@ export function integerSteps(set: SolutionSet, v: string): Step[] {
       title: 'There are infinitely many',
       explanation:
         result.smallest !== null
-          ? `The integers carry on forever upwards from $${result.smallest}$. The smallest integer that works is $${result.smallest}$.`
+          ? `The integers go on forever upwards from $${result.smallest}$. The smallest integer that works is $${result.smallest}$.`
           : result.largest !== null
-            ? `The integers carry on forever downwards from $${result.largest}$. The largest integer that works is $${result.largest}$.`
+            ? `The integers go on forever downwards from $${result.largest}$. The largest integer that works is $${result.largest}$.`
             : 'Every integer works.',
       tone: 'result',
     });

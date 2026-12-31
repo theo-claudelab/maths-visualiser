@@ -409,7 +409,7 @@ function finish(req: SequenceRequest, pattern: Pattern, terms: Fraction[], term:
               : pattern === 'fibonacci'
                 ? 'Keep adding the last two terms.'
                 : 'Use the rule.',
-      hint: 'Carry on the pattern.',
+      hint: 'Continue the pattern.',
     });
     const answer = next.map(n).join(',\\; ');
     steps.push({ title: 'Answer', latex: answer, tone: 'result' });

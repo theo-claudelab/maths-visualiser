@@ -35,11 +35,8 @@ export function easter(y: number): Date {
   return day(y, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
 
-/** ISO week: weeks start on Monday, and week 1 has the year's first Thursday. */
-export function isoWeek(d: Date): number {
-  const thursday = addDays(d, 3 - ((d.getDay() + 6) % 7));
-  return 1 + Math.floor(daysBetween(day(thursday.getFullYear(), 0, 1), thursday) / 7);
-}
+/** Weeks start on Sunday, and week 1 is the one with January 1. */
+export const weekNumber = (d: Date) => 1 + Math.floor((dayOfYear(d) - 1 + day(d.getFullYear(), 0, 1).getDay()) / 7);
 export const dayOfYear = (d: Date) => daysBetween(day(d.getFullYear(), 0, 1), d) + 1;
 export const daysInYear = (y: number) => daysBetween(day(y, 0, 1), day(y + 1, 0, 1));
 
@@ -56,20 +53,47 @@ export function spanText(a: Date, b: Date): string {
   return bits.join(', ') || 'the same day';
 }
 
+/** The nth weekday of a month (0 is Sunday), counting back from the end when n is negative. */
+export function nthWeekday(y: number, month: number, weekday: number, n: number): Date {
+  if (n < 0) {
+    const last = day(y, month + 1, 0);
+    return addDays(last, -((last.getDay() - weekday + 7) % 7) + 7 * (n + 1));
+  }
+  const first = day(y, month, 1);
+  return addDays(first, ((weekday - first.getDay() + 7) % 7) + 7 * (n - 1));
+}
+export const thanksgiving = (y: number) => nthWeekday(y, 10, 4, 4);
+
 const FIXED: [RegExp, string, (y: number) => Date][] = [
   [/^(?:christmas|xmas)(?: day)?$/, 'Christmas Day', (y) => day(y, 11, 25)],
   [/^(?:christmas|xmas) eve$/, 'Christmas Eve', (y) => day(y, 11, 24)],
+  [/^thanksgiving(?: day)?$/, 'Thanksgiving', thanksgiving],
+  [/^black friday$/, 'Black Friday', (y) => addDays(thanksgiving(y), 1)],
+  [/^cyber monday$/, 'Cyber Monday', (y) => addDays(thanksgiving(y), 4)],
+  [/^(?:independence day|(?:4th|fourth) of july|july (?:4th|fourth))$/, 'Independence Day', (y) => day(y, 6, 4)],
+  [/^(?:mlk|martin luther king(?:,? jr\.?)?)(?:'?s)?(?: day)?$/, 'Martin Luther King Jr. Day', (y) => nthWeekday(y, 0, 1, 3)],
+  [/^president'?s?'? day$/, "Presidents' Day", (y) => nthWeekday(y, 1, 1, 3)],
+  [/^memorial day$/, 'Memorial Day', (y) => nthWeekday(y, 4, 1, -1)],
+  [/^juneteenth$/, 'Juneteenth', (y) => day(y, 5, 19)],
+  [/^labor day$/, 'Labor Day', (y) => nthWeekday(y, 8, 1, 1)],
+  [/^(?:columbus|indigenous peoples?'?s?'?) day$/, "Columbus Day / Indigenous Peoples' Day", (y) => nthWeekday(y, 9, 1, 2)],
+  [/^veterans?'?s?'? day$/, 'Veterans Day', (y) => day(y, 10, 11)],
+  [/^election day$/, 'Election Day', (y) => addDays(nthWeekday(y, 10, 1, 1), 1)],
+  [/^mother'?s'? day$/, "Mother's Day", (y) => nthWeekday(y, 4, 0, 2)],
+  [/^father'?s'? day$/, "Father's Day", (y) => nthWeekday(y, 5, 0, 3)],
+  [/^groundhog day$/, 'Groundhog Day', (y) => day(y, 1, 2)],
+  [/^cinco de mayo$/, 'Cinco de Mayo', (y) => day(y, 4, 5)],
   [/^boxing day$/, 'Boxing Day', (y) => day(y, 11, 26)],
   [/^new year'?s? eve$/, "New Year's Eve", (y) => day(y, 11, 31)],
   [/^(?:the )?new year(?:'?s?(?: day)?)?$/, "New Year's Day", (y) => day(y, 0, 1)],
   [/^halloween$/, 'Halloween', (y) => day(y, 9, 31)],
   [/^valentine'?s?(?: day)?$/, "Valentine's Day", (y) => day(y, 1, 14)],
   [/^(?:bonfire|guy fawkes) night$/, 'Bonfire Night', (y) => day(y, 10, 5)],
-  [/^st\.? patrick'?s day$/, "St Patrick's Day", (y) => day(y, 2, 17)],
+  [/^st\.? patrick'?s day$/, "St. Patrick's Day", (y) => day(y, 2, 17)],
   [/^pi day$/, 'Pi Day', (y) => day(y, 2, 14)],
   [/^easter(?: sunday)?$/, 'Easter Sunday', easter],
   [/^good friday$/, 'Good Friday', (y) => addDays(easter(y), -2)],
-  [/^(?:pancake day|shrove tuesday)$/, 'Pancake Day', (y) => addDays(easter(y), -47)],
+  [/^(?:mardi gras|fat tuesday|pancake day|shrove tuesday)$/, 'Mardi Gras', (y) => addDays(easter(y), -47)],
 ];
 
 type Lean = 'next' | 'last';
@@ -112,10 +136,10 @@ export function readDate(text: string, now: Date, lean: Lean = 'next'): Read | n
   if ((m = /^(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([a-z]+)\.?(?:,? (\d{4}))?$/.exec(s))) [mo, d, y] = [month(m[2]), Number(m[1]), m[3]];
   else if ((m = /^([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?$/.exec(s))) [mo, d, y] = [month(m[1]), Number(m[2]), m[3]];
   else if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) [y, mo, d] = [m[1], Number(m[2]) - 1, Number(m[3])];
-  else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s))) [d, mo, y] = [Number(m[1]), Number(m[2]) - 1, m[3]]; // day first
+  else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s))) [mo, d, y] = Number(m[1]) > 12 ? [Number(m[2]) - 1, Number(m[1]), m[3]] : [Number(m[1]) - 1, Number(m[2]), m[3]]; // month first, unless it can't be
   else return null;
   if (mo === -1 && /[a-z]/.test(s)) return null;
-  if (mo < 0 || mo > 11) throw new DateError('Months go from 1 to 12 (dates are day/month/year).');
+  if (mo < 0 || mo > 11) throw new DateError('Months go from 1 to 12 (dates are month/day/year).');
   const valid = (x: Date) => x.getMonth() === mo && x.getDate() === d;
   if (d < 1 || !valid(day(y ? Number(y) : 2000, mo, d))) throw new DateError(`${MONTHS[mo][0].toUpperCase()}${MONTHS[mo].slice(1)}${y ? ` ${y}` : ''} doesn't have a day ${d}.`);
   if (y) return { date: day(Number(y), mo, d), name: null };
@@ -171,10 +195,10 @@ export function readDates(input: string, now = new Date()): DateQuery | null {
   return r && { kind: 'date', ...r };
 }
 
-/** The weeks of a month, Monday first, padded with nulls. */
+/** The weeks of a month, Sunday first, padded with nulls. */
 export function monthGrid(d: Date): (Date | null)[] {
   const first = day(d.getFullYear(), d.getMonth(), 1);
-  const lead = (first.getDay() + 6) % 7;
+  const lead = first.getDay();
   const count = day(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   return [...Array<null>(lead).fill(null), ...Array.from({ length: count }, (_, i) => addDays(first, i))];
 }

@@ -1,13 +1,13 @@
 # Asyou
 
-One box for GCSE maths and everyday questions, answered as you type.
+One box for math, homework and everyday questions, answered as you type.
 
-**Maths:** type an inequality, equation, quadratic, cubic, straight line, triangle, graph inequalities or a frequency tree question, and the working plays out step by step: terms slide across the sign, cancel, merge and flip.
+**Math:** type an inequality, equation, quadratic, cubic, straight line, triangle, graph inequalities or a frequency tree question, and the working plays out step by step: terms slide across the sign, cancel, merge and flip.
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # unit tests for all the maths
+npm test         # unit tests for all the math
 npm run build    # typecheck + production build into dist/
 ```
 
@@ -30,17 +30,17 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Graph plotter | `graph x^3 - 3x`, `y = sin x`, `graph x^2, 2x + 3` (drag, zoom, trace, key points) |
 | Translate | `translate good morning to French`, `thank you in Japanese`, `Spanish to English: hola` |
 | Units | `unit converter`, `5 miles in km`, `72 F to C`, `5 ft 11 in cm`, `250 grams` |
-| Currency | `currency converter`, `£50 in euros`, `GBP to USD`, `€100` |
+| Currency | `currency converter`, `$50 in euros`, `USD to MXN`, `€100` |
 | Look it up | `who is Ada Lovelace`, `what is photosynthesis`, `Eiffel Tower`, `wiki red panda` |
 | Dictionary | `define serendipity`, `what does ephemeral mean` |
-| Timer | `timer 10 min for eggs`, `pomodoro`, `stopwatch` (Enter or Space starts and pauses; several can run at once, and carry on while you look at other things) |
-| Colours | `colour picker`, `#8b8cf8`, `rgb(45, 212, 191)`, `turquoise` |
-| Tips & bills | `tip calculator`, `15% tip on £42.50`, `split £90 between 4` |
-| Loans | `mortgage calculator`, `loan £8000 at 6% over 3 years` |
+| Timer | `timer 10 min for eggs`, `pomodoro`, `stopwatch` (Enter or Space starts and pauses; several can run at once, and keep going while you look at other things) |
+| Colors | `color picker`, `#8b8cf8`, `rgb(45, 212, 191)`, `turquoise` |
+| Tips & bills | `tip calculator`, `20% tip on $42.50`, `split $90 between 4` |
+| Loans | `mortgage calculator`, `loan $8000 at 6% over 3 years` |
 | Random | `spin the wheel`, `password generator`, `flip a coin`, `roll 3d6`, `random number 1 to 100`, `pick pizza, tacos or sushi` |
-| Practice | `practise`, `practise quadratics`, `practise mixed` (ten questions, marked, then more like the ones you missed) |
-| Games | `daily number puzzle`, `noughts and crosses`, `snake` |
-| Bank holidays | `next bank holiday`, `bank holidays in Scotland 2027` |
+| Practice | `practice`, `practice quadratics`, `practice mixed` (ten questions, marked, then more like the ones you missed) |
+| Games | `daily number puzzle`, `wordle` (a new five-letter word every day), `tic tac toe`, `snake` (Snake Plus, whole: copied from [theo-claudelab/snake](https://github.com/theo-claudelab/snake) into `public/snake-plus.html`) |
+| Holidays | `next holiday`, `federal holidays 2027` |
 | Clocks change | `when do the clocks change`, `clocks change in New York` |
 | Periodic table | `periodic table`, `element iron`, `symbol for gold` |
 | QR code | `qr code for bbc.co.uk` |
@@ -58,29 +58,29 @@ Most of this is worked out in the browser. Five topics ask a free service that n
 | Topic | Try typing |
 | --- | --- |
 | Inequalities & equations | `3x - 5 < 10`, `-3 < 2x + 1 ≤ 7`, `3(x - 2) = x + 4` |
-| Algebra | `3a + 2b - a + 5b`, `expand 4(a + 2b) - 3(a - b)`, `factorise 6x² - 9x`, `3a + 2b when a = 4 and b = -1`, `make x the subject of y = 3x + 2`, `simplify 12a³b² ÷ 4ab`, `simplify x² ÷ x⁵`, `simplify (x + 1)⁻²`, `simplify (x² + 5x + 6)/(x + 2)` |
-| Quadratics | `x² + 5x + 6 = 0`, `2x² + 3x - 2 = 0`, `x² + 4x + 1 = 0`, `factorise x² - 25`, `(x + 3)(x - 2)`, `complete the square 2x² - 8x + 3`, `x² + 4x - 3 = 0 by completing the square`, `turning point of y = x² - 2x - 8` |
-| Straight lines | `y = 2x + 1`, `2y + 4x = 8`, `(1, 3) and (4, 9)`, `gradient 3 through (2, 5)`, `parallel to y = 2x - 3 through (1, 6)`, `perpendicular to y = 2x + 1 through (4, 1)` |
+| Algebra | `3a + 2b - a + 5b`, `expand 4(a + 2b) - 3(a - b)`, `factor 6x² - 9x`, `3a + 2b when a = 4 and b = -1`, `solve y = 3x + 2 for x`, `simplify 12a³b² ÷ 4ab`, `simplify x² ÷ x⁵`, `simplify (x + 1)⁻²`, `simplify (x² + 5x + 6)/(x + 2)` |
+| Quadratics | `x² + 5x + 6 = 0`, `2x² + 3x - 2 = 0`, `x² + 4x + 1 = 0`, `factor x² - 25`, `(x + 3)(x - 2)`, `complete the square 2x² - 8x + 3`, `x² + 4x - 3 = 0 by completing the square`, `turning point of y = x² - 2x - 8` |
+| Straight lines | `y = 2x + 1`, `2y + 4x = 8`, `(1, 3) and (4, 9)`, `slope 3 through (2, 5)`, `parallel to y = 2x - 3 through (1, 6)`, `perpendicular to y = 2x + 1 through (4, 1)` |
 | Fractions | `2/3 + 1/4`, `2 3/4 - 1 2/3`, `3/4 × 2/5`, `3/4 ÷ 2/5`, `simplify 18/24`, `17/5 as a mixed number`, `3/5 of 40`, `3/8 as a decimal` |
-| Ratio & proportion | `share £60 between Amy and Ben in the ratio 2:3`, `simplify 12:18`, `the ratio of boys to girls is 3:5. there are 24 boys. how many girls?`, `write 4:10 in the form 1:n`, `3 pens cost £4.20, how much do 7 cost?`, `4 workers take 6 days… how long would 3 workers take?` |
-| Surds | `simplify √72`, `√12 + √27`, `2√3 × 5√6`, `(2 + √3)(1 − √3)`, `(3 + √5)²`, `rationalise 5/√2`, `6/(3 + √2)` |
-| Area & volume | `area of a circle with radius 5 cm`, `area of a trapezium parallel sides 3 and 5 height 4`, `sector radius 6 cm angle 60°`, `volume of a cylinder radius 3 height 10`, `surface area of a cone r = 3, h = 4`, `volume of a sphere radius 6 in terms of π` |
-| Rearranging formulae | `make x the subject of y = mx + c`, `make r the subject of V = πr²h`, `make h the subject of A = ½(a + b)h`, `make l the subject of T = 2π√(l/g)`, `make x the subject of y = (x + 1)/(x - 2)` |
+| Ratio & proportion | `share $60 between Amy and Ben in the ratio 2:3`, `simplify 12:18`, `the ratio of boys to girls is 3:5. there are 24 boys. how many girls?`, `write 4:10 in the form 1:n`, `3 pens cost $4.20, how much do 7 cost?`, `4 workers take 6 days… how long would 3 workers take?` |
+| Radicals | `simplify √72`, `√12 + √27`, `2√3 × 5√6`, `(2 + √3)(1 − √3)`, `(3 + √5)²`, `rationalize 5/√2`, `6/(3 + √2)` |
+| Area & volume | `area of a circle with radius 5 cm`, `area of a trapezoid parallel sides 3 and 5 height 4`, `sector radius 6 cm angle 60°`, `volume of a cylinder radius 3 height 10`, `surface area of a cone r = 3, h = 4`, `volume of a sphere radius 6 in terms of π` |
+| Rearranging formulas | `solve y = mx + c for x`, `solve V = πr²h for r`, `solve A = ½(a + b)h for h`, `solve T = 2π√(l/g) for l`, `solve y = (x + 1)/(x - 2) for x` |
 | Sequences | `nth term of 3, 7, 11, 15`, `nth term of 2, 6, 12, 20, 30`, `next two terms of 3, 6, 12, 24`, `20th term of 3, 7, 11, 15`, `is 151 in the sequence 3, 7, 11, 15?`, `first 5 terms of n² + 3` |
 | Averages | `mean, median, mode and range of 4, 7, 7, 9, 12`, `median of 12, 5, 9, 3`, `mode of 2, 3, 3, 5, 5, 6`, `mean of 6, 7, 9, 10 and x is 8` |
 | Rounding | `round 3.14159 to 2 decimal places`, `round 45678 to 3 significant figures`, `0.004567 to 2 sf`, `round 3456 to the nearest 100`, `estimate 4.87 × 21.3 ÷ 0.48`, `error interval for 7.4 rounded to 1 dp` |
-| Factors & primes | `prime factors of 360`, `HCF of 84 and 120`, `LCM of 12 and 18`, `HCF and LCM of 24 and 36`, `factors of 36`, `is 91 prime?` |
-| Standard form | `45000 in standard form`, `0.00032 in standard form`, `3.2 × 10⁻³ as an ordinary number`, `(6 × 10⁵) × (4 × 10³)`, `(8 × 10⁶) ÷ (2 × 10²)`, `(3 × 10⁴) + (5 × 10³)` |
-| Pythagoras | `pythagoras 3 and 4`, `a = 5, b = 7, find c`, `hypotenuse 13, side 5`, `distance between (1, 2) and (7, 10)`, `is 5, 12, 13 a right-angled triangle?` |
+| Factors & primes | `prime factors of 360`, `GCF of 84 and 120`, `LCM of 12 and 18`, `GCF and LCM of 24 and 36`, `factors of 36`, `is 91 prime?` |
+| Scientific notation | `45000 in scientific notation`, `0.00032 in scientific notation`, `3.2 × 10⁻³ in standard notation`, `(6 × 10⁵) × (4 × 10³)`, `(8 × 10⁶) ÷ (2 × 10²)`, `(3 × 10⁴) + (5 × 10³)` |
+| Pythagorean theorem | `pythagorean theorem 3 and 4`, `a = 5, b = 7, find c`, `hypotenuse 13, side 5`, `distance between (1, 2) and (7, 10)`, `is 5, 12, 13 a right triangle?` |
 | Trigonometry | `opposite 5, hypotenuse 10, find the angle`, `angle 40, adjacent 8, find the opposite`, `opposite 3, adjacent 4, find the hypotenuse`, `a = 7, b = 8, C = 60, find c`, `a = 5, b = 6, C = 30, find the area`, `sin 30`, `sin x = 0.5` |
-| Cubics & beyond | `x³ - 6x² + 11x - 6 = 0`, `x³ = 27`, `x⁴ - 5x² + 4 = 0`, `x³ - 2x - 5 = 0` (trial and improvement), `factorise x³ - 7x - 6` |
-| Simultaneous equations | `2x + 3y = 13, x - y = 4`, `y = 2x + 1, 3x + y = 11` |
+| Cubics & beyond | `x³ - 6x² + 11x - 6 = 0`, `x³ = 27`, `x⁴ - 5x² + 4 = 0`, `x³ - 2x - 5 = 0` (trial and improvement), `factor x³ - 7x - 6` |
+| Systems of equations | `2x + 3y = 13, x - y = 4`, `y = 2x + 1, 3x + y = 11` |
 | Graphs | `y > 1, x ≥ 0, x + y ≤ 4` |
 | Number lines | `number line` |
 | Frequency tables | `x: 0, 1, 2, 3 f: 3, 7, 5, 4`, `0<x≤10: 4, 10<x≤20: 9`, `3, 5, 2, 5, 7, 3`, `frequency table` |
 | Frequency trees | `frequency tree`, or paste a question |
 | Probability | `red 0.2, blue 0.35, green x, yellow 2x`, `3 red and 5 blue, two picked without replacement`, `two dice, total of 7` |
-| Percentages | `increase £80 by 15%`, `percentage change from 40 to 50`, `after a 20% increase it costs £60`, `£2000 at 3% compound interest for 5 years` |
+| Percentages | `increase $80 by 15%`, `percentage change from 40 to 50`, `after a 20% increase it costs $60`, `$2000 at 3% compound interest for 5 years` |
 
 ## Around the box
 
