@@ -25,8 +25,10 @@ export default async function middleware(request: Request): Promise<Response | u
   if (!q?.trim()) return undefined;
   try {
     const res = await fetch(new URL('/index.html', url), { signal: AbortSignal.timeout(3000) });
-    if (!res.ok) return undefined;
-    return new Response(withPreview(await res.text(), q, url.origin), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate' } });
+    const page = await res.text();
+    // Private previews answer with Vercel's login page instead of ours
+    if (!res.ok || !page.includes('content="Asyou"')) return undefined;
+    return new Response(withPreview(page, q, url.origin), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate' } });
   } catch {
     return undefined; // a plain page is better than none
   }
