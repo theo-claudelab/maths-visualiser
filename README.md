@@ -17,7 +17,7 @@ npm run build    # typecheck + production build into dist/
 
 ## What you can type
 
-One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or click under it) for every example. The row above it narrows the topics to one group. **US / UK** in the corner switches units, spelling, dates, money, symbols and what things are called in class (it follows the device's language to begin with); either kind of wording is understood whichever is chosen. ↑ in the box brings back earlier questions.
+One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or click under it) for every example. The names above it jump to a group, and follow along as the bar slides (drag, flick, scroll or use the arrows). **US / UK** in the corner switches units, spelling, dates, money, symbols and what things are called in class (it follows the device's language to begin with); either kind of wording is understood whichever is chosen. ↑ in the box brings back earlier questions.
 
 ### Everyday
 

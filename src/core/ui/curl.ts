@@ -84,8 +84,8 @@ function paintFlat(strip: HTMLElement, ctx: CanvasRenderingContext2D, dpr: numbe
   }
 }
 
-/** Curl the element (a horizontal scroller of [data-topic] chips), and send taps to what's drawn under the finger. `chips` changes when there are different ones to lay out. */
-export function useCurl(ref: React.RefObject<HTMLElement | null>, chips = '') {
+/** Curl the element (a horizontal scroller of [data-topic] chips), and send taps to what's drawn under the finger. */
+export function useCurl(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     const frame = el?.parentElement;
@@ -243,5 +243,5 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, chips = '') {
       frame.style.setProperty('mask-image', saved.frame[2]);
       frame.style.removeProperty('-webkit-mask-image');
     };
-  }, [ref, chips]);
+  }, [ref]);
 }

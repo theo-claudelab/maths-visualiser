@@ -238,8 +238,13 @@ input[type='number']::-webkit-inner-spin-button {
     --fade: 4.5rem;
   }
 }
+/* The names of the groups fade out at the ends where they don't all fit (phones) */
 .group-tabs {
   scrollbar-width: none;
+  @media (width < 40rem) {
+    padding-inline: 1.25rem;
+    mask-image: linear-gradient(to right, transparent, black 1.5rem, black calc(100% - 1.5rem), transparent);
+  }
 }
 .group-tabs::-webkit-scrollbar,
 .topic-strip::-webkit-scrollbar {
