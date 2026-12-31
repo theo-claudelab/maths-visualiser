@@ -97,6 +97,9 @@ export default function App() {
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.15 } }}
                 className="mb-6 text-center text-3xl font-semibold tracking-tight [text-shadow:0_0_10px_rgb(255_255_255/0.25),0_0_32px_rgb(255_255_255/0.35)] sm:text-5xl"
               >
+                <span className="mb-3 block text-lg text-accent [text-shadow:none] sm:text-xl">
+                  Asyou<span aria-hidden className="ml-0.5 inline-block h-[1.05em] w-0.5 translate-y-[0.2em] rounded-full bg-accent" />
+                </span>
                 What do you want to know?
               </motion.h1>
             )}
