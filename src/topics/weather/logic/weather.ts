@@ -1,0 +1,81 @@
+import { exactPlace, geocode, placeQuery, zoneCity, hereZone } from '@/core/live/places';
+import type { Location } from '@/core/live/places';
+import { getJson } from '@/core/live/useRemote';
+
+/** place: the name to look up, or null for wherever you are. */
+export interface WeatherQuery {
+  place: string | null;
+  /** Where an unfinished name is probably heading ("par" to Paris), if it isn't a place itself. */
+  guess?: string;
+}
+export function readWeather(input: string): WeatherQuery | null {
+  const s = input.trim().toLowerCase().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
+  // A city on its own: what it's like there now
+  const bare = /^[a-z ]{4,}$/.test(s) ? exactPlace(s) : null;
+  if (bare) return { place: bare.name };
+  const body = s.replace(/^(?:what(?:'s| is) |how(?:'s| is) )?(?:the )?/, '');
+  let m = /^(?:weather|forecast|temperature|sunrise|sunset)(?: forecast)?(?: (?:like|today|tomorrow|now|this week|here))*(?: (?:in|at|for|near)(?: (.+))?)?$/.exec(body);
+  if (!m) m = /^(?:weather|forecast) (?!in$|at$|for$|near$)([a-z][a-z' -]{2,})$/.exec(body) ?? /^(.+) (?:weather|forecast)$/.exec(body);
+  if (!m) m = /^(?:is it|will it) (?:raining|sunny|cold|hot|snowing|rain|snow)(?: (?:today|tomorrow|now))?(?: in (.+))?$/.exec(s);
+  if (!m) return null;
+  const text = m[1]?.replace(/ (?:today|tomorrow|now|this week)$/, '');
+  if (!text || text.length < 2) return { place: null };
+  const q = placeQuery(text);
+  return q.exact ? { place: q.known!.name } : { place: text, ...(q.known && { guess: q.known.name }) };
+}
+
+export interface Weather {
+  at: Location;
+  now: { temp: number; feels: number; humidity: number; wind: number; code: number; day: boolean };
+  hours: { time: string; temp: number; rain: number; code: number; day: boolean }[];
+  days: { date: string; code: number; min: number; max: number; rain: number; sunrise: string; sunset: string }[];
+}
+
+interface Raw {
+  timezone: string;
+  current: { time: string; temperature_2m: number; apparent_temperature: number; relative_humidity_2m: number; wind_speed_10m: number; weather_code: number; is_day: number };
+  hourly: { time: string[]; temperature_2m: number[]; precipitation_probability: (number | null)[]; weather_code: number[]; is_day: number[] };
+  daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
+}
+
+export type Spot = { place: string; guess?: string } | { latitude: number; longitude: number };
+/** Now, the next day hour by hour, and the week, from Open-Meteo (free, no key). */
+export async function fetchWeather(spot: Spot, signal: AbortSignal): Promise<Weather> {
+  const at: Location = 'place' in spot ? await find(spot, signal) : { ...spot, name: 'Your location', region: '', zone: hereZone() };
+  const r = await getJson<Raw>(
+    `https://api.open-meteo.com/v1/forecast?latitude=${at.latitude}&longitude=${at.longitude}&timezone=auto&forecast_days=7&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset`,
+    signal,
+  );
+  return readForecast({ ...at, zone: r.timezone }, r);
+}
+async function find({ place, guess }: { place: string; guess?: string }, signal: AbortSignal): Promise<Location> {
+  if (!guess) return geocode(place, signal);
+  const hit = await geocode(place, signal).catch(() => null);
+  return hit?.name.toLowerCase() === place ? hit : geocode(guess, signal);
+}
+export function readForecast(at: Location, r: Raw): Weather {
+  const { current: c, hourly: h, daily: d } = r;
+  // Times are local to the place, as text, so they compare as text
+  const from = Math.max(0, h.time.findIndex((t) => t.slice(0, 13) >= c.time.slice(0, 13)));
+  return {
+    at,
+    now: { temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, day: !!c.is_day },
+    hours: h.time.slice(from, from + 24).map((time, i) => ({ time, temp: h.temperature_2m[from + i], rain: h.precipitation_probability[from + i] ?? 0, code: h.weather_code[from + i], day: !!h.is_day[from + i] })),
+    days: d.time.map((date, i) => ({ date, code: d.weather_code[i], min: d.temperature_2m_min[i], max: d.temperature_2m_max[i], rain: d.precipitation_probability_max[i] ?? 0, sunrise: d.sunrise[i], sunset: d.sunset[i] })),
+  };
+}
+export const homeCity = () => zoneCity(hereZone());
+
+/** WMO weather codes. */
+export function describe(code: number, day = true): [icon: string, text: string] {
+  if (code === 0) return [day ? '☀️' : '🌙', 'Clear'];
+  if (code <= 2) return [day ? '🌤️' : '☁️', code === 1 ? 'Mostly clear' : 'Partly cloudy'];
+  if (code === 3) return ['☁️', 'Overcast'];
+  if (code <= 48) return ['🌫️', 'Fog'];
+  if (code <= 57) return ['🌦️', 'Drizzle'];
+  if (code <= 67) return ['🌧️', code >= 66 ? 'Freezing rain' : 'Rain'];
+  if (code <= 77) return ['🌨️', 'Snow'];
+  if (code <= 82) return ['🌧️', 'Showers'];
+  if (code <= 86) return ['🌨️', 'Snow showers'];
+  return ['⛈️', 'Thunderstorms'];
+}

@@ -1,4 +1,16 @@
 import type { TopicModule } from './core/topic';
+import { calculator } from './topics/calculator';
+import { chance } from './topics/chance';
+import { colour } from './topics/colour';
+import { currency } from './topics/currency';
+import { dates } from './topics/dates';
+import { define } from './topics/define';
+import { lookup } from './topics/lookup';
+import { moon } from './topics/moon';
+import { time } from './topics/time';
+import { timer } from './topics/timer';
+import { units } from './topics/units';
+import { weather } from './topics/weather';
 import { algebra } from './topics/algebra';
 import { factors } from './topics/factors';
 import { fractions } from './topics/fractions';
@@ -22,11 +34,15 @@ import { standardForm } from './topics/standard-form';
 import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
+/** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
+const everyday: TopicModule[] = [time, dates, timer, weather, units, currency, colour, chance, moon, define];
+
 /**
  * Every kind of problem the box understands, asked in this order whether
  * they recognise the input, so the most specific come first.
  */
 export const topics: TopicModule[] = [
+  ...everyday,
   rearranging,
   area,
   averages,
@@ -51,7 +67,10 @@ export const topics: TopicModule[] = [
   quadratics,
   algebra,
   linear,
+  // For what's left: plain sums, then anything that reads like words
+  calculator,
+  lookup,
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];
+export const showcase: TopicModule[] = [time, weather, dates, calculator, units, currency, lookup, define, timer, colour, chance, moon, linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];

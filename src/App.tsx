@@ -1,6 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { route } from './core/router';
+import type { Route } from './core/router';
+import type { TopicModule } from './core/topic';
+import { suggest } from './core/suggest';
 import { PracticeContext } from './core/practice';
 import { sharedQuestion, syncAddress } from './core/share';
 import { canMakeSimilar, similarQuestion } from './core/similar';
@@ -9,22 +12,38 @@ import { useDebounced, useStoredState } from './core/ui/hooks';
 import { cx } from './core/ui/primitives';
 import { StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
+import { Today } from './Today';
 import { showcase, topics } from './topics';
 import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
-const PLACEHOLDERS = topics.flatMap((t) => t.examples.slice(0, 2).map((e) => e.input)).filter((p) => p.length < 32);
+const PLACEHOLDERS = mixed(topics.filter((t) => t.live), topics.filter((t) => !t.live));
+/** Two examples from each topic, going back and forth between everyday questions and maths. */
+function mixed(a: TopicModule[], b: TopicModule[]): string[] {
+  const [x, y] = [a, b].map((ts) => [0, 1].flatMap((i) => ts.flatMap((t) => t.examples[i]?.input ?? [])).filter((p) => p.length < 32));
+  return Array.from({ length: Math.max(x.length, y.length) }, (_, i) => [x[i % x.length], y[i % y.length]]).flat();
+}
+
 /** The whole app: one box, and whatever it recognises plays out underneath. */
 export default function App() {
   // A share link's question wins over the one remembered from last time
   const [input, setInput] = useStoredState('input', '', sharedQuestion);
-  const debounced = useDebounced(input, 300);
-  const result = useMemo(() => route(debounced, topics), [debounced]);
+  // Quick answers follow every keystroke. Worked solutions wait for a short pause, so the animation isn't
+  // restarted by every letter.
+  const settled = useDebounced(input, 180);
+  const instant = useMemo(() => route(input, topics), [input]);
+  const live = instant.kind !== 'match' || !!instant.module.live;
+  const debounced = instant.kind === 'empty' || (live && instant.kind === 'match') ? input : settled;
+  const latest = useMemo(() => (debounced === input ? instant : route(debounced, topics)), [debounced, input, instant]);
+  // Half-typed words often mean nothing for a moment ("5 miles in k…"): keep the last answer up, dimmed,
+  // rather than jumping back to the start screen and out again
+  const { result, held } = useHeld(latest);
   const matched = result.kind === 'match';
   const big = !matched;
+  const suggestions = useMemo(() => (result.kind === 'error' || held ? suggest(input, showcase) : []), [result, held, input]);
   const { header, headerHeight, hidden, handlers } = useHideOnScroll(matched, input);
   const main = useRef<HTMLElement>(null);
   useScrollKeys(main);
-  useEffect(() => syncAddress(matched ? debounced : null), [matched, debounced]);
+  useEffect(() => syncAddress(matched && !held ? debounced : null), [matched, held, debounced]);
   // "Try one like this": a fresh question of the same kind, from the top
   const practice = useMemo(
     () => ({
@@ -45,8 +64,8 @@ export default function App() {
   useEffect(() => {
     if (!startPending || input !== debounced) return;
     setStartPending(false);
-    if (matched) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-  }, [startPending, input, debounced, matched]);
+    if (matched && !held) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+  }, [startPending, input, debounced, matched, held]);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
@@ -77,7 +96,7 @@ export default function App() {
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.15 } }}
                 className="mb-6 text-center text-3xl font-semibold tracking-tight [text-shadow:0_0_10px_rgb(255_255_255/0.25),0_0_32px_rgb(255_255_255/0.35)] sm:text-5xl"
               >
-                What are we solving?
+                What do you want to know?
               </motion.h1>
             )}
           </AnimatePresence>
@@ -86,7 +105,9 @@ export default function App() {
             onChange={setInput}
             onSubmit={() => setStartPending(true)}
             badge={matched ? result.badge : undefined}
-            error={result.kind === 'error' && input === debounced ? result.message : undefined}
+            // With something to suggest, plain words get suggestions rather than being told off about missing signs
+            error={result.kind === 'error' && input === debounced && !(suggestions.length && /^[\p{L}\s']+$/u.test(input)) ? result.message : undefined}
+            suggestions={suggestions}
             placeholders={PLACEHOLDERS}
             big={big}
           />
@@ -108,12 +129,13 @@ export default function App() {
         <AnimatePresence mode="wait">
           {result.kind === 'match' && (
             <motion.div
-              key={`${result.module.id}:${debounced}`}
+              // Quick answers update in place; a worked solution starts afresh for each question
+              key={result.module.live ? result.module.id : `${result.module.id}:${result.question}`}
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12, transition: { duration: 0.15 } }}
               transition={SPRING_SOFT}
-              className="mt-6"
+              className={cx('mt-6 transition-[filter] duration-200', held && 'opacity-60 brightness-50')}
             >
               <PracticeContext.Provider value={practice}>
                 <result.module.Scene problem={result.problem} />
@@ -121,10 +143,25 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        {!input && <Today onPick={setInput} />}
         </div>
       </main>
     </div>
   );
+}
+
+const HOLD = 900; // ms
+
+/** The latest result, except that an answer outlives an unrecognised question for a moment (`held`). */
+function useHeld(latest: Route): { result: Route; held: boolean } {
+  const [last, setLast] = useState<Route | null>(null);
+  useEffect(() => {
+    if (latest.kind !== 'error') return setLast(latest.kind === 'match' ? latest : null);
+    const t = setTimeout(() => setLast(null), HOLD);
+    return () => clearTimeout(t);
+  }, [latest]);
+  const held = latest.kind === 'error' && last !== null;
+  return { result: held ? last : latest, held };
 }
 
 const NUDGE = 6; // pixels of scrolling in one direction before the bar reacts

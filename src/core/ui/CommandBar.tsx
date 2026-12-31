@@ -27,12 +27,14 @@ interface Props {
   onSubmit: () => void;
   badge?: string;
   error?: string;
+  /** Ways to finish what's being typed. */
+  suggestions?: string[];
   placeholders: string[];
   big: boolean;
 }
 
 /** The one input box: type anything, see what it was recognised as. */
-export function CommandBar({ value, onChange, onSubmit, badge, error, placeholders, big }: Props) {
+export function CommandBar({ value, onChange, onSubmit, badge, error, suggestions = [], placeholders, big }: Props) {
   const ref = useRef<HTMLInputElement>(null);
   const fade = useOverflowFade(ref, value);
   const [focused, setFocused] = useState(false);
@@ -175,7 +177,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
                 else ref.current?.blur();
               }
             }}
-            aria-label="Type a maths problem"
+            aria-label="Ask anything, or type a maths problem"
             aria-invalid={!!error}
             spellCheck={false}
             autoCapitalize="off"
@@ -272,6 +274,35 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, placeholde
             <motion.p layout="position" className="px-4 pt-2.5 text-sm text-bad">
               {error}
             </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {suggestions.length > 0 && (
+          <motion.div
+            key="suggestions"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }}
+            transition={{ height: SPRING, opacity: { duration: 0.2 } }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-wrap gap-1.5 px-3 pt-3 pb-1" role="group" aria-label="Suggestions">
+              {suggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => {
+                    onChange(s);
+                    place(s.length);
+                  }}
+                  className="max-w-full truncate rounded-full border border-line bg-surface px-3 py-1.5 font-mono text-[13px] text-muted hover:border-accent/60 hover:text-fg"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

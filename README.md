@@ -1,6 +1,8 @@
 # Maths Visualiser
 
-One box, any GCSE problem. Type an inequality, equation, quadratic, cubic, straight line, triangle, graph inequalities or a frequency tree question, and the working plays out step by step: terms slide across the sign, cancel, merge and flip.
+One box for GCSE maths and everyday questions, answered as you type.
+
+**Maths:** type an inequality, equation, quadratic, cubic, straight line, triangle, graph inequalities or a frequency tree question, and the working plays out step by step: terms slide across the sign, cancel, merge and flip.
 
 ```bash
 npm install
@@ -9,9 +11,34 @@ npm test         # unit tests for all the maths
 npm run build    # typecheck + production build into dist/
 ```
 
+**Everything else:** the time anywhere, weather, dates, units, currency, sums, definitions, or just a person, place or thing to look up.
+
 ## What you can type
 
 One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or hover it and press Enter) for every example.
+
+### Everyday
+
+These update on every keystroke. Half-typed questions get suggestions for how to finish them.
+
+| Topic | Try typing |
+| --- | --- |
+| Time | `time`, `time in Tokyo`, `3pm London in New York`, `time difference between London and Dubai` |
+| Weather | `weather`, `weather in Paris`, `sunset in Sydney`, or just a city |
+| Dates | `today`, `days until Christmas`, `what day was 20 July 1969`, `90 days from now`, `born 4 May 2008` |
+| Calculator | `12 * 7 + 3`, `(2 + 3) × 4²`, `6!` |
+| Units | `5 miles in km`, `72 F to C`, `5 ft 11 in cm`, `250 grams` |
+| Currency | `£50 in euros`, `GBP to USD`, `€100` |
+| Look it up | `who is Ada Lovelace`, `what is photosynthesis`, `Eiffel Tower`, `wiki red panda` |
+| Dictionary | `define serendipity`, `what does ephemeral mean` |
+| Timer | `timer 5 minutes`, `pomodoro`, `stopwatch` (Enter or Space starts and pauses) |
+| Colours | `#8b8cf8`, `rgb(45, 212, 191)`, `turquoise` |
+| Coins & dice | `flip a coin`, `roll 3d6`, `random number 1 to 100`, `pick pizza, tacos or sushi` |
+| Moon | `moon phase`, `next full moon` |
+
+Most of this is worked out in the browser. Four topics ask a free service that needs no key, straight from the browser: weather and place names ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), currency ([Frankfurter](https://frankfurter.dev/), daily European Central Bank rates), definitions ([Free Dictionary](https://dictionaryapi.dev/)) and look-ups (Wikipedia). They're only sent text that has been recognised as a question for them. `src/typing.test.ts` types every example a letter at a time to check that half-typed maths isn't.
+
+### Maths
 
 | Topic | Try typing |
 | --- | --- |
@@ -52,6 +79,7 @@ src/
     steps/           Step/Token types, useStepper, Stage (the animated working), MathLine
     ui/              CommandBar, TopicBar, CheckBar, primitives, hooks
     viz/             NumberLine, Plot, Chart
+    live/            a ticking clock, places and time zones, data from the internet that keeps up with typing
     router.ts        asks each topic whether it recognises the input
   topics/<topic>/
     logic/           pure solvers returning Step[] with animation frames (+ *.test.ts)
@@ -68,7 +96,8 @@ Solvers don't output strings: they mutate a `Workspace` whose terms have stable 
 1. Write pure logic in `src/topics/<id>/logic/` returning `Step[]`. Use `Workspace` for algebra so you get frames for free. Add tests next to it.
 2. Write a `Scene` component using `useStepper`, `Stage`, `CheckBar` and the `core/viz` pieces.
 3. Export a `TopicModule` (with `recognise()` and examples) from `index.ts` and add it to `src/topics.ts`.
-4. `src/topics.test.ts` checks that every example routes to its own topic, and `src/frames.test.ts` checks every animation frame. Both pick up new topics automatically.
+4. For a quick answer rather than a worked solution, skip the steps and set `live: true`: the Scene then updates in place on every keystroke (`Answer.tsx` has the building blocks, `useRemote` fetches data).
+5. `src/topics.test.ts` checks that every example routes to its own topic, and `src/frames.test.ts` checks every animation frame. Both pick up new topics automatically.
 
 ## Deploying
 

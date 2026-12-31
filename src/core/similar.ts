@@ -13,6 +13,12 @@ export function similarQuestion(input: string, topics: TopicModule[], rand: () =
   const original = route(input, topics);
   if (original.kind !== 'match') return null;
   const module = original.module;
+  // There may be hundreds of attempts, so leave out the quick-answer topics until there's one worth using
+  const rivals = module.live ? topics : topics.filter((t) => !t.live);
+  const stillOurs = (q: string) => {
+    const r = route(q, topics);
+    return r.kind === 'match' && r.module === module;
+  };
   const steps = stepsOf(original.problem);
   const shape = shapeOf(steps);
   const start = performance.now();
@@ -24,16 +30,21 @@ export function similarQuestion(input: string, topics: TopicModule[], rand: () =
     if (!candidate || candidate === input || (!custom && !sameRelations(input, candidate))) continue;
     let r;
     try {
-      r = route(candidate, topics);
+      r = route(candidate, rivals);
     } catch {
       continue;
     }
     if (r.kind !== 'match' || r.module !== module) continue;
     // A topic's own generator already keeps the structure; otherwise check the method came out the same
-    if (custom) return candidate;
+    if (custom) {
+      if (stillOurs(candidate)) return candidate;
+      continue;
+    }
     const s = stepsOf(r.problem);
     // Last resort (the last few attempts): the same topic will do, even if the method changes a little
-    if (attempt >= 500 || (s.length === steps.length && (!strict || shapeOf(s) === shape))) return candidate;
+    if (attempt >= 500 || (s.length === steps.length && (!strict || shapeOf(s) === shape))) {
+      if (stillOurs(candidate)) return candidate;
+    }
   }
   return null;
 }

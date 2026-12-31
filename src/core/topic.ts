@@ -21,6 +21,11 @@ export interface TopicModule<P = any> {
    * problem but something is wrong, so the message can be shown.
    */
   recognise(input: string): { problem: P; badge?: string } | null;
+  /**
+   * Set for quick answers rather than worked solutions: they show on every keystroke instead of after a
+   * pause, and the Scene stays put and updates as its problem changes instead of starting again.
+   */
+  live?: boolean;
   Scene: ComponentType<{ problem: P }>;
   /**
    * Optional: write a new question like this one, for "Try one like this", when swapping in random
