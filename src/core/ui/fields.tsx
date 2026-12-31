@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cx } from './primitives';
@@ -37,7 +38,7 @@ export function NumberField({ value, onChange, label, big, prefix, suffix, min =
 /** A number written so it can be read back: no commas, no exponent, no floating-point noise. */
 export const plain = (v: number) => {
   const n = Number(v.toPrecision(10));
-  return Math.abs(n) >= 1e15 || (n !== 0 && Math.abs(n) < 1e-6) ? n.toLocaleString('en-US', { useGrouping: false, maximumSignificantDigits: 6 }) : String(n);
+  return Math.abs(n) >= 1e15 || (n !== 0 && Math.abs(n) < 1e-6) ? n.toLocaleString(LOCALE, { useGrouping: false, maximumSignificantDigits: 6 }) : String(n);
 };
 
 export function Select({ value, onChange, label, children }: { value: string; onChange: (v: string) => void; label: string; children: ReactNode }) {

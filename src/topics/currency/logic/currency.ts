@@ -1,3 +1,4 @@
+import { LOCALE, by } from '@/core/region';
 import { getJson } from '@/core/live/useRemote';
 
 export interface Money {
@@ -38,6 +39,8 @@ export const CURRENCIES: Record<string, [string, string]> = {
   PHP: ['Philippine peso', 'philippine peso'],
   ISK: ['Icelandic króna', 'icelandic krona'],
 };
+/** The money used here. */
+export const HOME = by('USD', 'GBP');
 const SIGNS: Record<string, string> = { '£': 'GBP', $: 'USD', '€': 'EUR', '¥': 'JPY', '₹': 'INR', '₩': 'KRW', '₺': 'TRY', '₪': 'ILS', a$: 'AUD', c$: 'CAD', us$: 'USD', nz$: 'NZD', hk$: 'HKD' };
 const WORDS = new Map<string, string>(Object.entries(SIGNS));
 for (const [code, [, words]] of Object.entries(CURRENCIES)) for (const w of [code.toLowerCase(), ...words.split(',')]) WORDS.set(w, code).set(`${w}s`, code);
@@ -47,7 +50,7 @@ const SCALE: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 
 
 export function readMoney(input: string): Money | null {
   const s = input.trim().toLowerCase().replace(/[?=]+$/, '').replace(/\s+/g, ' ').replace(/^(?:what(?:'s| is) |convert |how much is )/, '').trim();
-  if (/^(?:currency|money|exchange rates?)(?: convert(?:er|or))?$/.test(s)) return { amount: 1, from: 'USD', to: 'EUR' };
+  if (/^(?:currency|money|exchange rates?)(?: convert(?:er|or))?$/.test(s)) return { amount: 1, from: HOME, to: 'EUR' };
   // £50 · 50 euros · £50 in euros · usd to gbp
   const m = /^((?:us|a|c|nz|hk)?[£$€¥₹₩₺₪])? ?(\d[\d,]*(?:\.\d+)?|\.\d+)?(?: ?(k|m|bn|thousand|million|billion)(?![a-z]))?(?: ?([a-z][a-z ]*?|[£$€¥₹₩₺₪]))??(?: ?(?<![a-z])(?:in|to|into|as)(?: ([a-z£$€¥₹₩₺₪ ]*))?)?$/.exec(s);
   if (!m) return null;
@@ -85,4 +88,4 @@ export async function fetchHistory(from: string, to: string, range: Range, signa
   return { dates, values: dates.map((d) => r.rates[d][to]) };
 }
 export const exchange = (amount: number, from: string, to: string, r: Rates): number | null => (r.perEuro[from] && r.perEuro[to] ? (amount / r.perEuro[from]) * r.perEuro[to] : null);
-export const money = (v: number, code: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(v);
+export const money = (v: number, code: string) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(v);

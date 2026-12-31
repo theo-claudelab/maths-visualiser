@@ -1,10 +1,14 @@
+import { by } from '@/core/region';
+/** Letters American classes use where British ones have something else. Both are understood when typed. */
+const AMERICAN: Record<string, string> = { s: 'd', u: 'v_0', e: 'x', M: '\\tau', dT: '\\Delta T', Ek: '\\text{KE}', Ep: '\\text{PE}', Ee: '\\text{PE}_s' };
+
 /** Everything the equations use: symbol (as LaTeX), what it's called (first one shown), and the unit to work in. */
 const ROWS = `
 F|F|force,resultant force|N
 W|W|weight|N
 m|m|mass|kg
 a|a|acceleration,deceleration|m/s²
-g|g|gravitational field strength,gravity|N/kg
+g|g|${by('acceleration due to gravity,gravitational field strength', 'gravitational field strength,acceleration due to gravity')},gravity|N/kg
 s|s|distance,distance traveled,distance travelled,displacement,how far|m
 h|h|height,depth|m
 v|v|speed,velocity,final speed,final velocity,wave speed,average speed,how fast|m/s
@@ -73,6 +77,8 @@ dur|t|duration,time,length|s`;
 export interface Quantity {
   key: string;
   tex: string;
+  /** Every letter for it, whichever is being shown. */
+  typed: string[];
   names: string[];
   unit: string;
 }
@@ -81,7 +87,7 @@ export const QUANTITIES: Record<string, Quantity> = Object.fromEntries(
     .split('\n')
     .map((r) => {
       const [key, tex, names, unit] = r.split('|');
-      return [key, { key, tex, names: names.split(','), unit }];
+      return [key, { key, tex: by(AMERICAN[key] ?? tex, tex), typed: [tex, AMERICAN[key] ?? tex], names: names.split(','), unit }];
     }),
 );
 
@@ -116,22 +122,23 @@ function eq(subject: SubjectId, text: string, examples: string[], extra: Partial
   return { subject, left, right: parts, number, examples, ...extra };
 }
 
+const ON_EARTH = `On Earth, $g = 9.8${by('\\text{ m/s}^2', '\\text{ N/kg}')}$.`;
 /** In the order they're tried, so the everyday reading of a question comes first. */
 export const EQUATIONS: Equation[] = [
   eq('physics', 'F = m a', ['mass 1200 kg, acceleration 3 m/s², find the force', '60 N force acts on a 12 kg mass. find the acceleration']),
   eq('physics', 's = v t', ['distance 100 m, time 12.5 s, find the speed', 'speed 30 m/s, time 2 min, find the distance']),
   eq('physics', 'a = v u t', ['speeds up from 10 m/s to 30 m/s in 5 s. find the acceleration'], { special: 'acceleration' }),
   eq('physics', 'v = u a s', ['initial speed 5 m/s, acceleration 2 m/s², distance 36 m, find the final speed'], { special: 'suvat' }),
-  eq('physics', 'W = m g', ['find the weight of a 70 kg person'], { note: "On Earth, $g = 9.8\\text{ N/kg}$. (Some exams use 10: they'll say.)" }),
+  eq('physics', 'W = m g', ['find the weight of a 70 kg person'], { note: `${ON_EARTH} (Some exams use 10: they'll say.)` }),
   eq('physics', 'Wd = F s', ['force 50 N, distance 4 m, find the work done']),
   eq('physics', 'Ek = 1/2 m v^2', ['mass 2 kg, speed 10 m/s, find the kinetic energy', 'kinetic energy 400 J, mass 8 kg, find the speed']),
-  eq('physics', 'Ep = m g h', ['mass 5 kg, height 20 m, find the gravitational potential energy'], { note: 'On Earth, $g = 9.8\\text{ N/kg}$.' }),
+  eq('physics', 'Ep = m g h', ['mass 5 kg, height 20 m, find the gravitational potential energy'], { note: ON_EARTH }),
   eq('physics', 'mom = m v', ['mass 1500 kg, velocity 20 m/s, find the momentum']),
   eq('physics', 'F = k e', ['spring constant 40 N/m, extension 15 cm, find the force']),
   eq('physics', 'Ee = 1/2 k e^2', ['spring constant 200 N/m, extension 0.1 m, find the elastic potential energy']),
   eq('physics', 'M = F d', ['force 20 N, distance from the pivot 0.5 m, find the torque']),
   eq('physics', 'p = F / A', ['force 600 N, area 0.03 m², find the pressure']),
-  eq('physics', 'p = h rho g', ['depth 10 m, density 1000 kg/m³, find the pressure'], { note: 'This is the pressure from the liquid alone. On Earth, $g = 9.8\\text{ N/kg}$.' }),
+  eq('physics', 'p = h rho g', ['depth 10 m, density 1000 kg/m³, find the pressure'], { note: `This is the pressure from the liquid alone. ${ON_EARTH}` }),
   eq('physics', 'rho = m / Vol', ['mass 5400 kg, volume 2 m³, find the density']),
   eq('physics', 'V = I R', ['voltage 12 V, current 2 A, find the resistance', 'current 0.5 A, resistance 24 Ω, find the voltage']),
   eq('physics', 'P = V I', ['voltage 120 V, current 10 A, find the power']),

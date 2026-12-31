@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Remote } from '../live/useRemote';
 import { AlertIcon, CheckIcon } from './icons';
 import { Button, cx, Panel } from './primitives';
+import { sayNode } from './say';
 
 /** The main column plus an optional side one, like the worked solutions. */
 export function AnswerLayout({ children, side }: { children: ReactNode; side?: ReactNode }) {
@@ -18,9 +19,9 @@ export function AnswerLayout({ children, side }: { children: ReactNode; side?: R
 export function Headline({ label, value, note, dim }: { label?: ReactNode; value: ReactNode; note?: ReactNode; dim?: boolean }) {
   return (
     <div className={cx('py-3 text-center transition-opacity duration-200', dim && 'opacity-50')}>
-      {label && <p className="mb-2 text-sm text-muted">{label}</p>}
+      {label && <p className="mb-2 text-sm text-muted">{sayNode(label)}</p>}
       <p className="text-4xl leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-6xl">{value}</p>
-      {note && <p className="mt-3 text-sm text-muted">{note}</p>}
+      {note && <p className="mt-3 text-sm text-muted">{sayNode(note)}</p>}
     </div>
   );
 }
@@ -31,7 +32,7 @@ export function Facts({ items }: { items: { label: ReactNode; value: ReactNode; 
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {items.map((f, i) => (
         <div key={i} className={cx('min-w-0 rounded-2xl border px-3.5 py-2.5', f.active ? 'border-accent/50 bg-accent-soft' : 'border-line bg-surface-2/60')}>
-          <dt className="text-xs text-muted">{f.label}</dt>
+          <dt className="text-xs text-muted">{sayNode(f.label)}</dt>
           <dd className="mt-0.5 font-medium break-words tabular-nums">{f.copy ? <Copyable text={f.copy}>{f.value}</Copyable> : f.value}</dd>
         </div>
       ))}

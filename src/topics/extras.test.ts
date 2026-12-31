@@ -10,7 +10,7 @@ import { free, put, reply, turn, winner } from './games/logic/noughts';
 import type { Board } from './games/logic/noughts';
 import { daily, puzzle, seeded, solve } from './games/logic/numbers';
 import { ANSWER_COUNT, isWord, keyMarks, mark, randomWord, wordOfTheDay } from './games/logic/wordle';
-import { comingUp, federalHolidays, holidayQuestion, readHolidays } from './holidays/logic/holidays';
+import { comingUp, holidaysOf, holidayQuestion, readHolidays } from './holidays/logic/holidays';
 import { nextQuestion, open, seedsOf } from './practice/logic/bank';
 import { MIXES, SKILLS, practiceQuestion, readPractice, secondGo } from './practice/logic/practice';
 import type { Session } from './practice/logic/practice';
@@ -32,14 +32,21 @@ describe('holidays', () => {
   it.each([
     [2026, '2026-01-01 2026-01-19 2026-02-16 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-10-12 2026-11-11 2026-11-26 2026-12-25'],
     [2027, '2027-01-01 2027-01-18 2027-02-15 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-10-11 2027-11-11 2027-11-25 2027-12-24'],
-  ] as const)('%s', (y, want) => expect(federalHolidays(y).map((h) => iso(h.observed)).join(' ')).toBe(want));
+  ] as const)('%s', (y, want) => expect(holidaysOf('us', y).map((h) => iso(h.observed)).join(' ')).toBe(want));
+  // As published on GOV.UK
+  it.each([
+    [2026, 'england', '2026-01-01 2026-04-03 2026-04-06 2026-05-04 2026-05-25 2026-08-31 2026-12-25 2026-12-28'],
+    [2027, 'scotland', '2027-01-01 2027-01-04 2027-03-26 2027-05-03 2027-05-31 2027-08-02 2027-11-30 2027-12-27 2027-12-28'],
+  ] as const)('%s in %s', (y, where, want) => expect(holidaysOf(where, y).map((h) => iso(h.date)).join(' ')).toBe(want));
   it('knows what is next, over new year too', () => {
-    expect(comingUp(new Date(2026, 11, 31, 15))[0]).toMatchObject({ name: "New Year's Day" });
-    expect(iso(comingUp(new Date(2026, 11, 25, 15))[0].date)).toBe('2026-12-25');
+    expect(comingUp('us', new Date(2026, 11, 31, 15))[0]).toMatchObject({ name: "New Year's Day" });
+    expect(iso(comingUp('us', new Date(2026, 11, 25, 15))[0].date)).toBe('2026-12-25');
   });
   it('reads back what its controls write', () => {
-    for (const y of [null, 2026, 2031]) expect(readHolidays(holidayQuestion(y))).toEqual({ year: y });
-    for (const q of ['when is the next holiday?', 'holidays', 'bank holidays', 'us holidays']) expect(readHolidays(q), q).toEqual({ year: null });
+    for (const y of [null, 2026, 2031]) expect(readHolidays(holidayQuestion({ where: 'us', year: y }))).toEqual({ where: 'us', year: y });
+    for (const q of ['when is the next holiday?', 'holidays', 'us holidays']) expect(readHolidays(q), q).toEqual({ where: 'us', year: null });
+    for (const where of ['england', 'scotland', 'ni'] as const) expect(readHolidays(holidayQuestion({ where, year: 2027 }))).toEqual({ where, year: 2027 });
+    expect(readHolidays('bank holidays')).toEqual({ where: 'england', year: null });
     for (const q of ['holiday', 'holidays in spain']) expect(readHolidays(q), q).toBeNull();
   });
 });

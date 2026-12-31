@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useState } from 'react';
 import { useAsk } from '@/core/ask';
 import { AnswerLayout, Copyable, Headline } from '@/core/ui/Answer';
@@ -10,7 +11,7 @@ export function RomanScene({ problem: { value, from } }: { problem: Roman }) {
   const ask = useAsk();
   const text = toRoman(value);
   const [draft, setDraft] = useState<string | null>(null);
-  const answer = from === 'number' ? text : value.toLocaleString('en-US', { useGrouping: value > 9999 });
+  const answer = from === 'number' ? text : value.toLocaleString(LOCALE, { useGrouping: value > 9999 });
   return (
     <AnswerLayout>
       <Headline label={from === 'number' ? `${value} in Roman numerals` : `${text} in numbers`} value={<Copyable text={answer}>{answer}</Copyable>} />

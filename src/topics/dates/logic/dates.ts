@@ -1,3 +1,4 @@
+import { uk, by } from '@/core/region';
 /** Calendar dates are Dates at local midnight; whole-day sums go through UTC so clock changes can't upset them. */
 export type DateQuery =
   | { kind: 'today' }
@@ -35,8 +36,15 @@ export function easter(y: number): Date {
   return day(y, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
 
-/** Weeks start on Sunday, and week 1 is the one with January 1. */
-export const weekNumber = (d: Date) => 1 + Math.floor((dayOfYear(d) - 1 + day(d.getFullYear(), 0, 1).getDay()) / 7);
+/**
+ * American weeks start on Sunday, and week 1 is the one with January 1. British ones start on Monday, and
+ * week 1 has the year's first Thursday.
+ */
+export function weekNumber(d: Date): number {
+  if (!uk) return 1 + Math.floor((dayOfYear(d) - 1 + day(d.getFullYear(), 0, 1).getDay()) / 7);
+  const thursday = addDays(d, 3 - ((d.getDay() + 6) % 7));
+  return 1 + Math.floor(daysBetween(day(thursday.getFullYear(), 0, 1), thursday) / 7);
+}
 export const dayOfYear = (d: Date) => daysBetween(day(d.getFullYear(), 0, 1), d) + 1;
 export const daysInYear = (y: number) => daysBetween(day(y, 0, 1), day(y + 1, 0, 1));
 
@@ -79,7 +87,7 @@ const FIXED: [RegExp, string, (y: number) => Date][] = [
   [/^(?:columbus|indigenous peoples?'?s?'?) day$/, "Columbus Day / Indigenous Peoples' Day", (y) => nthWeekday(y, 9, 1, 2)],
   [/^veterans?'?s?'? day$/, 'Veterans Day', (y) => day(y, 10, 11)],
   [/^election day$/, 'Election Day', (y) => addDays(nthWeekday(y, 10, 1, 1), 1)],
-  [/^mother'?s'? day$/, "Mother's Day", (y) => nthWeekday(y, 4, 0, 2)],
+  [/^(?:mother'?s'? day|mothering sunday)$/, "Mother's Day", (y) => (uk ? addDays(easter(y), -21) : nthWeekday(y, 4, 0, 2))],
   [/^father'?s'? day$/, "Father's Day", (y) => nthWeekday(y, 5, 0, 3)],
   [/^groundhog day$/, 'Groundhog Day', (y) => day(y, 1, 2)],
   [/^cinco de mayo$/, 'Cinco de Mayo', (y) => day(y, 4, 5)],
@@ -89,11 +97,11 @@ const FIXED: [RegExp, string, (y: number) => Date][] = [
   [/^halloween$/, 'Halloween', (y) => day(y, 9, 31)],
   [/^valentine'?s?(?: day)?$/, "Valentine's Day", (y) => day(y, 1, 14)],
   [/^(?:bonfire|guy fawkes) night$/, 'Bonfire Night', (y) => day(y, 10, 5)],
-  [/^st\.? patrick'?s day$/, "St. Patrick's Day", (y) => day(y, 2, 17)],
+  [/^st\.? patrick'?s day$/, by("St. Patrick's Day", "St Patrick's Day"), (y) => day(y, 2, 17)],
   [/^pi day$/, 'Pi Day', (y) => day(y, 2, 14)],
   [/^easter(?: sunday)?$/, 'Easter Sunday', easter],
   [/^good friday$/, 'Good Friday', (y) => addDays(easter(y), -2)],
-  [/^(?:mardi gras|fat tuesday|pancake day|shrove tuesday)$/, 'Mardi Gras', (y) => addDays(easter(y), -47)],
+  [/^(?:mardi gras|fat tuesday|pancake day|shrove tuesday)$/, by('Mardi Gras', 'Pancake Day'), (y) => addDays(easter(y), -47)],
 ];
 
 type Lean = 'next' | 'last';
@@ -136,10 +144,15 @@ export function readDate(text: string, now: Date, lean: Lean = 'next'): Read | n
   if ((m = /^(\d{1,2})(?:st|nd|rd|th)?(?: of)? ([a-z]+)\.?(?:,? (\d{4}))?$/.exec(s))) [mo, d, y] = [month(m[2]), Number(m[1]), m[3]];
   else if ((m = /^([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?$/.exec(s))) [mo, d, y] = [month(m[1]), Number(m[2]), m[3]];
   else if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) [y, mo, d] = [m[1], Number(m[2]) - 1, Number(m[3])];
-  else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s))) [mo, d, y] = Number(m[1]) > 12 ? [Number(m[2]) - 1, Number(m[1]), m[3]] : [Number(m[1]) - 1, Number(m[2]), m[3]]; // month first, unless it can't be
+  else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s))) {
+    // 3/4 is March 4 in America and 3 April in Britain, unless it can only be one of them
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    const monthFirst = uk ? b > 12 && a <= 12 : a <= 12;
+    [mo, d, y] = monthFirst ? [a - 1, b, m[3]] : [b - 1, a, m[3]];
+  }
   else return null;
   if (mo === -1 && /[a-z]/.test(s)) return null;
-  if (mo < 0 || mo > 11) throw new DateError('Months go from 1 to 12 (dates are month/day/year).');
+  if (mo < 0 || mo > 11) throw new DateError(`Months go from 1 to 12 (dates are ${by('month/day', 'day/month')}/year).`);
   const valid = (x: Date) => x.getMonth() === mo && x.getDate() === d;
   if (d < 1 || !valid(day(y ? Number(y) : 2000, mo, d))) throw new DateError(`${MONTHS[mo][0].toUpperCase()}${MONTHS[mo].slice(1)}${y ? ` ${y}` : ''} doesn't have a day ${d}.`);
   if (y) return { date: day(Number(y), mo, d), name: null };
@@ -195,10 +208,10 @@ export function readDates(input: string, now = new Date()): DateQuery | null {
   return r && { kind: 'date', ...r };
 }
 
-/** The weeks of a month, Sunday first, padded with nulls. */
+/** The weeks of a month, starting on Sunday or Monday, padded with nulls. */
 export function monthGrid(d: Date): (Date | null)[] {
   const first = day(d.getFullYear(), d.getMonth(), 1);
-  const lead = first.getDay();
+  const lead = uk ? (first.getDay() + 6) % 7 : first.getDay();
   const count = day(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   return [...Array<null>(lead).fill(null), ...Array.from({ length: count }, (_, i) => addDays(first, i))];
 }

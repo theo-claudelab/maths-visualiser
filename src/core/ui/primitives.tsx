@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useId } from 'react';
 import { SPRING_SNAPPY } from './motion';
+import { sayNode } from './say';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 export { cx };
@@ -12,6 +13,7 @@ export function Button({
   variant = 'secondary',
   size = 'md',
   className,
+  children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' }) {
   return (
@@ -27,7 +29,9 @@ export function Button({
         className,
       )}
       {...rest}
-    />
+    >
+      {sayNode(children)}
+    </button>
   );
 }
 
@@ -36,7 +40,7 @@ export function Card({ title, actions, children, className }: { title?: ReactNod
     <section className={cx('rounded-2xl border border-line bg-surface shadow-card', className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
-          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">{title}</h2>
+          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">{sayNode(title)}</h2>
           {actions && <div className="flex items-center gap-1.5">{actions}</div>}
         </header>
       )}
@@ -84,7 +88,7 @@ export function Segmented<T extends string>({
                 transition={SPRING_SNAPPY}
               />
             )}
-            <span className="relative">{o.label}</span>
+            <span className="relative">{sayNode(o.label)}</span>
           </button>
         );
       })}
@@ -102,7 +106,7 @@ export function Chip({ children, onClick, active }: { children: ReactNode; onCli
         active ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:border-accent/50 hover:text-fg',
       )}
     >
-      {children}
+      {sayNode(children)}
     </button>
   );
 }
@@ -135,7 +139,7 @@ export function Panel({ title, actions, children, className }: { title?: ReactNo
       {(title || actions) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {/* On a narrow screen the actions drop under the title rather than running off the edge */}
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{sayNode(title)}</h3>
           {actions && <div className="flex max-w-full min-w-0 items-center gap-1">{actions}</div>}
         </header>
       )}

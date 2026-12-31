@@ -1,3 +1,4 @@
+import { say } from '@/core/region';
 import { AnimatePresence, motion } from 'motion/react';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useAsk, useToggleKey } from '@/core/ask';
@@ -22,7 +23,7 @@ function Choose() {
   return (
     <AnswerLayout>
       <div className="text-center">
-        <h2 className="text-2xl font-semibold">What do you want to practice?</h2>
+        <h2 className="text-2xl font-semibold">{say('What do you want to practice?')}</h2>
         <p className="mt-1 text-sm text-muted">Ten questions, marked as you go, with full working when you want it.</p>
       </div>
       {going && (
@@ -32,13 +33,13 @@ function Choose() {
       )}
       {[...new Set(SKILLS.map((k) => k.subject))].map((subject) => (
         <section key={subject} aria-label={subject}>
-          <h3 className="mb-2 text-sm font-medium text-muted">{subject}</h3>
+          <h3 className="mb-2 text-sm font-medium text-muted">{say(subject)}</h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[...MIXES, ...SKILLS].filter((k) => k.subject === subject).map((k) => {
               const b = best.find((x) => x.topic === k.id);
               return (
                 <button key={k.id} type="button" onClick={() => ask(practiceQuestion(k.id))} className="min-w-0 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-left backdrop-blur hover:border-accent/50">
-                  <span className="block text-sm font-medium">{k.name}</span>
+                  <span className="block text-sm font-medium">{nameOf(k.id)}</span>
                   <span className={cx('mt-0.5 block text-xs tabular-nums', b?.right === b?.of && b ? 'text-good' : 'text-muted')}>{b ? `Best ${b.right} out of ${b.of}` : 'Not tried yet'}</span>
                 </button>
               );

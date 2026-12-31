@@ -1,3 +1,4 @@
+import { say, by } from '@/core/region';
 import { storedList } from '@/core/stored';
 
 export type Subject = 'Math' | 'Science' | 'Computer science' | 'Languages' | 'English and social studies';
@@ -69,13 +70,13 @@ export function readPractice(input: string): PracticeQuery | null {
   const m = /^(?:practi[cs]e|quiz(?: me)?|test me|revise)(?: (?:on|for|with))?(?: (?:some |my |gcse )?(.+?))?(?: questions?)?$/.exec(s);
   if (!m) return null;
   if (!m[1]) return { topic: null };
-  const names = (k: { name: string; also?: string }) => [k.name.toLowerCase(), ...(k.also?.split(',') ?? [])];
+  const names = (k: { name: string; also?: string }) => [k.name.toLowerCase(), say(k.name).toLowerCase(), ...(k.also?.split(',') ?? [])];
   const all = ALL;
   const topic = all.find((k) => names(k).includes(m[1]) || k.id === m[1]) ?? all.find((k) => names(k).some((n) => n.startsWith(m[1])));
   return topic ? { topic: topic.id } : null;
 }
-export const nameOf = (id: string) => ALL.find((k) => k.id === id)?.name ?? id;
-export const practiceQuestion = (id: string | null) => (id ? `practice ${id === 'mixed' ? 'mixed' : nameOf(id).toLowerCase()}` : 'practice');
+export const nameOf = (id: string) => say(ALL.find((k) => k.id === id)?.name ?? id);
+export const practiceQuestion = (id: string | null) => `${by('practice', 'practise')}${id ? ` ${id === 'mixed' ? 'mixed' : nameOf(id).toLowerCase()}` : ''}`;
 
 export type Mark = 'right' | 'wrong';
 export interface Asked {

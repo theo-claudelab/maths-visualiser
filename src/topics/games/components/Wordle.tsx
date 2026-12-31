@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useEffect, useRef, useState } from 'react';
 import { useFlash } from '@/core/ui/fields';
 import { useStoredState } from '@/core/ui/hooks';
@@ -86,7 +87,7 @@ export function Wordle() {
   const most = Math.max(1, ...stats.wins);
 
   return (
-    <Panel title={extra ? 'Extra word' : `Daily word · ${new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long' })}`} actions={run > 0 && <span className="text-xs text-muted">{run} day{run === 1 ? '' : 's'} in a row</span>}>
+    <Panel title={extra ? 'Extra word' : `Daily word · ${new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}`} actions={run > 0 && <span className="text-xs text-muted">{run} day{run === 1 ? '' : 's'} in a row</span>}>
       <div className="mx-auto grid w-full max-w-60 gap-1.5 sm:max-w-72" role="group" aria-label="Your guesses">
         {Array.from({ length: TRIES }, (_, r) => {
           const guess = guesses[r];

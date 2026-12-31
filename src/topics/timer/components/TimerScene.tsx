@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useState } from 'react';
 import { useAsk, useToggleKey } from '@/core/ask';
 import { useNow } from '@/core/live/useNow';
@@ -59,7 +60,7 @@ function Countdown({ seconds, name }: { seconds: number; name: string }) {
           }}
           className="mx-auto mb-4 block w-full max-w-72 rounded-xl border border-transparent bg-transparent px-3 py-1.5 text-center text-lg font-semibold outline-none placeholder:font-normal placeholder:text-muted hover:border-line focus:border-accent/60"
         />
-        <Dial part={left / (mine?.length ?? seconds * 1000)} text={clockText(Math.ceil(left / 1000))} done={done} status={done ? "Time's up" : going ? `Ends at ${new Date(now + left).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : mine ? 'Paused' : 'Ready'} />
+        <Dial part={left / (mine?.length ?? seconds * 1000)} text={clockText(Math.ceil(left / 1000))} done={done} status={done ? "Time's up" : going ? `Ends at ${new Date(now + left).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}` : mine ? 'Paused' : 'Ready'} />
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button variant="primary" onClick={toggle}>{done ? 'Start again' : going ? 'Pause' : mine ? 'Resume' : 'Start'}</Button>
           {mine && !done && (

@@ -2,9 +2,8 @@ import { WorkedScene } from '@/core/steps/WorkedScene';
 import { Panel, cx } from '@/core/ui/primitives';
 import { Tex } from '@/core/ui/Tex';
 import { QUANTITIES } from '../logic/equations';
-import { equationTex, nameIn } from '../logic/solve';
+import { equationTex, nameIn, shownUnit } from '../logic/solve';
 import type { FormulaProblem } from '../logic/solve';
-import { unitTex } from '../logic/units';
 
 export function FormulaScene({ problem }: { problem: FormulaProblem }) {
   const { equation, target } = problem;
@@ -27,7 +26,7 @@ export function FormulaScene({ problem }: { problem: FormulaProblem }) {
                     <tr key={k} className={cx('border-t border-line', k === target && 'text-accent')}>
                       <td className="py-2 pr-2"><Tex math={QUANTITIES[k].tex} /></td>
                       <td className="py-2 pr-2">{nameIn(equation, k)}{k === target && ' (wanted)'}</td>
-                      <td className="py-2 text-right text-muted">{QUANTITIES[k].unit && k !== 'sc' ? <Tex math={unitTex(QUANTITIES[k].unit)} /> : 'no unit'}</td>
+                      <td className="py-2 text-right text-muted">{QUANTITIES[k].unit && k !== 'sc' ? <Tex math={shownUnit(k, QUANTITIES[k].unit)} /> : 'no unit'}</td>
                     </tr>
                   ))}
                 </tbody>

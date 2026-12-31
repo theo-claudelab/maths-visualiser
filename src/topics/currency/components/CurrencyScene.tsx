@@ -1,3 +1,4 @@
+import { LOCALE, by } from '@/core/region';
 import { useState } from 'react';
 import { useAsk } from '@/core/ask';
 import { useRemote } from '@/core/live/useRemote';
@@ -5,15 +6,15 @@ import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
 import { NumberField, Select, plain } from '@/core/ui/fields';
 import { Button, Panel, Segmented } from '@/core/ui/primitives';
 import { SeriesChart } from '@/core/viz/SeriesChart';
-import { CURRENCIES, RANGES, exchange, fetchHistory, fetchRates, money, moneyQuestion } from '../logic/currency';
+import { HOME, CURRENCIES, RANGES, exchange, fetchHistory, fetchRates, money, moneyQuestion } from '../logic/currency';
 import type { Money, Range } from '../logic/currency';
 
-const MAIN = ['USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'INR', 'NZD'];
-const day = (d: string, year = true) => new Date(`${d}T12:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
+const MAIN = [HOME, 'EUR', by('GBP', 'USD'), 'JPY', 'AUD', 'CAD', 'CHF', 'CNY', 'INR', 'NZD'];
+const day = (d: string, year = true) => new Date(`${d}T12:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
 
 export function CurrencyScene({ problem }: { problem: Money }) {
   const { amount, from } = problem;
-  const to = problem.to ?? (from === 'USD' ? 'EUR' : 'USD');
+  const to = problem.to ?? (from === HOME ? 'EUR' : HOME);
   const ask = useAsk();
   const rates = useRemote('rates', fetchRates, 0);
   if (!rates.data) return <AnswerLayout><Headline label={CURRENCIES[from][0]} value={money(amount, from)} /><Waiting remote={rates} what="today's exchange rates" /></AnswerLayout>;

@@ -1,6 +1,8 @@
+import type { Region } from '@/core/region';
+import { by, region } from '@/core/region';
 import type { CheckResult } from '@/core/steps/types';
 import { nearly, pickFrom, right, unclear, wrong } from '@/core/worked';
-import { ALSO, BIOLOGY, COUNTRIES, ENGLISH, GEOGRAPHY, HISTORY, STATES } from './data';
+import { ALSO, AMERICAN_HISTORY, BIOLOGY, BRITISH_HISTORY, COUNTRIES, ENGLISH, GEOGRAPHY, HISTORY, MORE_ENGLISH, NATIONS, STATES, WORLD_HISTORY } from './data';
 
 export type FactSubject = 'english' | 'us-history' | 'geography' | 'biology';
 export interface Fact {
@@ -10,6 +12,8 @@ export interface Fact {
   more: string;
   /** What kind it is, so practice swaps like for like: a capital for a capital. */
   set: 'term' | 'date' | 'state' | 'country';
+  /** Mostly taught in one of the two, so the other's practice leaves it out. */
+  only?: Region;
 }
 export interface FactProblem {
   subject: FactSubject;
@@ -28,14 +32,20 @@ const capitals = (s: string, set: 'state' | 'country'): Fact[] =>
     return { ask: `What is the capital of ${place}${set === 'state' && ['Georgia', 'Washington', 'New York'].includes(place) ? ' (the state)' : ''}?`, answer: city, names: [`capital of ${place}`, `${place} capital`], more: place === 'Georgia' ? 'Georgia is also a country, and its capital is **Tbilisi**.' : place === 'New York' ? 'New York City is the biggest city, but not the capital.' : place === 'Washington' ? "For the country's capital, that's **Washington, D.C.**" : '', set };
   });
 
+const taught = (only: Region, facts: Fact[]) => facts.map((f) => ({ ...f, only }));
+// The first forty of these are American, apart from the ones that mattered everywhere
+const EVERYWHERE = /Declaration of Independence|D-Day|World War II end|Cuban Missile|land on the moon|September 11|Kennedy/;
+const general = read(HISTORY, 'date').map((f, i): Fact => (i < 40 && !EVERYWHERE.test(f.ask) ? { ...f, only: 'us' } : f));
+const [british, american, world] = [taught('uk', read(BRITISH_HISTORY, 'date')), taught('us', read(AMERICAN_HISTORY, 'date')), read(WORLD_HISTORY, 'date')];
 export const FACTS: Record<FactSubject, Fact[]> = {
-  english: read(ENGLISH, 'term'),
-  'us-history': read(HISTORY, 'date'),
+  english: [...read(ENGLISH, 'term'), ...read(MORE_ENGLISH, 'term')],
+  // Your own come first, so "the civil war" is the one you'd mean
+  'us-history': by([...general, ...american, ...world, ...british], [...british, ...general, ...world, ...american]),
   biology: read(BIOLOGY, 'term'),
-  geography: [...capitals(STATES, 'state'), ...capitals(COUNTRIES, 'country'), ...read(GEOGRAPHY, 'term')],
+  geography: [...taught('us', capitals(STATES, 'state')), ...taught('uk', capitals(NATIONS, 'country')), ...capitals(COUNTRIES, 'country'), ...read(GEOGRAPHY, 'term')],
 };
 /** Words that mean plenty of other things, so they need "what is a …" or more in front. */
-const COMMON = new Set(['theme', 'symbol', 'meter', 'metre', 'climax', 'thesis', 'producer', 'climate', 'columbus', 'constitution', 'reformation', 'waterloo', 'pilgrims', 'plymouth', 'respiration', 'golgi', 'delta', 'verb', 'noun', 'migration', 'nucleus']);
+const COMMON = new Set(['tone', 'mood', 'satire', 'paradox', 'motif', 'analogy', 'resolution', 'conjunction', 'preposition', 'crusades', 'nato', 'eu', 'castro', 'rwanda', 'prohibition', 'restoration', 'suez', 'somme', 'dunkirk', 'titanic', 'european union', 'queen victoria', 'elizabeth i', 'elizabeth ii', 'henry viii', 'charles i', 'charles ii', 'margaret thatcher', 'john brown', 'guy fawkes', 'crystal palace', 'wright brothers', 'theme', 'symbol', 'meter', 'metre', 'climax', 'thesis', 'producer', 'climate', 'columbus', 'constitution', 'reformation', 'waterloo', 'pilgrims', 'plymouth', 'respiration', 'golgi', 'delta', 'verb', 'noun', 'migration', 'nucleus']);
 
 const INDEX = new Map<FactSubject, Map<string, Fact>>();
 function indexOf(subject: FactSubject) {
@@ -64,7 +74,7 @@ export function findFact(input: string, subject: FactSubject): Fact | null {
   if (subject === 'us-history') {
     // "when did the civil war start" and "what year was the boston tea party", but "who won…" isn't a date
     cut(/^(?:when|(?:in |on )?what (?:year|date)) (?:was|were|did|is|happened (?:to )?)\s*/);
-    if (asked) t = t.replace(/ (?:happen|occur|take place|start|begin|began|started|signed|adopted|written|ratified|founded|issued|passed)$/, '').replace(/ (?:ended|finish|finished)$/, ' end');
+    if (asked) t = t.replace(/ (?:happen|occur|take place|start|begin|began|started|signed|sealed|adopted|written|ratified|founded|issued|passed)$/, '').replace(/ (?:ended|finish|finished)$/, ' end');
     else cut(/^(?:date|year) of /);
   } else cut(/^(?:what(?:'s| is| are| was)|define|meaning of|definition of) (?:an? |the )?/);
   t = t.replace(/\b(of )?the /g, (_, o) => o ?? '').replace(/^(?:an? )/, '');
@@ -109,19 +119,19 @@ export function checkFact(f: Fact, typed: string): CheckResult {
 export function solveFact(input: string, subject: FactSubject): FactProblem | null {
   const fact = findFact(input, subject);
   if (!fact) return null;
-  const all = FACTS[subject].filter((f) => f.set === fact.set);
+  const all = FACTS[subject].filter((f) => f.set === fact.set && (f === fact || !f.only || f.only === (fact.only ?? region)));
   if (fact.set === 'date') all.sort((a, b) => Number(a.answer) - Number(b.answer));
   const at = all.indexOf(fact);
   const from = Math.max(0, Math.min(at - 2, all.length - 5));
   return { subject, fact, near: all.slice(from, from + 5), check: (s) => checkFact(fact, s), like: fact.set === 'date' ? 'a year' : fact.set === 'term' ? 'one word or two' : 'a city' };
 }
-export const similarFact = (p: FactProblem, rand: () => number) => pickFrom(FACTS[p.subject].filter((f) => f.set === p.fact.set && f !== p.fact), rand).ask;
-const PAST: Record<string, string> = { begin: 'began', end: 'ended', become: 'became', fall: 'fell', reach: 'reached', break: 'broke', win: 'won', enter: 'entered', resign: 'resigned', post: 'posted', land: 'landed' };
+export const similarFact = (p: FactProblem, rand: () => number) => pickFrom(FACTS[p.subject].filter((f) => (!f.only || f.only === region) && f.set === p.fact.set && f !== p.fact), rand).ask;
+const PAST: Record<string, string> = { begin: 'began', end: 'ended', become: 'became', fall: 'fell', reach: 'reached', break: 'broke', win: 'won', enter: 'entered', resign: 'resigned', post: 'posted', land: 'landed', leave: 'left', open: 'opened', sink: 'sank', get: 'got', set: 'set', ban: 'banned', arrive: 'arrived', make: 'made', join: 'joined', vote: 'voted' };
 /** "In what year did India become independent?" as "India became independent", for the timeline. */
 export function eventOf(f: Fact): string {
   const m = f.ask.match(/^In what year (was|were|did) (.+)\?$/);
   if (!m) return f.answer;
-  const s = m[1] === 'did' ? m[2].replace(new RegExp(`\\b(${Object.keys(PAST).join('|')})\\b`), (v) => PAST[v]) : m[2].replace(/ (founded|adopted|written|ratified|issued|abolished|finished|assassinated|signed|sealed)\b/, ` ${m[1]} $1`);
+  const s = m[1] === 'did' ? m[2].replace(new RegExp(`\\b(${Object.keys(PAST).join('|')})\\b`), (v) => PAST[v]) : m[2].replace(/ (founded|adopted|written|ratified|issued|abolished|finished|assassinated|signed|sealed|passed|defeated|executed|restored|called|announced|sent|launched|won|built|formed)\b/, ` ${m[1]} $1`);
   return s[0].toUpperCase() + s.slice(1);
 }
 /** A short way to type it, for chips. */

@@ -1,3 +1,4 @@
+import { LOCALE, by, say } from '@/core/region';
 import type { CheckResult, Line, Step } from '@/core/steps/types';
 import type { Worked } from '@/core/worked';
 import { leadingNumber, nearly, numberTex, numberText, right, threeFigures, unclear, words, wrong } from '@/core/worked';
@@ -42,10 +43,12 @@ const BY_NAME = new Map<string, string[]>();
 for (const n of NAMES) BY_NAME.set(n.name.toLowerCase(), [...(BY_NAME.get(n.name.toLowerCase()) ?? []), n.key]);
 const NAME = new RegExp(`(?<![a-z])(${[...BY_NAME.keys()].map((n) => n.replace(/[.]/g, '\\.')).join('|')})(?![a-z])`, 'gi');
 const SYMBOLS: Record<string, string[]> = {};
-for (const q of Object.values(QUANTITIES)) {
-  const plain = q.tex.replace('\\rho', 'ρ').replace('\\lambda', 'λ').replace('\\Delta\\theta', 'Δθ').replace('_', '');
+for (const [q, tex] of Object.values(QUANTITIES).flatMap((x) => [...new Set(x.typed)].map((t) => [x, t] as const))) {
+  const plain = tex.replace(/\\text\{([A-Z]+)\}/, '$1').replace('\\Delta T', 'ΔT').replace('\\tau', 'τ').replace('\\rho', 'ρ').replace('\\lambda', 'λ').replace('\\Delta\\theta', 'Δθ').replace('_', '');
   if (!plain.includes('\\')) (SYMBOLS[plain] ??= []).push(q.key);
 }
+SYMBOLS['v₀'] = SYMBOLS.vi = SYMBOLS.v0;
+SYMBOLS.vf = ['v'];
 const kindOf = (key: string) => unitOf(QUANTITIES[key].unit).kind;
 export const factorOf = (key: string, unit: string) => unitOf(unit).factor / unitOf(QUANTITIES[key].unit).factor;
 
@@ -74,10 +77,10 @@ function read(input: string): { mentions: Mention[]; wanted: string[][]; rest: b
     if (scale) end = i + scale[0].length;
     if (u) end += u.length;
     const kind = scale ? 'scale' : (u?.unit.kind ?? 'plain');
-    const fits = (keys: string[]) => keys.filter((k) => kindOf(k) === kind || (kind === 'plain' && ['pixels', 'bits', 'people', 'beats'].includes(kindOf(k))));
+    const fits = (keys: string[]) => keys.filter((k) => kindOf(k) === kind || (k === 'g' && kind === 'acceleration') || (kind === 'plain' && ['pixels', 'bits', 'people', 'beats'].includes(kindOf(k))));
     const before = names.filter((w) => w.at >= last && w.end <= i && !w.used);
     const joined = before.filter((w) => fits(w.keys).length && /^[\s:=]*(?:(?:of|is|was|at|by|to|from|equals)\s+)?(?:an? |the |about )?$/i.test(s.slice(w.end, i))).at(-1);
-    const symbol = /(?<![\p{L}])([\p{L}Δ][a-zθ]?)\s*=\s*$/u.exec(s.slice(last, i));
+    const symbol = /(?<![\p{L}])([\p{L}Δ][a-zA-Zθ0₀]?)\s*=\s*$/u.exec(s.slice(last, i));
     const after = names.find((w) => w.at >= end && w.at <= end + 1 && fits(w.keys).length && !/^\s*(?:of|=|is|:)?\s*[-\d]/.test(s.slice(w.end)));
     const picked = joined ?? after;
     let found: string[] | null = null;
@@ -88,11 +91,17 @@ function read(input: string): { mentions: Mention[]; wanted: string[][]; rest: b
     if (found && !found.length) return null;
     // A bare number needs to say what it is
     if (kind === 'plain' && !found) return null;
+    // Gravity can be given in m/s² as well as N/kg: they're the same thing
+    if (found?.length === 1 && found[0] === 'g') {
+      mentions.push({ value: n.value, unit: 'N/kg', kind: 'field', names: found });
+      last = i = end;
+      continue;
+    }
     mentions.push({ value: scale ? Number(scale[1].replace(/,/g, '')) : n.value, unit: scale ? '1:' : (u?.unit.id ?? ''), kind, names: found });
     last = i = end;
   }
   const wanted = names.filter((w) => !w.used).map((w) => ({ at: w.at, keys: w.keys }));
-  const asked = /(?:find|calculate|work out|what is|what's|\?)\s*(?:the )?([\p{L}Δ][a-zθ]?)\s*[?.]*$/iu.exec(s);
+  const asked = /(?:find|calculate|work out|what is|what's|\?)\s*(?:the )?([\p{L}Δ][a-zθ0₀]?)\s*[?.]*$/iu.exec(s);
   if (asked && SYMBOLS[asked[1]]) wanted.unshift({ at: -1, keys: SYMBOLS[asked[1]] });
   const cue = /\b(?:find|calculate|work out|what|how)\b/i.exec(s)?.index ?? -1;
   // What comes after "find…" is what's wanted; otherwise whatever has no number
@@ -199,22 +208,24 @@ export function nameIn(e: Equation, k: string): string {
   if (e.special && k === 'v') return 'final speed';
   if (k === 'v' && e.right.some(([x]) => x === 'lam')) return 'wave speed';
   if (k === 'h' && e.left === 'p') return 'depth';
-  return QUANTITIES[k].names[0];
+  return say(QUANTITIES[k].names[0]);
 }
+/** Gravity is an acceleration in American classes, and a field strength in British ones. */
+export const shownUnit = (key: string, unit: string) => unitTex(key === 'g' ? by('m/s²', 'N/kg') : unit);
 const POWERS: Record<string, string> = { '2': ' squared' };
 
 /** The equation in words: "force = mass × acceleration". */
 export function inWords(e: Equation): string {
   const name = (k: string) => nameIn(e, k);
   if (e.special === 'acceleration') return 'acceleration = change in velocity ÷ time';
-  if (e.special === 'suvat') return 'final speed² − initial speed² = 2 × acceleration × distance';
+  if (e.special === 'suvat') return by('final speed² = initial speed² + 2 × acceleration × distance', 'final speed² − initial speed² = 2 × acceleration × distance');
   const up = e.right.filter(([, p]) => p > 0).map(([k, p]) => name(k) + (POWERS[p] ?? ''));
   const down = e.right.filter(([, p]) => p < 0).map(([k]) => name(k));
   const [n, d] = e.number;
   const front = d > 1 ? ['½'] : n > 1 ? [String(n)] : up.length ? [] : ['1'];
   return `${name(e.left)} = ${[...front, ...up].join(' × ')}${down.length ? ` ÷ ${down.join(' ÷ ')}` : ''}`;
 }
-export const equationTex = (e: Equation) => (e.special === 'suvat' ? 'v^2 - u^2 = 2as' : `${sym(e.left)} = ${sideTex(e, e.left, sym, false)}`);
+export const equationTex = (e: Equation) => (e.special === 'suvat' ? by(`v^2 = ${sym('u')}^2 + 2a${sym('s')}`, 'v^2 - u^2 = 2as') : `${sym(e.left)} = ${sideTex(e, e.left, sym, false)}`);
 
 /** Big answers in units people use: 40 km rather than 4,000,000 cm. */
 const BIGGER: Record<string, [per: number, unit: string, name: string][]> = {
@@ -238,7 +249,7 @@ export function solve(e: Equation, target: string, given: Known[]): FormulaProbl
   const name = (k: string) => nameIn(e, k);
   const t = sym(target);
   const steps: Step[] = [];
-  const list = (ks: Known[]) => ks.map((k) => `${sym(k.key)} = ${k.key === 'sc' ? numberTex(k.value) : numberTex(k.value)}${k.unit === '1:' ? '' : unitTex(k.unit)}`);
+  const list = (ks: Known[]) => ks.map((k) => `${sym(k.key)} = ${k.key === 'sc' ? numberTex(k.value) : numberTex(k.value)}${k.unit === '1:' ? '' : shownUnit(k.key, k.unit)}`);
   const start: Line = [...list(known).flatMap((tex, i) => [{ id: `k${known[i].key}`, tex: `${tex},` }]), { id: 'ask', tex: `${t} = \\ ?` }];
   const assumed = known.find((k) => k.assumed === 'rest');
 
@@ -288,7 +299,7 @@ export function solve(e: Equation, target: string, given: Known[]): FormulaProbl
   for (const [per, next, called] of BIGGER[target] ?? []) {
     if (next === 'bytes' ? false : value < per) break;
     const line = `${numberTex(Number(value.toPrecision(12)))}${unitTex(unit)} \\div ${numberTex(per)} = ${numberTex(threeFigures(value / per).value)}${words(` ${next}`)}`;
-    steps.push({ title: `Change it to ${called}`, latex: line, frames: [[{ id: 'ask', tex: line }]], explanation: `There ${per === 8 ? 'are 8 bits in a byte' : `are ${per.toLocaleString('en-US')} ${unit} in 1 ${next}`}.` });
+    steps.push({ title: `Change it to ${called}`, latex: line, frames: [[{ id: 'ask', tex: line }]], explanation: `There ${per === 8 ? 'are 8 bits in a byte' : `are ${per.toLocaleString(LOCALE)} ${unit} in 1 ${next}`}.` });
     value /= per;
     unit = next;
   }

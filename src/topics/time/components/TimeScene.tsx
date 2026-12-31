@@ -1,3 +1,4 @@
+import { LOCALE, by } from '@/core/region';
 import { hereZone, usePlace, zoneCity } from '@/core/live/places';
 import type { Place } from '@/core/live/places';
 import { useNow } from '@/core/live/useNow';
@@ -19,8 +20,8 @@ const CITIES: Place[] = [
   { name: 'Sydney', zone: 'Australia/Sydney' },
 ];
 
-const time = (at: Date, zone: string, seconds = false) => at.toLocaleTimeString('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit', ...(seconds && { second: '2-digit' }) });
-const date = (at: Date, zone: string) => at.toLocaleDateString('en-US', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const time = (at: Date, zone: string, seconds = false) => at.toLocaleTimeString(LOCALE, { timeZone: zone, hour: 'numeric', minute: '2-digit', ...(seconds && { second: '2-digit' }) });
+const date = (at: Date, zone: string) => at.toLocaleDateString(LOCALE, { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const awake = (at: Date, zone: string) => {
   const h = wallClock(zone, at).hour;
   return h >= 8 && h < 22;
@@ -53,7 +54,7 @@ export function TimeScene({ problem }: { problem: TimeQuery }) {
         {!/\(/.test(from.name + to.name) && (
           <Panel>
             <Slider label={`Time in ${from.name}: slide to plan a call`} min={0} max={95} value={Math.round((wallClock(from.zone, at).hour * 60 + wallClock(from.zone, at).minute) / 15)} show={time(at, from.zone)} onChange={(q) => ask(`${quarter(q)} ${from.name} in ${to.name}`)} />
-            <p className="mt-3 text-sm text-muted">{awake(at, from.zone) && awake(at, to.zone) ? 'A good time for both: between 8 am and 10 pm in each place.' : `It's early or late in ${awake(at, from.zone) ? to.name : awake(at, to.zone) ? from.name : 'both places'}.`}</p>
+            <p className="mt-3 text-sm text-muted">{awake(at, from.zone) && awake(at, to.zone) ? `A good time for both: between ${by('8 am and 10 pm', '8:00 and 22:00')} in each place.` : `It's early or late in ${awake(at, from.zone) ? to.name : awake(at, to.zone) ? from.name : 'both places'}.`}</p>
           </Panel>
         )}
         <div className="grid grid-cols-2 gap-4">

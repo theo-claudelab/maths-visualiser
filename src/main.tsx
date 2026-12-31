@@ -1,3 +1,4 @@
+import { LOCALE } from './core/region';
 import { MotionConfig } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -8,6 +9,7 @@ import { startInstall } from './core/install';
 import { SPRING } from './core/ui/motion';
 
 startInstall();
+document.documentElement.lang = LOCALE;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* Anything that moves without its own timing uses the app's gently bouncy spring */}

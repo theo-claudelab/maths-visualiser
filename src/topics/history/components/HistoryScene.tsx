@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useState } from 'react';
 import { useAsk } from '@/core/ask';
 import { forget, forgetAll, historyOff, setHistoryOff, useHistory } from '@/core/history';
@@ -9,7 +10,7 @@ import { daysBetween } from '@/topics/dates/logic/dates';
 const dayName = (at: number) => {
   const d = new Date(at);
   const ago = daysBetween(d, new Date());
-  return ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+  return ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 };
 
 export function HistoryScene() {
@@ -57,7 +58,7 @@ export function HistoryScene() {
                   <li key={a.q} className="flex items-center rounded-xl hover:bg-surface-2">
                     <button type="button" onClick={() => ask(a.q)} className="flex min-w-0 flex-1 items-baseline justify-between gap-3 px-3 py-2 text-left">
                       <span className="truncate font-mono text-sm">{a.q}</span>
-                      <span className="shrink-0 text-xs text-muted tabular-nums">{new Date(a.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
+                      <span className="shrink-0 text-xs text-muted tabular-nums">{new Date(a.at).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}</span>
                     </button>
                     <button type="button" aria-label={`Forget ${a.q}`} onClick={() => forget(a.q)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted hover:text-fg">
                       <XIcon size={14} />

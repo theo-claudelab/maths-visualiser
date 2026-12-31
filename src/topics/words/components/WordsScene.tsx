@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useEffect, useState } from 'react';
 import { AnswerLayout, Facts, Headline } from '@/core/ui/Answer';
 import { Panel } from '@/core/ui/primitives';
@@ -18,7 +19,7 @@ export function WordsScene({ problem: { text: asked, letters } }: { problem: Wor
   const word = letters ? 'letter' : 'word';
   return (
     <AnswerLayout>
-      <Headline value={main.toLocaleString('en-US')} note={`${word}${main === 1 ? '' : 's'}`} />
+      <Headline value={main.toLocaleString(LOCALE)} note={`${word}${main === 1 ? '' : 's'}`} />
       <textarea
         aria-label="Your text"
         value={text}
@@ -29,9 +30,9 @@ export function WordsScene({ problem: { text: asked, letters } }: { problem: Wor
       />
       <Facts
         items={[
-          { label: 'Words', value: c.words.toLocaleString('en-US') },
-          { label: 'Characters', value: c.characters.toLocaleString('en-US') },
-          { label: 'Without spaces', value: c.solid.toLocaleString('en-US') },
+          { label: 'Words', value: c.words.toLocaleString(LOCALE) },
+          { label: 'Characters', value: c.characters.toLocaleString(LOCALE) },
+          { label: 'Without spaces', value: c.solid.toLocaleString(LOCALE) },
           { label: 'Sentences', value: c.sentences },
           { label: 'Paragraphs', value: c.paragraphs },
           { label: 'Time to read', value: duration(c.reading) },

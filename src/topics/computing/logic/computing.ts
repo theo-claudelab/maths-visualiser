@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import type { Step } from '@/core/steps/types';
 import type { Worked } from '@/core/worked';
 import { nearly, pickFrom, right, unclear, words, wrong } from '@/core/worked';
@@ -35,7 +36,7 @@ const MOST = 1_048_575;
 
 function convert(text: string, from: Base, to: Base): ConvertProblem {
   const value = parseInt(text, from);
-  if (value > MOST) throw new ComputingError(`That's a long one. I can go up to ${MOST.toLocaleString('en-US')}.`);
+  if (value > MOST) throw new ComputingError(`That's a long one. I can go up to ${MOST.toLocaleString(LOCALE)}.`);
   const [q, answer] = [show(value, from), show(value, to)];
   const steps: Step[] = [];
   const bits = show(value, 2);

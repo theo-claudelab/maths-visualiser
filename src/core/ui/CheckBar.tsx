@@ -1,3 +1,4 @@
+import { sayQuestion } from '@/core/region';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import type { CheckResult } from '../steps/types';
@@ -36,7 +37,7 @@ export function CheckBar({ prompt = 'Got an answer? Check it', placeholder, chec
             setInput(e.target.value);
             setResult(null);
           }}
-          placeholder={placeholder ?? prompt}
+          placeholder={sayQuestion(placeholder ?? prompt)}
           aria-label={prompt}
           spellCheck={false}
           autoCapitalize="off"

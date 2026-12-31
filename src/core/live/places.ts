@@ -1,3 +1,4 @@
+import { by } from '@/core/region';
 import { useRemote, RemoteError, getJson } from './useRemote';
 
 /** Somewhere with a clock. */
@@ -67,7 +68,7 @@ const titled = (s: string) => (CAPITALS.has(s) ? s.toUpperCase() : s.replace(/(^
 
 const PLACES = new Map<string, Place>();
 // First, so the start of a name finds the likeliest place ("par" is Paris, not Paramaribo)
-const LIKELY = 'America/New_York,America/Los_Angeles,America/Chicago,America/Denver,Europe/London,Europe/Paris,Asia/Tokyo,Australia/Sydney,Asia/Dubai,Asia/Singapore,Europe/Berlin,Europe/Madrid,Europe/Rome,Europe/Amsterdam,Europe/Dublin,Europe/Lisbon,America/Toronto,Asia/Hong_Kong,Europe/Istanbul,Europe/Moscow,Asia/Bangkok,Australia/Melbourne,America/Chicago';
+const LIKELY = `${by('America/New_York,America/Los_Angeles,America/Chicago,America/Denver,Europe/London', 'Europe/London,Europe/Paris,Asia/Tokyo,America/New_York,America/Los_Angeles')},Europe/Paris,Asia/Tokyo,Australia/Sydney,Asia/Dubai,Asia/Singapore,Europe/Berlin,Europe/Madrid,Europe/Rome,Europe/Amsterdam,Europe/Dublin,Europe/Lisbon,America/Toronto,Asia/Hong_Kong,Europe/Istanbul,Europe/Moscow,Asia/Bangkok,Australia/Melbourne,America/Chicago`;
 for (const zone of LIKELY.split(',')) {
   const name = zoneCity(zone);
   PLACES.set(name.toLowerCase(), { name, zone });

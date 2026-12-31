@@ -1,3 +1,4 @@
+import { uk } from '@/core/region';
 import type { Statement } from '@/core/math/ast';
 import { containsNode, variablesIn } from '@/core/math/ast';
 import { push, simplify } from '@/core/algebra/simplify';
@@ -150,7 +151,19 @@ export const yAt = (l: { m: Fraction; c: Fraction }, x: Fraction) => l.m.mul(x).
 
 // ─── Solving ────────────────────────────────────────────────────────────────
 
+/** American classes write y = mx + b, British ones y = mx + c. It's written with a b here, and nothing else in these is called b. */
+function crossing<X>(x: X): X {
+  if (!uk) return x;
+  if (typeof x === 'string') return x.replace(/(?<![\\A-Za-z])b(?![A-Za-z])/g, 'c') as X;
+  if (Array.isArray(x)) return x.map(crossing) as X;
+  if (x && Object.getPrototypeOf(x) === Object.prototype) return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, crossing(v as unknown)])) as X;
+  return x;
+}
+
 export function solveLines(input: string): LinesSolution {
+  return crossing(solved(input));
+}
+function solved(input: string): LinesSolution {
   const req = readLines(input);
   if (!req) throw new LinesError('Type a straight line like y = 2x + 1, or two points like (1, 3) and (4, 9).');
   switch (req.kind) {
@@ -504,7 +517,8 @@ const sameLine = (a: StraightLine, b: StraightLine) =>
   'vertical' in a ? 'vertical' in b && a.vertical.eq(b.vertical) : !('vertical' in b) && a.m.eq(b.m) && a.c.eq(b.c);
 
 /** Accepts an equation (y = 2x + 1, 2x − y + 1 = 0), or for "read it off" questions the gradient and intercept. */
-export function checkLines(input: string, sol: LinesSolution): CheckResult {
+export const checkLines = (input: string, sol: LinesSolution): CheckResult => crossing(checked(input, sol));
+function checked(input: string, sol: LinesSolution): CheckResult {
   const text = cleanMinus(input).trim();
   if (!text) return { status: 'invalid', message: 'Type your answer first.' };
   if (/=/.test(text) && !/^\s*(m|b|c|gradient|slope|intercept|y-intercept)\s*=/i.test(text)) {

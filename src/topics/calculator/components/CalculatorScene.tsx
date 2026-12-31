@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useEffect, useRef } from 'react';
 import { useAsk } from '@/core/ask';
 import { AnswerLayout, Copyable, Facts } from '@/core/ui/Answer';
@@ -120,5 +121,5 @@ function format(v: number): string {
     const [m, e] = v.toExponential().split('e');
     return `${Number(Number(m).toPrecision(8))} × 10${[...String(Number(e))].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(c)] ?? '⁻').join('')}`;
   }
-  return v.toLocaleString('en-US', { maximumSignificantDigits: Math.max(10, Math.ceil(Math.log10(a + 1))) });
+  return v.toLocaleString(LOCALE, { maximumSignificantDigits: Math.max(10, Math.ceil(Math.log10(a + 1))) });
 }

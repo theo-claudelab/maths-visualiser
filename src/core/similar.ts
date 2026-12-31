@@ -1,3 +1,4 @@
+import { sayQuestion } from '@/core/region';
 import { route } from './router';
 import type { TopicModule } from './topic';
 
@@ -25,7 +26,8 @@ export function similarQuestion(input: string, topics: TopicModule[], rand: () =
   for (let attempt = 0; attempt < 600 && performance.now() - start < 400; attempt++) {
     // First insist on an answer of the same shape; if that's rare (sin 30 is exact, sin 37 isn't), settle for the same method
     const strict = attempt < 300;
-    const custom = module.similar?.(original.problem, input, rand);
+    const written = module.similar?.(original.problem, input, rand);
+    const custom = written && sayQuestion(written);
     const candidate = custom ?? nudgeNumbers(input, rand);
     if (!candidate || candidate === input || (!custom && !sameRelations(input, candidate))) continue;
     let r;

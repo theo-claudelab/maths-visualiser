@@ -1,3 +1,4 @@
+import { LOCALE, by } from '@/core/region';
 import { useAsk } from '@/core/ask';
 import { AnswerLayout, Facts, Headline } from '@/core/ui/Answer';
 import { NumberField, Slider } from '@/core/ui/fields';
@@ -9,7 +10,7 @@ export function BillScene({ problem: b }: { problem: Bill }) {
   const ask = useAsk();
   const set = (x: Partial<Bill>) => ask(billQuestion({ ...b, ...x }));
   const r = settle(b);
-  const cash = (v: number) => `${b.sign}${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const cash = (v: number) => `${b.sign}${v.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   return (
     <AnswerLayout>
       <Headline label={b.people > 1 ? 'Each person pays' : 'Total to pay'} value={cash(r.each)} />
@@ -19,7 +20,7 @@ export function BillScene({ problem: b }: { problem: Bill }) {
           <div>
             <Slider label="Tip" value={b.tip} min={0} max={30} onChange={(tip) => set({ tip })} show={`${b.tip}%`} />
             <div className="mt-3 flex flex-wrap gap-2">
-              {[0, 15, 18, 20, 25].map((t) => <Chip key={t} active={b.tip === t} onClick={() => set({ tip: t })}>{t ? `${t}%` : 'No tip'}</Chip>)}
+              {by([0, 15, 18, 20, 25], [0, 10, 12.5, 15, 20]).map((t) => <Chip key={t} active={b.tip === t} onClick={() => set({ tip: t })}>{t ? `${t}%` : 'No tip'}</Chip>)}
             </div>
           </div>
           <Slider label="People" value={b.people} min={1} max={20} onChange={(people) => set({ people })} />

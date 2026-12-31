@@ -15,6 +15,7 @@ import { CommandBar } from './core/ui/CommandBar';
 import { useDebounced, useStoredState } from './core/ui/hooks';
 import { HistoryIcon, MoonIcon, PinIcon, SunIcon } from './core/ui/icons';
 import { Button, cx } from './core/ui/primitives';
+import { region, setRegion } from './core/region';
 import { setTheme, useTheme } from './core/theme';
 import { StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
@@ -216,6 +217,17 @@ export default function App() {
 
       {/* In the corner on the start page, and anywhere there's room beside the search bar */}
       <div className={cx('absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 gap-1', big ? 'flex' : 'hidden xl:flex')}>
+        <button
+          type="button"
+          onClick={() => setRegion(region === 'us' ? 'uk' : 'us')}
+          aria-label={region === 'us' ? 'American. Switch to British units and spelling' : 'British. Switch to American units and spelling'}
+          title={region === 'us' ? 'Switch to British units and spelling' : 'Switch to American units and spelling'}
+          className="mr-1 flex h-10 items-center gap-0.5 rounded-2xl text-xs font-semibold"
+        >
+          {(['us', 'uk'] as const).map((r) => (
+            <span key={r} className={cx('rounded-lg px-2 py-1', r === region ? 'bg-accent-soft text-accent' : 'text-muted')}>{r.toUpperCase()}</span>
+          ))}
+        </button>
         <Corner label="Your history" onClick={() => setInput('history')}><HistoryIcon size={18} /></Corner>
         <Corner label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}</Corner>
       </div>

@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { hereZone, placeQuery, zoneCity } from '@/core/live/places';
 import type { Place } from '@/core/live/places';
 import { zoneOffset } from '@/topics/time/logic/time';
@@ -50,7 +51,7 @@ export function changes(zone: string, from: Date): Change[] {
 }
 /** What the clocks there say just before and just after a change. */
 export function faces(zone: string, c: Change): [string, string] {
-  const face = (offset: number) => new Date(c.at.getTime() + offset * 60_000).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true });
+  const face = (offset: number) => new Date(c.at.getTime() + offset * 60_000).toLocaleTimeString(LOCALE, { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true });
   const after = zoneOffset(zone, c.at);
   return [face(after - c.by), face(after)];
 }

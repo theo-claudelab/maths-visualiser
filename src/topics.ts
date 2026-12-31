@@ -1,3 +1,4 @@
+import { say, sayQuestion, uk } from './core/region';
 import type { TopicModule } from './core/topic';
 import { clocks } from './topics/clocks';
 import { elements } from './topics/elements';
@@ -97,6 +98,13 @@ export const topics: TopicModule[] = [
   calculator,
   lookup,
 ];
+
+// Names and examples in the words people would use there
+if (uk)
+  for (const t of topics) {
+    t.name = say(t.name);
+    t.examples = t.examples.map((e) => ({ ...e, input: sayQuestion(e.input), ...(e.label && { label: sayQuestion(e.label) }) }));
+  }
 
 /** The order topics appear in the topic bar. */
 export const showcase: TopicModule[] = [time, weather, calculator, practice, grapher, translate, currency, units, dates, timer, games, lookup, define, holidays, clocks, elements, qr, words, roman, bill, loan, chance, colour, metronome, breathe, moon, linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds, physics, chemistry, chemistrySums, biology, genetics, biologySums, computing, fileSizes, spanish, french, german, english, usHistory, geography, geographySums];

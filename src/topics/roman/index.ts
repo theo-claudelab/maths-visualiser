@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { lazyScene } from '@/core/lazyScene';
 import { TopicInputError } from '@/core/topic';
 import type { TopicModule } from '@/core/topic';
@@ -14,7 +15,7 @@ export const roman: TopicModule<Roman> = {
   examples: [{ input: '2027 in roman numerals' }, { input: 'MCMLXVI' }, { input: 'roman numerals XIV' }],
   recognise(input) {
     const problem = readRoman(input);
-    if (problem === 'range') throw new TopicInputError(`Roman numerals go from 1 to ${MAX.toLocaleString('en-US')}.`);
+    if (problem === 'range') throw new TopicInputError(`Roman numerals go from 1 to ${MAX.toLocaleString(LOCALE)}.`);
     return problem && { problem };
   },
   Scene: RomanScene,

@@ -86,7 +86,7 @@ In what year did President Nixon resign?|1974|watergate,nixon resign|Because of 
 In what year were the September 11 attacks?|2001|9/11,september 11 attacks,9/11 attacks|Nearly 3,000 people were killed.
 In what year did the Western Roman Empire fall?|476|fall of rome,rome fall,western roman empire fall|The last emperor in the west was overthrown. The eastern half lasted until 1453.
 In what year was the Norman Conquest of England?|1066|norman conquest,battle of hastings|William the Conqueror won the Battle of Hastings.
-In what year was Magna Carta sealed?|1215|magna carta|It said that even the king had to follow the law.
+In what year was Magna Carta sealed?|1215|magna carta,magna carta sealed|It said that even the king had to follow the law.
 In what year did the Black Death reach Europe?|1347|black death|It killed something like a third to a half of the people there.
 In what year did Constantinople fall to the Ottomans?|1453|fall of constantinople,constantinople fall|The end of the Byzantine Empire.
 In what year did Columbus first reach the Americas?|1492|columbus,columbus reach america,columbus sail|He landed in the Bahamas. Millions of people already lived in the Americas.
@@ -161,4 +161,103 @@ export const STATES = 'Alabama:Montgomery,Alaska:Juneau,Arizona:Phoenix,Arkansas
 /** Only ones with one clear capital. */
 export const COUNTRIES = 'the United States:Washington D.C.,Canada:Ottawa,Mexico:Mexico City,Guatemala:Guatemala City,Honduras:Tegucigalpa,El Salvador:San Salvador,Nicaragua:Managua,Costa Rica:San José,Panama:Panama City,Cuba:Havana,Jamaica:Kingston,Haiti:Port-au-Prince,the Dominican Republic:Santo Domingo,Colombia:Bogotá,Venezuela:Caracas,Ecuador:Quito,Peru:Lima,Brazil:Brasília,Paraguay:Asunción,Uruguay:Montevideo,Argentina:Buenos Aires,Chile:Santiago,the United Kingdom:London,Ireland:Dublin,France:Paris,Spain:Madrid,Portugal:Lisbon,Germany:Berlin,Italy:Rome,Switzerland:Bern,Austria:Vienna,Belgium:Brussels,the Netherlands:Amsterdam,Denmark:Copenhagen,Norway:Oslo,Sweden:Stockholm,Finland:Helsinki,Iceland:Reykjavik,Poland:Warsaw,the Czech Republic:Prague,Hungary:Budapest,Romania:Bucharest,Bulgaria:Sofia,Greece:Athens,Ukraine:Kyiv,Russia:Moscow,Turkey:Ankara,Egypt:Cairo,Morocco:Rabat,Algeria:Algiers,Tunisia:Tunis,Nigeria:Abuja,Ghana:Accra,Senegal:Dakar,Kenya:Nairobi,Ethiopia:Addis Ababa,Uganda:Kampala,Rwanda:Kigali,Zimbabwe:Harare,Saudi Arabia:Riyadh,Iran:Tehran,Iraq:Baghdad,Jordan:Amman,Lebanon:Beirut,Qatar:Doha,the United Arab Emirates:Abu Dhabi,Afghanistan:Kabul,Pakistan:Islamabad,India:New Delhi,Bangladesh:Dhaka,Nepal:Kathmandu,Thailand:Bangkok,Vietnam:Hanoi,Cambodia:Phnom Penh,Malaysia:Kuala Lumpur,Indonesia:Jakarta,the Philippines:Manila,China:Beijing,Mongolia:Ulaanbaatar,South Korea:Seoul,North Korea:Pyongyang,Japan:Tokyo,Australia:Canberra,New Zealand:Wellington,Fiji:Suva';
 /** Shorter names people type. */
-export const ALSO: Record<string, string> = { usa: 'united states', us: 'united states', america: 'united states', uk: 'united kingdom', england: 'united kingdom', britain: 'united kingdom', 'great britain': 'united kingdom', holland: 'netherlands', uae: 'united arab emirates', czechia: 'czech republic', korea: 'south korea', turkiye: 'turkey' };
+export const ALSO: Record<string, string> = { usa: 'united states', us: 'united states', america: 'united states', uk: 'united kingdom', britain: 'united kingdom', 'great britain': 'united kingdom', holland: 'netherlands', uae: 'united arab emirates', czechia: 'czech republic', korea: 'south korea', turkiye: 'turkey' };
+
+/** Taught in Britain more than in America, so British practice has these and American practice doesn't. */
+export const BRITISH_HISTORY = `
+In what year was the Domesday Book finished?|1086|domesday book,domesday|William the Conqueror's survey of who owned what in England.
+In what year was the Peasants' Revolt?|1381|peasants' revolt,peasants revolt|Wat Tyler led a march on London against the poll tax.
+In what year was the Battle of Agincourt?|1415|agincourt,battle of agincourt|Henry V's outnumbered army beat the French with longbows.
+In what year was the Battle of Bosworth?|1485|bosworth,battle of bosworth,battle of bosworth field|Richard III was killed and Henry VII became the first Tudor king.
+In what year did Henry VIII become king?|1509|henry viii become king,henry viii,henry the eighth|He reigned until 1547, and had six wives.
+In what year did the Act of Supremacy make Henry VIII head of the Church of England?|1534|act of supremacy,church of england,english reformation|It broke with the Pope in Rome.
+In what year did Elizabeth I become queen?|1558|elizabeth i become queen,elizabeth i,elizabethan era|She reigned for 44 years, and was the last Tudor.
+In what year was the Spanish Armada defeated?|1588|spanish armada|Fireships and storms broke up Spain's invasion fleet.
+In what year was the Gunpowder Plot?|1605|gunpowder plot,guy fawkes,bonfire night|Guy Fawkes was caught under Parliament on November 5.
+In what year did the English Civil War begin?|1642|english civil war,civil war,start of the civil war|King Charles I against Parliament. Oliver Cromwell's side won.
+In what year was Charles I executed?|1649|execution of charles i,charles i|England was a republic until 1660.
+In what year was the monarchy restored under Charles II?|1660|restoration,charles ii|Known as the Restoration.
+In what year was the Great Fire of London?|1666|great fire of london,fire of london|It began in a bakery on Pudding Lane, and followed the Great Plague of 1665.
+In what year was the Glorious Revolution?|1688|glorious revolution|William and Mary replaced James II, and Parliament became more powerful than the king.
+In what year did the Acts of Union join England and Scotland?|1707|act of union,acts of union|They became one kingdom: Great Britain.
+In what year was the Battle of Trafalgar?|1805|trafalgar,battle of trafalgar|Nelson was killed, but his fleet beat the French and Spanish.
+In what year did Britain ban the slave trade?|1807|slave trade act,abolition of the slave trade,slave trade abolished|Slavery itself went on in the empire until the act of 1833.
+In what year was the Peterloo Massacre?|1819|peterloo,peterloo massacre|Cavalry charged a crowd in Manchester asking for the vote.
+In what year was the Great Reform Act passed?|1832|great reform act,reform act|It gave more men the vote and got rid of "rotten boroughs".
+In what year was the Slavery Abolition Act passed in Britain?|1833|slavery abolition act,abolition of slavery,end of slavery in britain|It freed enslaved people in most of the British Empire from 1834.
+In what year did Victoria become queen?|1837|victoria become queen,queen victoria,victorian era|She was 18, and reigned until 1901.
+In what year did the Irish Famine begin?|1845|irish famine,great famine,irish potato famine|About a million people died and another million left Ireland.
+In what year was the Great Exhibition?|1851|great exhibition,crystal palace|Held in the Crystal Palace in Hyde Park to show off industry.
+In what year was the Battle of the Somme?|1916|somme,battle of the somme|The British army had over 57,000 casualties on the first day alone.
+In what year did some British women first get the vote?|1918|representation of the people act,women's suffrage,women get the vote,votes for women,suffragettes|Women over 30 with property. Equal voting came in 1928.
+In what year was the Battle of Britain?|1940|battle of britain|The RAF beat the Luftwaffe, and Hitler put off his invasion.
+In what year was the evacuation of Dunkirk?|1940|dunkirk,evacuation of dunkirk|Around 338,000 Allied troops were brought back across the Channel.
+In what year was the NHS founded?|1948|nhs,nhs founded,national health service|On July 5, by Aneurin Bevan. Healthcare became free when you need it.
+In what year did the Empire Windrush arrive in Britain?|1948|windrush,empire windrush|It brought people from the Caribbean who had been asked to help rebuild Britain.
+In what year did Elizabeth II become queen?|1952|elizabeth ii become queen,elizabeth ii|She reigned for 70 years, longer than anyone else in Britain.
+In what year was the Suez Crisis?|1956|suez crisis,suez|Britain and France had to pull out of Egypt, showing they were no longer superpowers.
+In what year did Margaret Thatcher become prime minister?|1979|margaret thatcher become prime minister,margaret thatcher|Britain's first woman prime minister.
+In what year was the Falklands War?|1982|falklands,falklands war|Britain took the islands back after Argentina invaded.
+In what year was the Good Friday Agreement signed?|1998|good friday agreement|It mostly ended thirty years of conflict in Northern Ireland.
+In what year did the UK vote to leave the European Union?|2016|brexit,brexit vote,brexit referendum|52% voted to leave. The UK left in 2020.`;
+/** And the other way round. */
+export const AMERICAN_HISTORY = `
+In what year was the Stamp Act passed?|1765|stamp act|A British tax on printed paper that set off "no taxation without representation".
+In what year did Lewis and Clark set out?|1804|lewis and clark,lewis and clark expedition|They reached the Pacific in 1805, with Sacagawea's help.
+In what year was Marbury v. Madison?|1803|marbury v madison,marbury v. madison,judicial review|It gave the Supreme Court the power to strike down laws.
+In what year was the Monroe Doctrine announced?|1823|monroe doctrine|It warned Europe to stay out of the Americas.
+In what year was the Battle of the Alamo?|1836|alamo,battle of the alamo|Texas won independence from Mexico weeks later.
+In what year did the Mexican-American War begin?|1846|mexican american war,mexican-american war|It ended in 1848 with the US gaining California and most of the Southwest.
+In what year was the Kansas-Nebraska Act passed?|1854|kansas nebraska act,kansas-nebraska act,bleeding kansas|It let settlers vote on slavery, which led to "Bleeding Kansas".
+In what year was John Brown's raid on Harpers Ferry?|1859|john brown,john brown's raid,harpers ferry|He hoped to start an uprising against slavery.
+In what year was the Homestead Act signed?|1862|homestead act|It gave settlers 160 acres of western land if they farmed it for five years.
+In what year was the Battle of the Little Bighorn?|1876|little bighorn,battle of the little bighorn,custer's last stand|Lakota and Cheyenne fighters defeated Custer.
+In what year was the Chinese Exclusion Act?|1882|chinese exclusion act|The first US law to ban immigration by a particular nationality.
+In what year did Prohibition begin?|1920|prohibition,18th amendment|The ban on alcohol lasted until 1933.
+In what year was the Social Security Act signed?|1935|social security,social security act|Part of the New Deal.
+In what year were Japanese Americans sent to internment camps?|1942|japanese internment,executive order 9066,internment of japanese americans|Over 110,000 people, most of them US citizens.
+In what year did the Little Rock Nine enter Central High School?|1957|little rock nine|Eisenhower sent troops to protect them.
+In what year was the Gulf of Tonkin Resolution?|1964|gulf of tonkin,gulf of tonkin resolution|It let President Johnson send troops to Vietnam without declaring war.
+In what year was Title IX signed?|1972|title ix,title 9|It banned sex discrimination in schools that get federal money, including in sports.
+In what year was Roe v. Wade?|1973|roe v wade,roe v. wade|It protected the right to an abortion until it was overturned in 2022.
+In what year did Barack Obama become president?|2009|barack obama become president,obama inaugurated|The first Black president of the United States.`;
+export const WORLD_HISTORY = `
+In what year was the First Crusade called?|1095|first crusade,crusades|Pope Urban II called on Christians to take Jerusalem.
+In what year did Haiti become independent?|1804|haitian revolution,haitian independence,haiti become independent|The only successful revolution led by enslaved people.
+In what year did the Meiji Restoration begin?|1868|meiji restoration|Japan quickly became an industrial power.
+In what year did the Suez Canal open?|1869|suez canal,suez canal open|Ships could go between Europe and Asia without going around Africa.
+In what year did the Berlin Conference begin?|1884|berlin conference,scramble for africa|European powers agreed how to divide Africa. No Africans were invited.
+In what year was the Wright brothers' first flight?|1903|wright brothers,first flight,first airplane flight|At Kitty Hawk, North Carolina. It lasted 12 seconds.
+In what year did the Titanic sink?|1912|titanic,sinking of the titanic,titanic sink|It hit an iceberg on its first voyage. About 1,500 people died.
+In what year did Hitler become chancellor of Germany?|1933|hitler become chancellor,hitler come to power,nazis come to power|Within months, Germany was a dictatorship.
+In what year was the state of Israel founded?|1948|israel founded,state of israel|War with its Arab neighbors began the next day.
+In what year did apartheid begin in South Africa?|1948|apartheid,apartheid begin|Laws separating people by race lasted until the early 1990s.
+In what year was the Universal Declaration of Human Rights adopted?|1948|universal declaration of human rights,human rights declaration|By the United Nations, on December 10.
+In what year was NATO founded?|1949|nato,nato founded|An alliance of western countries during the Cold War.
+In what year was the People's Republic of China founded?|1949|chinese revolution,people's republic of china,chinese communist revolution|Mao Zedong's communists won the civil war.
+In what year was Sputnik launched?|1957|sputnik,space race|The Soviet Union's was the first satellite, and it started the Space Race.
+In what year was the Cuban Revolution won?|1959|cuban revolution,castro|Fidel Castro overthrew Batista.
+In what year was the Berlin Wall built?|1961|berlin wall built|To stop East Germans leaving for the West.
+In what year did the Vietnam War end?|1975|end of the vietnam war,vietnam war,fall of saigon,vietnam war end|North Vietnam took Saigon. US troops had left in 1973.
+In what year was the Chernobyl disaster?|1986|chernobyl,chernobyl disaster|The worst nuclear accident in history, in Soviet Ukraine.
+In what year was the Rwandan genocide?|1994|rwandan genocide,rwanda|Around 800,000 people, mostly Tutsi, were killed in about 100 days.
+In what year was the European Union formed?|1993|european union,eu,maastricht treaty|By the Maastricht Treaty, signed the year before.`;
+
+export const MORE_ENGLISH = `
+What do you call the writer's attitude to the subject?|tone||Such as bitter, playful or admiring. You can tell from the word choice.
+What do you call the feeling a piece of writing gives the reader?|mood||Tone is the writer's attitude; mood is how it makes you feel.
+What do you call putting two very different things side by side?|juxtaposition||"It was the best of times, it was the worst of times."
+What do you call using humor or exaggeration to criticize something?|satire||Animal Farm satirizes the Russian Revolution.
+What do you call a softer way of saying something unpleasant?|euphemism||"Passed away" for died.
+What do you call repeating vowel sounds in nearby words?|assonance||"The rain in Spain stays mainly in the plain."
+What do you call a statement that seems to contradict itself but may be true?|paradox||"Less is more."
+What do you call an image or idea that keeps coming back in a story?|motif||Blood in Macbeth. A motif helps build the theme.
+What do you call a question asked for effect, not for an answer?|rhetorical question||"Who wouldn't want that?"
+What do you call a line of poetry that runs on into the next without a pause?|enjambment||It speeds the poem up, or puts a surprise on the next line.
+What do you call the end of a story, where everything is settled?|resolution|denouement,dénouement|It comes after the falling action.
+What do you call a comparison used to explain something?|analogy||"The heart is like a pump." It's for explaining, where a simile is for describing.
+What do you call the sentence that says what a paragraph is about?|topic sentence||It's usually the first one.
+What do you call the side of an argument that disagrees with yours?|counterargument|counterclaim|Bring it up, then answer it, and your essay gets stronger.
+What do you call a sentence where the subject does the action?|active voice||"The dog bit the man." It's usually clearer than the passive.
+What do you call a sentence where the action is done to the subject?|passive voice||"The man was bitten by the dog."`;
+export const NATIONS = 'England:London,Scotland:Edinburgh,Wales:Cardiff,Northern Ireland:Belfast';

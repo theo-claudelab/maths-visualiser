@@ -5,7 +5,7 @@ import type { HolidayQuery } from './logic/holidays';
 
 const HolidaysScene = lazyScene(() => import('./components/HolidaysScene'), 'HolidaysScene');
 
-/** US federal holidays, year by year. */
+/** American federal holidays and British bank holidays, year by year. */
 export const holidays: TopicModule<HolidayQuery> = {
   id: 'holidays',
   name: 'Holidays',

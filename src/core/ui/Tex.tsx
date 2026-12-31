@@ -1,3 +1,4 @@
+import { say, sayTex } from '@/core/region';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { memo, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { memo, useMemo } from 'react';
 /** Render a LaTeX string with KaTeX. Bad input shows in red instead of throwing. \htmlClass{…}{…} is allowed so solvers can colour parts. */
 export const Tex = memo(function Tex({ math, display = false, className }: { math: string; display?: boolean; className?: string }) {
   const html = useMemo(
-    () => katex.renderToString(math, { displayMode: display, throwOnError: false, strict: 'ignore', trust: (ctx) => ctx.command === '\\htmlClass' }),
+    () => katex.renderToString(sayTex(math), { displayMode: display, throwOnError: false, strict: 'ignore', trust: (ctx) => ctx.command === '\\htmlClass' }),
     [math, display],
   );
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
@@ -13,7 +14,7 @@ export const Tex = memo(function Tex({ math, display = false, className }: { mat
 
 /** Plain text with inline maths in $...$ (a \\$ inside is a dollar sign) and **bold**. */
 export function RichText({ text, className }: { text: string; className?: string }) {
-  const parts = text.split(/(\$(?:\\.|[^$\\])+\$|\*\*[^*]+\*\*)/g).filter(Boolean);
+  const parts = say(text).split(/(\$(?:\\.|[^$\\])+\$|\*\*[^*]+\*\*)/g).filter(Boolean);
   return (
     <span className={className}>
       {parts.map((p, i) =>

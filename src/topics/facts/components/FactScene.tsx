@@ -1,3 +1,4 @@
+import { by, say } from '@/core/region';
 import { useAsk } from '@/core/ask';
 import { usePractice } from '@/core/practice';
 import { AnswerLayout, Headline } from '@/core/ui/Answer';
@@ -11,7 +12,8 @@ const NAMES = { english: 'English', 'us-history': 'history', geography: 'geograp
 export function FactScene({ problem: { fact, near, subject } }: { problem: FactProblem }) {
   const ask = useAsk();
   const embedded = usePractice()?.embedded;
-  const big = fact.answer[0].toUpperCase() + fact.answer.slice(1);
+  const answer = say(fact.answer);
+  const big = answer[0].toUpperCase() + answer.slice(1);
   return (
     <AnswerLayout>
       <Headline label={fact.ask} value={big} />
@@ -39,7 +41,7 @@ export function FactScene({ problem: { fact, near, subject } }: { problem: FactP
             )}
           </Panel>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="primary" onClick={() => ask(`practice ${NAMES[subject].toLowerCase()}`)}>Practice {NAMES[subject]}</Button>
+            <Button variant="primary" onClick={() => ask(`${by('practice', 'practise')} ${NAMES[subject].toLowerCase()}`)}>{by('Practice', 'Practise')} {NAMES[subject]}</Button>
             <Button onClick={() => ask(`look up ${fact.set === 'date' ? fact.names[0] : fact.answer}`)}>Read more</Button>
           </div>
         </>

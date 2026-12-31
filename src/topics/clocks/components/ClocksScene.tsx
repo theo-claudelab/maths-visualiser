@@ -1,3 +1,4 @@
+import { LOCALE } from '@/core/region';
 import { useNow } from '@/core/live/useNow';
 import { AnswerLayout, Headline } from '@/core/ui/Answer';
 import { Panel } from '@/core/ui/primitives';
@@ -14,7 +15,7 @@ export function ClocksScene({ problem: { place, way } }: { problem: ClocksQuery 
       </AnswerLayout>
     );
   const wanted = all.find((c) => (way === 'back' ? c.by < 0 : way === 'forward' ? c.by > 0 : true)) ?? all[0];
-  const date = (d: Date, year = true) => d.toLocaleDateString('en-US', { timeZone: place.zone, weekday: 'long', day: 'numeric', month: 'long', ...(year && { year: 'numeric' }) });
+  const date = (d: Date, year = true) => d.toLocaleDateString(LOCALE, { timeZone: place.zone, weekday: 'long', day: 'numeric', month: 'long', ...(year && { year: 'numeric' }) });
   // Whole days on the calendar there
   const key = (d: Date) => Date.parse(d.toLocaleDateString('en-CA', { timeZone: place.zone }));
   const gap = Math.round((key(wanted.at) - key(now)) / 86_400_000);
