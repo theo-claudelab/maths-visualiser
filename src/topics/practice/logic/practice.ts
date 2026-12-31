@@ -1,7 +1,9 @@
 import { say, by } from '@/core/region';
+import { log } from '@/core/log';
 import { storedList } from '@/core/stored';
+import { weakest } from '@/topics/progress/logic/progress';
 
-export type Subject = 'Math' | 'Science' | 'Computer science' | 'Languages' | 'English and social studies';
+export type Subject = 'Math' | 'Advanced math' | 'Science' | 'Computer science' | 'Languages' | 'English and social studies';
 export interface Skill { id: string; name: string; also?: string; subject: Subject }
 const of = (subject: Subject, skills: Omit<Skill, 'subject'>[]): Skill[] => skills.map((s) => ({ ...s, subject }));
 /** Topics with one clear answer to mark, by module id. `also` are other words for them. */
@@ -26,6 +28,13 @@ export const SKILLS: Skill[] = [
     { id: 'trigonometry', name: 'Trigonometry' },
     { id: 'area', name: 'Area and volume', also: 'volume,perimeter' },
     { id: 'averages', name: 'Averages', also: 'mean median and mode' },
+  ]),
+  ...of('Advanced math', [
+    { id: 'derivatives', name: 'Derivatives', also: 'derivative,differentiation' },
+    { id: 'integrals', name: 'Integrals', also: 'integral,integration' },
+    { id: 'limits', name: 'Limits', also: 'limit' },
+    { id: 'logs', name: 'Logs and exponentials', also: 'logs,logarithms,exponentials,exponential equations' },
+    { id: 'statistics', name: 'Statistics', also: 'stats,standard deviation,z-scores,box plots' },
   ]),
   ...of('Science', [
     { id: 'physics', name: 'Physics', also: 'physics equations,forces,electricity' },
@@ -54,11 +63,16 @@ export const SKILLS: Skill[] = [
 /** A mix of one subject's topics. The languages don't get one: hardly anyone takes all three. */
 export const MIXES: Skill[] = [
   { id: 'mixed', name: 'Mixed math', also: 'mixed,mix,everything,math,maths', subject: 'Math' },
+  { id: 'mixed-advanced', name: 'Mixed advanced math', also: 'advanced math,calculus,precalculus,precalc,advanced', subject: 'Advanced math' },
   { id: 'mixed-science', name: 'Mixed science', also: 'science,sciences', subject: 'Science' },
 ];
-const ALL = [...MIXES, ...SKILLS];
+/** Whatever's going worst at the moment, from the progress page. */
+const WEAKEST: Skill = { id: 'weakest', name: 'My weakest topics', also: 'weakest,weakest topics,my weak topics,weak topics,my weakest', subject: 'Math' };
+const ALL = [...MIXES, WEAKEST, ...SKILLS];
 /** The topics a round picks from. */
-export const topicsIn = (id: string) => { const mix = MIXES.find((m) => m.id === id); return mix ? SKILLS.filter((s) => s.subject === mix.subject) : SKILLS.filter((s) => s.id === id); };
+export const topicsIn = (id: string) => {
+  if (id === 'weakest') { const worst = weakest(log.get(), new Date()).map((s) => s.topic); const some = SKILLS.filter((s) => worst.includes(s.id)); return some.length ? some : SKILLS.filter((s) => s.subject === 'Math'); }
+  const mix = MIXES.find((m) => m.id === id); return mix ? SKILLS.filter((s) => s.subject === mix.subject) : SKILLS.filter((s) => s.id === id); };
 
 export interface PracticeQuery {
   /** null: still choosing. */
@@ -67,7 +81,7 @@ export interface PracticeQuery {
 export function readPractice(input: string): PracticeQuery | null {
   const s = input.trim().toLowerCase().replace(/[?!.]+$/, '').replace(/&/g, 'and').replace(/\s+/g, ' ');
   if (/^(?:maths? |gcse )*(?:quiz|revision|practi[cs]e)$/.test(s)) return { topic: null };
-  const m = /^(?:practi[cs]e|quiz(?: me)?|test me|revise)(?: (?:on|for|with))?(?: (?:some |my |gcse )?(.+?))?(?: questions?)?$/.exec(s);
+  const m = /^(?:practi[cs]e|quiz(?: me)?|test me|revise)(?: (?:on|for|with))?(?: (?:some |my (?!weak)|gcse )?(.+?))?(?: questions?)?$/.exec(s);
   if (!m) return null;
   if (!m[1]) return { topic: null };
   const names = (k: { name: string; also?: string }) => [k.name.toLowerCase(), say(k.name).toLowerCase(), ...(k.also?.split(',') ?? [])];

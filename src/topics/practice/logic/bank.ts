@@ -54,11 +54,12 @@ const worked: Skill = { check: (a, p: Worked) => p.check(a), say: (_, p: Worked)
 const verbs = (from: string[]): Skill => ({ ...worked, from });
 
 const BANK: Record<string, Skill> = {
+  derivatives: worked, integrals: worked, limits: worked, logs: worked, statistics: worked,
   physics: worked, chemistry: worked, 'chemistry-sums': worked, genetics: worked, 'biology-sums': worked, computing: worked, 'file-sizes': worked, 'geography-sums': worked,
   english: worked, 'us-history': worked, geography: worked, biology: worked,
-  spanish: verbs(['yo form of hablar in the present', 'ellos form of comer in the preterite', 'tú form of vivir in the imperfect', 'nosotros form of tener in the future', 'él form of ser in the conditional', 'tú form of dormir in the present']),
-  french: verbs(['je form of parler in the present in French', 'nous form of finir in the present in French', 'tu form of avoir in the future in French', 'ils form of faire in the imparfait in French', 'il form of aller in the passé composé in French']),
-  german: verbs(['ich form of spielen in the present', 'du form of sprechen in the present', 'wir form of machen in the perfect', 'er form of lernen in the future', 'ihr form of sein in the present']),
+  spanish: verbs(['yo form of hablar in the present', 'ellos form of comer in the preterite', 'tú form of vivir in the imperfect', 'nosotros form of tener in the future', 'él form of ser in the conditional', 'tú form of dormir in the present', 'yo form of hacer in the present perfect', 'él form of tener in the subjunctive']),
+  french: verbs(['je form of parler in the present in French', 'nous form of finir in the present in French', 'tu form of avoir in the future in French', 'ils form of faire in the imparfait in French', 'il form of aller in the passé composé in French', 'je form of vouloir in the conditional in French', 'nous form of finir in the subjunctive in French']),
+  german: verbs(['ich form of spielen in the present', 'du form of sprechen in the present', 'wir form of machen in the perfect', 'er form of lernen in the future', 'ihr form of sein in the present', 'ich form of gehen in the simple past']),
   fractions: { check: checkFractions, say: (q) => (bare(q) || /of/.test(q) ? 'Work out' : /^\d/.test(q) ? 'Write' : undefined), like: (p) => (p.wantFraction ? '11/12 or 1 3/4' : '24 or 0.375') },
   percentages: { check: checkPercent, say: (_, p) => ({ reverse: 'What was it before?', compound: 'How much is it worth at the end?', simple: 'How much is it worth at the end?', asPercent: 'Write', increase: undefined, decrease: undefined, change: 'Find the' }[p.kind as string]), like: (p) => (p.unit === 'percent' ? '25%' : p.unit === 'money' ? '$92.00' : '92') },
   ratio: { check: checkOneOrAll, like: (p) => (p.kind === 'oneToN' ? '1:2.5' : p.isRatio ? '2:3' : p.kind === 'share' || p.kind === 'difference' ? 'each amount, like 24, 36' : p.money ? '9.80' : '12'), fair: (q) => { const m = /^(\d+) .*[£$]([\d.]+)/.exec(q); return !m || Math.round(Number(m[2]) * 100) % Number(m[1]) === 0; } },

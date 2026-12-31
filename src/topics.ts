@@ -33,6 +33,9 @@ import { biology, english, geography, usHistory } from './topics/facts';
 import { biologySums, chemistrySums, fileSizes, geographySums, physics } from './topics/formulas';
 import { genetics } from './topics/genetics';
 import { french, german, spanish } from './topics/verbs';
+import { derivatives, integrals, limits } from './topics/calculus';
+import { logs } from './topics/logs';
+import { statistics } from './topics/statistics';
 import { algebra } from './topics/algebra';
 import { factors } from './topics/factors';
 import { fractions } from './topics/fractions';
@@ -68,6 +71,11 @@ export const subjects: TopicModule[] = [chemistry, physics, chemistrySums, biolo
  */
 export const topics: TopicModule[] = [
   ...subjects,
+  derivatives,
+  integrals,
+  limits,
+  logs,
+  statistics,
   ...everyday,
   rearranging,
   area,

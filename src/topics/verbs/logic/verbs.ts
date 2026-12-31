@@ -60,7 +60,37 @@ function spanish(v: Verb, tense: Tense): Made {
       ],
     };
   }
+  if (tense === 'perfect' || tense === 'progressive') {
+    const perfect = tense === 'perfect';
+    const helper = perfect ? six('he has ha hemos habéis han') : find('spanish', 'estar').forms!.present!;
+    const root = v.verb.slice(0, -2);
+    const word = perfect ? (v.part ?? root + (type === 'ar' ? 'ado' : 'ido')) : (v.ing ?? (v.slip ? swapLast(root, v.slip) : root) + (type === 'ar' ? 'ando' : 'iendo'));
+    const odd = perfect ? !!v.part : !!v.ing || !!v.slip;
+    return {
+      forms: helper.map((h) => `${h} ${word}`), endings: helper.map(() => word),
+      steps: [
+        { title: `Use the present of **${perfect ? 'haber' : 'estar'}**`, latex: words(helper.join(', ')), explanation: perfect ? 'It means "have" here, as in "I have eaten". (It is not the same as tener.)' : 'Always **estar**, never ser: it is happening right now.', hint: perfect ? 'Which verb means "have" when it is only a helper?' : 'Ser or estar?', tone: 'key' },
+        { title: perfect ? 'Make the past participle' : 'Make the -ing form', latex: `${words(v.verb)} \\rightarrow ${words(word)}`, explanation: odd ? (!perfect && v.slip && !v.ing ? `The vowel changes, ${v.slip.replace('>', ' → ')}, just as it does in the preterite.` : 'This one is irregular, so it has to be learned.') : perfect ? '-ar verbs end in **-ado**, and -er and -ir verbs in **-ido**. It never changes to agree.' : '-ar verbs end in **-ando**, and -er and -ir verbs in **-iendo**.', hint: perfect ? 'The -ed form: -ado or -ido.' : 'The -ing form: -ando or -iendo.' },
+      ],
+    };
+  }
   const stem = v.verb.slice(0, -2);
+  if (tense === 'subjunctive') {
+    const yo = spanish(v, 'present').forms[0];
+    const base = yo.slice(0, -1);
+    // Stem-changers go back to the plain vowel for nosotros and vosotros, except -ir ones, which slip
+    const us = v.change ? (v.slip ? swapLast(stem, v.slip) : stem) : base;
+    const ar = type === 'ar';
+    const e = ar ? six('e es e emos éis en') : six('a as a amos áis an');
+    const fix = (s: string) => (ar ? beforeE(s) : s);
+    const steps: Step[] = [
+      { title: 'Start from the present **yo** form', latex: `${words(yo)} \\rightarrow ${words(`${base}-`)}`, explanation: 'Take off the **-o**. Starting here brings any irregular yo form along with it.', hint: 'Which form do you always start from?', tone: 'key' },
+      { title: 'Use the opposite endings', explanation: `-ar verbs borrow the **e** endings, and -er and -ir verbs the **a** endings: ${list(e)}.`, hint: '-ar verbs swap to e, and the others swap to a.' },
+    ];
+    if (us !== base) steps.push({ title: 'Watch **nosotros** and **vosotros**', latex: `${words(`${base}-`)} \\rightarrow ${words(`${fix(us)}-`)}`, explanation: v.slip ? `-ir verbs that change also change here, but only ${v.slip.replace('>', ' → ')}.` : 'The vowel goes back to normal, as in the present.', hint: 'Do these two change like the others?' });
+    if (fix(base) !== base) steps.push({ title: 'Fix the spelling', latex: `${words(`${base}e`)} \\rightarrow ${words(`${fix(base)}e`)}`, explanation: 'Before an **e**, the spelling changes so it still sounds the same: c → qu, g → gu, z → c.', hint: 'Would it still sound the same before an e?' });
+    return { forms: e.map((x, i) => fix(i === 3 || i === 4 ? us : base) + x), endings: e, steps };
+  }
   const e = ES[tense]![type];
   const steps: Step[] = [takeOff(v.verb, type, stem), { title: `Choose the ${tenseName('spanish', tense)} endings for -${type} verbs`, explanation: `${list(e)}.`, hint: `Which endings go with -${type}?` }];
   const forms = e.map((x, i) => {
@@ -102,9 +132,21 @@ function french(v: Verb, tense: Tense): Made {
     const forms = e.map((x) => (x.startsWith('i') ? base.replace(/ge$/, 'g').replace(/ç$/, 'c') : base) + x);
     return { forms, endings: e, steps: [{ title: 'Start from the present **nous** form', latex: `${words(nous)} \\rightarrow ${words(`${base}-`)}`, explanation: 'Take off the **-ons**. This works for every verb except être.', hint: 'Which present-tense form do you build this on?', tone: 'key' }, { title: 'Choose the endings', explanation: `They're the same for every verb: ${list(e)}.`, hint: 'All verbs share these endings.' }] };
   }
-  if (tense === 'future') {
+  if (tense === 'subjunctive') {
+    const present = french(v, 'present').forms;
+    const base = present[5].slice(0, -3);
+    const e = six('e es e ions iez ent');
+    const usual = french(v, 'imperfect').forms;
+    const forms = e.map((x, i) => (i === 3 || i === 4 ? usual[i] : base + x));
+    return { forms, endings: e, steps: [
+      { title: 'Start from the present **ils** form', latex: `${words(present[5])} \\rightarrow ${words(`${base}-`)}`, explanation: 'Take off the **-ent**.', hint: 'Which present-tense form does it come from?', tone: 'key' },
+      { title: 'Add the endings', explanation: `They're the same for nearly every verb: ${list(e)}.`, hint: 'Mostly like -er verbs in the present, but look at nous and vous.' },
+      { title: 'Check **nous** and **vous**', latex: words(`${forms[3]}, ${forms[4]}`), explanation: 'These two are the same as the imparfait.', hint: 'Which other tense has -ions and -iez?' },
+    ] };
+  }
+  if (tense === 'future' || tense === 'conditional') {
     const base = v.stem ?? v.verb.replace(/e$/, '');
-    const e = six('ai as a ons ez ont');
+    const e = tense === 'future' ? six('ai as a ons ez ont') : six('ais ais ait ions iez aient');
     return { forms: e.map((x) => base + x), endings: e, steps: [v.stem ? { title: `Use the special stem **${v.stem}-**`, latex: `${words(v.verb)} \\rightarrow ${words(`${v.stem}-`)}`, explanation: 'Some common verbs have their own future stem. The endings are still the normal ones.', hint: 'Is this one of the verbs with its own future stem?' } : { title: type === 're' ? 'Take off just the last **e**' : 'Keep the whole verb', latex: words(`${base}-`), explanation: 'The future is built on the infinitive, and its stem always ends in **r**.', hint: 'The stem always ends in r.' }, { title: 'Choose the endings', explanation: `${list(e)}. They look a lot like the present of **avoir**.`, hint: 'Think of avoir.' }] };
   }
   const helper = find('french', v.be ? 'être' : 'avoir');
@@ -134,6 +176,20 @@ function german(v: Verb, tense: Tense): Made {
     const steps: Step[] = [takeOff(v.verb, 'en', stem), { title: 'Choose the endings', explanation: `${list(ends)}.${extra ? ' The stem ends in t or d, so an extra **e** makes it easier to say.' : hiss(v.du ?? stem) ? ' The stem already ends in an s sound, so **du** only adds a t.' : ''}`, hint: 'ich, du, er/sie/es, wir, ihr, sie: what does each one add?' }];
     if (v.du) steps.push({ title: 'Change the vowel for **du** and **er/sie/es**', latex: `${words(`${stem}-`)} \\rightarrow ${words(`${v.du}-`)}`, explanation: 'This is a stem-changing verb. All the other forms keep the normal stem.', hint: 'Which two forms change?', tone: 'key' });
     return { forms, endings: ends, steps };
+  }
+  if (tense === 'simple') {
+    const root = v.verb.replace(/e?n$/, '');
+    const past = v.simple ?? `${root}${/[td]$/.test(root) ? 'ete' : 'te'}`;
+    const weak = /[td]e$/.test(past);
+    const e = weak ? ['', 'st', '', 'n', 't', 'n'] : ['', /[tdsß]$/.test(past) ? 'est' : 'st', '', 'en', /[td]$/.test(past) ? 'et' : 't', 'en'];
+    return { forms: e.map((x) => past + x), endings: e, steps: [
+      { title: v.simple ? `Learn the past stem: **${past}**` : 'Add **-te** to the stem', latex: `${words(v.verb)} \\rightarrow ${words(past)}`, explanation: v.simple ? (weak ? 'It has the -te of a regular verb, but the stem changes too.' : 'Strong verbs change their vowel, so this has to be learned.') : `Take off -en, then add **${/[td]$/.test(root) ? '-ete' : '-te'}**.`, hint: 'Is it a regular verb, or a strong one that changes its vowel?', tone: 'key' },
+      { title: 'Choose the endings', explanation: `${list(e)}. **ich** and **er/sie/es** are always the same.`, hint: 'Which two forms get no ending?' },
+    ] };
+  }
+  if (tense === 'conditional') {
+    const w = six('würde würdest würde würden würdet würden');
+    return { forms: w.map((x) => `${x} … ${v.verb}`), endings: w.map(() => v.verb), steps: [{ title: 'Use **würde**', latex: words(w.join(', ')), explanation: 'It does the job of "would".', hint: 'Which helper means "would"?', tone: 'key' }, { title: 'Put the whole verb at the end', explanation: `**${v.verb}** doesn't change, and goes at the end of the sentence.${{ sein: ' In practice people usually say **wäre** instead.', haben: ' In practice people usually say **hätte** instead.', 'können': ' In practice people usually say **könnte** instead.', 'müssen': ' In practice people usually say **müsste** instead.', 'dürfen': ' In practice people usually say **dürfte** instead.', 'mögen': ' In practice people usually say **möchte** instead.' }[v.verb] ?? ''}`, hint: 'Where does the second verb go in German?' }] };
   }
   if (tense === 'future') {
     const w = find('german', 'werden').forms!.present!;
@@ -174,7 +230,7 @@ export function solveVerb(lang: Lang, verb: Verb, tense: Tense, person: number |
 
 /** Marks one form, or all six in order. Missing accents get told so. */
 function mark(answer: string, want: string[], lang: Lang): CheckResult {
-  const people = new Set(['j', 'el', 'ella', 'usted', 'ellos', 'ellas', 'ustedes', 'nosotras', 'vosotras', 'elle', 'on', 'elles', 'er', 'es', ...PEOPLE[lang].flatMap((p) => p.split('/')).map(plain)]);
+  const people = new Set(['j', 'que', 'qu', 'el', 'ella', 'usted', 'ellos', 'ellas', 'ustedes', 'nosotras', 'vosotras', 'elle', 'on', 'elles', 'er', 'es', ...PEOPLE[lang].flatMap((p) => p.split('/')).map(plain)]);
   const tidy = (s: string) => {
     let t = s.toLowerCase().replace(/[’']/g, ' ').replace(/[().…]/g, '').replace(/\s+/g, ' ').trim().split(' ');
     while (t.length > 1 && t[0].split('/').every((x) => people.has(plain(x)))) t = t.slice(1);

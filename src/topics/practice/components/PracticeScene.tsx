@@ -2,6 +2,7 @@ import { say } from '@/core/region';
 import { AnimatePresence, motion } from 'motion/react';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useAsk, useToggleKey } from '@/core/ask';
+import { record } from '@/core/log';
 import { PracticeContext } from '@/core/practice';
 import type { CheckResult } from '@/core/steps/types';
 import { AnswerLayout } from '@/core/ui/Answer';
@@ -75,6 +76,7 @@ function Round({ topic }: { topic: string }) {
       s={s}
       asked={at}
       onMark={(mark) => {
+        record(at.topic, mark === 'right');
         // Right means it can come off the list to go over again; wrong puts it on
         const rest = weak.get().filter((w) => w.q !== at.q && !(mark === 'right' && w.q === at.seed));
         weak.set(mark === 'wrong' ? [{ topic: at.topic, q: at.q }, ...rest].slice(0, 60) : rest);
