@@ -8,8 +8,12 @@ import { SPRING } from './motion';
 
 type Open = null | 'all' | string;
 
-interface Props {
+export interface TopicGroup {
+  name: string;
   topics: TopicModule[];
+}
+interface Props {
+  groups: TopicGroup[];
   activeId?: string;
   onPick: (input: string) => void;
 }
@@ -28,7 +32,11 @@ const TOUR = { delay: 1200, speed: 26, turn: 1.2, idle: 10000 };
  * - Swipe down on the strip, or hover it and press Enter: show every topic's examples.
  * - Swipe up (or tap ×) to close.
  */
-export function TopicBar({ topics, activeId, onPick }: Props) {
+export function TopicBar({ groups, activeId, onPick }: Props) {
+  // Which group is showing, or everything
+  const [group, setGroup] = useState<string | null>(null);
+  const shownGroups = group === null ? groups : groups.filter((g) => g.name === group);
+  const topics = shownGroups.flatMap((g) => g.topics);
   const [open, setOpen] = useState<Open>(null);
   const hovered = useRef(false);
   const drag = useRef<{ x: number; y: number; done: boolean } | null>(null);
@@ -46,7 +54,7 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
   const fade = useRef<HTMLDivElement>(null);
 
   // The strip is a dial: its view bends smoothly round a drum (see curl.ts)
-  useCurl(strip);
+  useCurl(strip, group ?? '');
 
   // Fade an edge only while there are more topics hidden past it
   useEffect(() => {
@@ -182,6 +190,18 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     };
   }, []);
 
+  // A question from another group brings that group up, so its topic is there to see
+  useEffect(() => {
+    const own = groups.find((g) => g.topics.some((t) => t.id === activeId));
+    if (own) setGroup((g) => (g === null || g === own.name ? g : own.name));
+  }, [activeId]);
+  const chooseGroup = (name: string | null) => {
+    setGroup(name);
+    if (open !== 'all') setOpen(null);
+    tour.current.interact();
+    strip.current?.scrollTo({ left: 0 });
+  };
+
   // Slide the selected topic into view (set scrollLeft directly: scrollIntoView could also move the locked page)
   const firstActive = useRef(true);
   useEffect(() => {
@@ -233,10 +253,27 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
     onPick(input);
     setOpen(null);
   };
-  const shown = open === 'all' ? topics : topics.filter((t) => t.id === open);
+  const shown = open === 'all' ? shownGroups : [{ name: '', topics: topics.filter((t) => t.id === open) }];
 
   return (
-    <div className="mt-5">
+    <div className="mt-4">
+      <div role="group" aria-label="Kinds of topic" className="group-tabs mb-2 flex gap-0.5 overflow-x-auto overscroll-x-contain px-1 sm:flex-wrap sm:justify-center">
+        {[null, ...groups.map((g) => g.name)].map((name) => (
+          <button
+            key={name ?? 'all'}
+            type="button"
+            aria-pressed={group === name}
+            onClick={(e) => {
+              chooseGroup(name);
+              const [tab, row] = [e.currentTarget, e.currentTarget.parentElement!];
+              row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+            }}
+            className={cx('shrink-0 rounded-full px-2.5 py-1 text-xs whitespace-nowrap', group === name ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:text-fg')}
+          >
+            {name ?? 'Everything'}
+          </button>
+        ))}
+      </div>
       <div
         onMouseEnter={() => {
           hovered.current = true;
@@ -361,9 +398,12 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
               <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="absolute top-3 right-3 rounded-xl p-1.5 text-muted hover:bg-surface-2 hover:text-fg">
                 <XIcon size={16} />
               </button>
+              {shown.map((g) => (
+              <div key={g.name} className="not-first:mt-7">
+              {open === 'all' && <h2 className="mb-3 pr-8 font-semibold">{g.name}</h2>}
               <div className={cx('grid grid-cols-1 gap-x-8 gap-y-5', open === 'all' && 'sm:grid-cols-2')}>
-                {shown.map((t, i) => (
-                  <motion.section key={t.id} className="min-w-0" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: open === 'all' ? i * 0.035 : 0 }}>
+                {g.topics.map((t, i) => (
+                  <motion.section key={t.id} className="min-w-0" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: open === 'all' ? Math.min(i, 8) * 0.035 : 0 }}>
                     <h3 className="mb-2 text-xs font-semibold tracking-wider text-muted uppercase">{t.name}</h3>
                     <div className="flex flex-wrap gap-1.5">
                       {t.examples.map((ex) => (
@@ -381,6 +421,8 @@ export function TopicBar({ topics, activeId, onPick }: Props) {
                   </motion.section>
                 ))}
               </div>
+              </div>
+              ))}
             </div>
           </motion.div>
         )}

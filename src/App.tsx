@@ -22,7 +22,7 @@ import { TopicBar } from './core/ui/TopicBar';
 import { Start } from './start/Start';
 import { isPinned, togglePin, usePins } from './start/pins';
 import { TimerDock } from './TimerDock';
-import { showcase, topics } from './topics';
+import { groups, showcase, topics } from './topics';
 import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
 const PLACEHOLDERS = mixed(topics.filter((t) => t.live && t.id !== 'history'), topics.filter((t) => !t.live));
@@ -170,7 +170,7 @@ export default function App() {
           />
           {/* Part of the layout animation too, so it glides when the title, an error or the symbols come and go */}
           <motion.div layout="position" transition={SPRING_SOFT}>
-            <TopicBar topics={showcase} activeId={matched ? result.module.id : undefined} onPick={setInput} />
+            <TopicBar groups={groups} activeId={matched ? result.module.id : undefined} onPick={setInput} />
           </motion.div>
         </motion.div>
       </motion.div>

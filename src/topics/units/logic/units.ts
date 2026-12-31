@@ -72,6 +72,8 @@ const amount = (s: string) => (/^an?$/.test(s) ? 1 : Number(s.replace(/,/g, ''))
 export function readUnits(input: string): Conversion | null {
   let s = input.trim().toLowerCase().replace(/[?=]+$/, '').replace(/[−–]/g, '-').replace(/[’′]/g, "'").replace(/[”″]/g, '"').replace(/\s+/g, ' ').trim();
   s = s.replace(/^(?:what(?:'s| is) |convert |how (?:long|much|far|big|heavy|fast|hot) is )/, '');
+  // "Mass of 5 kg in lb": what it's a measure of doesn't change the answer
+  s = s.replace(/^(?:the )?(?:mass|weight|length|height|distance|width|depth|volume|area|temperature|speed)(?: of| is|:)? (?=[\d.-]+ ?\S.* (?:in|to|into|as) )/, '');
 
   if (/^unit(?:s| convert(?:er|or)| conversions?)$/.test(s)) return { value: 1, from: NAMES.get(by('mile', 'km'))!, to: NAMES.get(by('km', 'mile'))! };
 

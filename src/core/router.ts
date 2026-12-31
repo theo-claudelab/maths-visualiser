@@ -22,5 +22,19 @@ export function route(input: string, topics: TopicModule[]): Route {
       firstError ??= { kind: 'error', message: say(message), module };
     }
   }
+  if (firstError?.kind === 'error' && firstError.module?.id === 'linear') firstError.message = say(inWords(input, topics) ?? firstError.message);
   return firstError ?? { kind: 'error', message: say("I don't recognize that yet. Try one of the examples.") };
+}
+
+/** Better than being told off about a missing sign, when what's typed is a sentence rather than a sum. */
+function inWords(input: string, topics: TopicModule[]): string | null {
+  const s = input.trim().replace(/[?.!]+$/, '');
+  if (/^(?:solve|simplify|expand|factor(?:ise|ize)?|calculate|convert|find|work out|estimate|round|rearrange|differentiate|integrate|graph|plot|share)$/i.test(s)) {
+    const verb = s.toLowerCase().replace(/^factori[sz]e$/, 'factor');
+    const like = verb === 'solve' ? '3x − 5 = 10' : topics.flatMap((t) => t.examples).find((e) => e.input.toLowerCase().startsWith(`${verb} `))?.input;
+    return `${s[0].toUpperCase()}${s.slice(1).toLowerCase()} what? Add the rest${like ? `, like “${like}”` : ''}.`;
+  }
+  const rest = s.replace(/^(?:solve|simplify|expand|factor(?:ise|ize)?|calculate|find|work out)\b/i, '');
+  if (/^solve\b/i.test(s) && !/[=<>≤≥]/.test(s) && /[a-z\d]/i.test(rest) && !/[a-z]{3,}/i.test(rest)) return 'Add a sign: =, <, >, ≤ or ≥.';
+  return /[a-z]{4,}/i.test(rest.replace(/\b(?:sqrt|asin|acos|atan|sinh|cosh|tanh)\b/gi, '')) ? "I can't answer that one yet. Try wording it like one of the examples." : null;
 }

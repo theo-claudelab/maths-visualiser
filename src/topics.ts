@@ -1,11 +1,14 @@
 import { say, sayQuestion, uk } from './core/region';
 import type { TopicModule } from './core/topic';
+import { citations } from './topics/citations';
 import { clocks } from './topics/clocks';
 import { elements } from './topics/elements';
+import { flashcards } from './topics/flashcards';
 import { games } from './topics/games';
 import { history } from './topics/history';
 import { holidays } from './topics/holidays';
 import { practice } from './topics/practice';
+import { progress } from './topics/progress';
 import { qr } from './topics/qr';
 import { roman } from './topics/roman';
 import { words } from './topics/words';
@@ -30,7 +33,7 @@ import { weather } from './topics/weather';
 import { chemistry } from './topics/chemistry';
 import { computing } from './topics/computing';
 import { biology, english, geography, usHistory } from './topics/facts';
-import { biologySums, chemistrySums, fileSizes, geographySums, physics } from './topics/formulas';
+import { biologySums, chemistrySums, equations, fileSizes, geographySums, physics } from './topics/formulas';
 import { genetics } from './topics/genetics';
 import { french, german, spanish } from './topics/verbs';
 import { derivatives, integrals, limits } from './topics/calculus';
@@ -60,10 +63,10 @@ import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
 /** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
-const everyday: TopicModule[] = [history, practice, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, time, dates, timer, weather, units, currency, colour, chance, moon, define];
+const everyday: TopicModule[] = [history, progress, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, time, dates, timer, weather, units, currency, colour, chance, moon, define];
 
 /** School subjects besides math. They need words or symbols of their own too, so they also go first. */
-export const subjects: TopicModule[] = [chemistry, physics, chemistrySums, biologySums, geographySums, fileSizes, genetics, computing, spanish, french, german, english, usHistory, geography, biology];
+export const subjects: TopicModule[] = [chemistry, physics, chemistrySums, biologySums, geographySums, fileSizes, genetics, computing, equations, spanish, french, german, english, usHistory, geography, biology];
 
 /**
  * Every kind of problem the box understands, asked in this order whether
@@ -114,5 +117,17 @@ if (uk)
     t.examples = t.examples.map((e) => ({ ...e, input: sayQuestion(e.input), ...(e.label && { label: sayQuestion(e.label) }) }));
   }
 
-/** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [time, weather, calculator, practice, grapher, translate, currency, units, dates, timer, games, lookup, define, holidays, clocks, elements, qr, words, roman, bill, loan, chance, colour, metronome, breathe, moon, linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds, physics, chemistry, chemistrySums, biology, genetics, biologySums, computing, fileSizes, spanish, french, german, english, usHistory, geography, geographySums];
+/** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
+export const groups: { name: string; topics: TopicModule[] }[] = [
+  { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, moon] },
+  { name: 'Tools', topics: [games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
+  { name: 'Study', topics: [practice, flashcards, progress, citations] },
+  { name: 'Math', topics: [linear, algebra, rearranging, quadratics, polynomials, simultaneous, sequences, lines, grapher, graph, numberLine, pythagoras, trigonometry, area, percentages, fractions, ratio, factors, rounding, standardForm, surds, averages, frequencyTables, frequencyTrees, probability] },
+  { name: 'Advanced math', topics: [derivatives, integrals, limits, logs, statistics] },
+  { name: 'Science', topics: [equations, physics, chemistry, chemistrySums, elements, biology, genetics, biologySums, computing, fileSizes] },
+  { name: 'Languages', topics: [spanish, french, german] },
+  { name: 'English and social studies', topics: [english, usHistory, geography, geographySums] },
+];
+if (uk) for (const g of groups) g.name = say(g.name);
+/** Every one of those in order. */
+export const showcase: TopicModule[] = groups.flatMap((g) => g.topics);

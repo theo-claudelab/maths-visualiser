@@ -53,7 +53,7 @@ const kindOf = (key: string) => unitOf(QUANTITIES[key].unit).kind;
 export const factorOf = (key: string, unit: string) => unitOf(unit).factor / unitOf(QUANTITIES[key].unit).factor;
 
 /** Reads "a 1200 kg car accelerates at 3 m/s². find the force" into what's given and what's wanted. */
-function read(input: string): { mentions: Mention[]; wanted: string[][]; rest: boolean; toRest: boolean } | null {
+export function read(input: string): { mentions: Mention[]; wanted: string[][]; rest: boolean; toRest: boolean } | null {
   if (!/\d/.test(input) || input.length > 200) return null;
   const s = input
     .replace(/[−–]/g, '-')
