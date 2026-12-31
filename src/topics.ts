@@ -1,4 +1,10 @@
 import type { TopicModule } from './core/topic';
+import { bill } from './topics/bill';
+import { breathe } from './topics/breathe';
+import { grapher } from './topics/grapher';
+import { loan } from './topics/loan';
+import { metronome } from './topics/metronome';
+import { translate } from './topics/translate';
 import { calculator } from './topics/calculator';
 import { chance } from './topics/chance';
 import { colour } from './topics/colour';
@@ -35,7 +41,7 @@ import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
 /** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
-const everyday: TopicModule[] = [time, dates, timer, weather, units, currency, colour, chance, moon, define];
+const everyday: TopicModule[] = [translate, bill, loan, metronome, breathe, time, dates, timer, weather, units, currency, colour, chance, moon, define];
 
 /**
  * Every kind of problem the box understands, asked in this order whether
@@ -58,6 +64,7 @@ export const topics: TopicModule[] = [
   frequencyTrees,
   percentages,
   trigonometry,
+  grapher,
   probability,
   numberLine,
   lines,
@@ -73,4 +80,4 @@ export const topics: TopicModule[] = [
 ];
 
 /** The order topics appear in the topic bar. */
-export const showcase: TopicModule[] = [time, weather, dates, calculator, units, currency, lookup, define, timer, colour, chance, moon, linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];
+export const showcase: TopicModule[] = [time, weather, calculator, grapher, translate, currency, units, dates, lookup, define, timer, bill, loan, chance, colour, metronome, breathe, moon, linear, algebra, rearranging, quadratics, polynomials, sequences, lines, pythagoras, trigonometry, area, simultaneous, graph, numberLine, averages, frequencyTables, frequencyTrees, probability, percentages, standardForm, factors, fractions, ratio, rounding, surds];

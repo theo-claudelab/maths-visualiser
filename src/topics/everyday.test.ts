@@ -80,13 +80,12 @@ describe('weather', () => {
       { name: 'X', zone: 'UTC', region: '', latitude: 0, longitude: 0 },
       {
         timezone: 'UTC',
-        current: { time: '2026-12-31T16:15', temperature_2m: 5, apparent_temperature: 2, relative_humidity_2m: 80, wind_speed_10m: 10, weather_code: 3, is_day: 0 },
-        hourly: { time, temperature_2m: time.map((_, i) => i), precipitation_probability: all(null), weather_code: all(0), is_day: all(1) },
-        daily: { time: ['2026-12-31'], weather_code: [3], temperature_2m_max: [6], temperature_2m_min: [1], precipitation_probability_max: [null], sunrise: ['2026-12-31T08:06'], sunset: ['2026-12-31T16:01'] },
+        current: { time: '2026-12-31T16:15', temperature_2m: 5, apparent_temperature: 2, relative_humidity_2m: 80, wind_speed_10m: 10, weather_code: 3, is_day: 0, surface_pressure: 1010 },
+        hourly: { time, temperature_2m: time.map((_, i) => i), precipitation_probability: all(null), weather_code: all(0), is_day: all(1), wind_speed_10m: all(9) },
+        daily: { time: ['2026-12-31'], weather_code: [3], temperature_2m_max: [6], temperature_2m_min: [1], precipitation_probability_max: [null], sunrise: ['2026-12-31T08:06'], sunset: ['2026-12-31T16:01'], uv_index_max: [null] },
       },
     );
-    expect(w.hours).toHaveLength(24);
-    expect(w.hours[0]).toMatchObject({ temp: 16, rain: 0 });
+    expect(w.hours[w.start]).toMatchObject({ temp: 16, rain: 0, wind: 9 });
   });
 });
 

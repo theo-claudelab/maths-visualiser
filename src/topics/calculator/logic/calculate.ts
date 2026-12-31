@@ -164,3 +164,28 @@ export function asFraction(v: number): [number, number] | null {
   }
   return null;
 }
+
+/** The calculator with its keys out: what's been put in so far, and the answer if there is one yet. */
+export interface Desk {
+  text: string;
+  sum: Calculation | null;
+  error: string | null;
+}
+/** "calculator", or anything after "=": unlike a sum typed on its own, this can be half finished. */
+export function readCalculator(input: string): Desk | null {
+  const m = /^(?:(?:scientific |online )?calculator|=)\s*(.*)$/i.exec(input.trim());
+  if (!m) return null;
+  const text = m[1];
+  // (Not "calculator watch")
+  if (/[a-z]{5,}/i.test(text)) return null;
+  try {
+    const n = /^-?[\d,]*\.?\d+$/.test(text) ? Number(text.replace(/,/g, '')) : null;
+    return { text, sum: n !== null ? { value: n, tex: text, partial: false } : calculate(text), error: null };
+  } catch (e) {
+    return { text, sum: null, error: e instanceof CalcError ? e.message : "That can't be worked out." };
+  }
+}
+/** What the search bar says after a key: a sum that reads as one by itself, or "= …" until it does. */
+export function calculatorQuestion(text: string, reads: (q: string) => boolean): string {
+  return !text ? 'calculator' : reads(text) ? text : `= ${text}`;
+}

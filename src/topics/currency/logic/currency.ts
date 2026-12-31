@@ -47,6 +47,7 @@ const SCALE: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 
 
 export function readMoney(input: string): Money | null {
   const s = input.trim().toLowerCase().replace(/[?=]+$/, '').replace(/\s+/g, ' ').replace(/^(?:what(?:'s| is) |convert |how much is )/, '').trim();
+  if (/^(?:currency|money|exchange rates?)(?: convert(?:er|or))?$/.test(s)) return { amount: 1, from: 'GBP', to: 'EUR' };
   // £50 · 50 euros · £50 in euros · usd to gbp
   const m = /^((?:us|a|c|nz|hk)?[£$€¥₹₩₺₪])? ?(\d[\d,]*(?:\.\d+)?|\.\d+)?(?: ?(k|m|bn|thousand|million|billion)(?![a-z]))?(?: ?([a-z][a-z ]*?|[£$€¥₹₩₺₪]))??(?: ?(?<![a-z])(?:in|to|into|as)(?: ([a-z£$€¥₹₩₺₪ ]*))?)?$/.exec(s);
   if (!m) return null;
@@ -71,6 +72,17 @@ export interface Rates {
 export async function fetchRates(signal: AbortSignal): Promise<Rates> {
   const r = await getJson<{ date: string; rates: Record<string, number> }>('https://api.frankfurter.dev/v1/latest?base=EUR', signal);
   return { date: r.date, perEuro: { ...r.rates, EUR: 1 } };
+}
+export const moneyQuestion = (amount: string, from: string, to: string) => `${amount} ${from} to ${to}`;
+
+export const RANGES = { '1M': 30, '6M': 182, '1Y': 365, '5Y': 1826 } as const;
+export type Range = keyof typeof RANGES;
+/** One currency in terms of another, over time. */
+export async function fetchHistory(from: string, to: string, range: Range, signal: AbortSignal): Promise<{ dates: string[]; values: number[] }> {
+  const start = new Date(Date.now() - RANGES[range] * 86_400_000).toISOString().slice(0, 10);
+  const r = await getJson<{ rates: Record<string, Record<string, number>> }>(`https://api.frankfurter.dev/v1/${start}..?base=${from}&symbols=${to}`, signal);
+  const dates = Object.keys(r.rates).filter((d) => r.rates[d][to]).sort();
+  return { dates, values: dates.map((d) => r.rates[d][to]) };
 }
 export const exchange = (amount: number, from: string, to: string, r: Rates): number | null => (r.perEuro[from] && r.perEuro[to] ? (amount / r.perEuro[from]) * r.perEuro[to] : null);
 export const money = (v: number, code: string) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' }).format(v);

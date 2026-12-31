@@ -1,24 +1,52 @@
+import { useAsk } from '@/core/ask';
 import { AnswerLayout, Facts, Headline } from '@/core/ui/Answer';
-import { Panel } from '@/core/ui/primitives';
-import { convert, rule, ticks, tidy, unitsLike } from '../logic/units';
+import { NumberField, Select, plain } from '@/core/ui/fields';
+import { Button, Chip, Panel } from '@/core/ui/primitives';
+import { KINDS, unitQuestion, unitsOf, convert, rule, ticks, tidy, unitsLike } from '../logic/units';
 import type { Conversion, Unit } from '../logic/units';
+
+/** What to convert to when nothing's been said: the other system's nearest unit. */
+const PARTNER: Record<string, string> = { mm: 'in', cm: 'in', m: 'ft', km: 'mi', in: 'cm', ft: 'm', yd: 'm', mi: 'km', g: 'oz', kg: 'lb', oz: 'g', lb: 'kg', st: 'kg', ml: 'fl oz', l: 'pt', pt: 'l', gal: 'l', '°C': '°F', '°F': '°C', K: '°C', mph: 'km/h', 'km/h': 'mph', 'm²': 'sq ft', 'sq ft': 'm²', acre: 'm²', min: 's', h: 'min', day: 'h', MB: 'GB', GB: 'MB', kcal: 'kJ', kJ: 'kcal' };
 
 export function UnitsScene({ problem }: { problem: Conversion }) {
   const { value, from, to, written } = problem;
+  const ask = useAsk();
+  const all = unitsLike(from);
+  const other = to ?? all.find((u) => u.id === PARTNER[from.id]) ?? all.find((u) => u !== from)!;
   const said = written ?? `${tidy(value, 12)} ${from.id}`;
-  const others = unitsLike(from).filter((u) => u !== from || written);
+  const change = (v: number, a: Unit, b: Unit) => ask(unitQuestion(plain(v), a, b));
+  const pick = (label: string, u: Unit, set: (u: Unit) => void) => (
+    <Select label={label} value={u.id} onChange={(id) => set(all.find((x) => x.id === id)!)}>
+      {all.map((x) => <option key={x.id} value={x.id}>{x.name[0].toUpperCase() + x.name.slice(1)} ({x.id})</option>)}
+    </Select>
+  );
   return (
     <AnswerLayout
       side={
-        to && to !== from && value !== 0 ? (
-          <Panel title="Side by side">
-            <Rulers value={value} from={from} to={to} />
-          </Panel>
-        ) : undefined
+        <Panel title="Side by side">
+          {value !== 0 && other !== from ? <Rulers value={value} from={from} to={other} /> : <p className="text-sm text-muted">Pick two different units to see them lined up.</p>}
+        </Panel>
       }
     >
-      {to ? <Headline label={`${said} is`} value={`${tidy(convert(value, from, to))} ${to.id}`} note={rule(from, to)} /> : <Headline label={from.kind} value={said} note="Add “in” and a unit, like “in cm”, for just one" />}
-      <Facts items={others.map((u) => ({ label: u.name[0].toUpperCase() + u.name.slice(1), value: `${tidy(convert(value, from, u))} ${u.id}`, copy: String(Number(convert(value, from, u).toPrecision(12))), active: u === to }))} />
+      <Headline label={`${said} is`} value={`${tidy(convert(value, from, other))} ${other.id}`} note={rule(from, other)} />
+      <Panel>
+        <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none]" role="group" aria-label="What to convert">
+          {KINDS.map((k) => <Chip key={k} active={k === from.kind} onClick={() => { const a = unitsOf(k).find((u) => PARTNER[u.id])!; change(value, a, unitsOf(k).find((u) => u.id === PARTNER[a.id])!); }}>{k}</Chip>)}
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+          <div className="space-y-2">
+            <NumberField big label={from.name} value={value} onChange={(v) => change(v, from, other)} />
+            {pick('From', from, (u) => change(value, u, u === other ? from : other))}
+          </div>
+          <Button aria-label="Swap units" onClick={() => change(value, other, from)}>⇄</Button>
+          <div className="space-y-2">
+            {/* Typing on this side works backwards */}
+            <NumberField big label={other.name} value={Number(convert(value, from, other).toPrecision(8))} onChange={(v) => change(convert(v, other, from), from, other)} />
+            {pick('To', other, (u) => change(value, u === from ? other : from, u))}
+          </div>
+        </div>
+      </Panel>
+      <Facts items={all.filter((u) => u !== from || written).map((u) => ({ label: u.name[0].toUpperCase() + u.name.slice(1), value: `${tidy(convert(value, from, u))} ${u.id}`, copy: String(Number(convert(value, from, u).toPrecision(12))), active: u === other }))} />
     </AnswerLayout>
   );
 }

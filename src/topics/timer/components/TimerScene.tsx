@@ -1,33 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAsk, useToggleKey } from '@/core/ask';
 import { useNow } from '@/core/live/useNow';
 import { AnswerLayout } from '@/core/ui/Answer';
-import { Button, Panel, cx } from '@/core/ui/primitives';
-import { clockText } from '../logic/timer';
+import { Button, Chip, Panel, Segmented, cx } from '@/core/ui/primitives';
+import { clockText, timerQuestion } from '../logic/timer';
 import type { TimerQuery } from '../logic/timer';
 
 /** A new length is a new timer; the same one carries on. */
 export function TimerScene({ problem }: { problem: TimerQuery }) {
+  const ask = useAsk();
   const length = problem.kind === 'timer' ? problem.seconds : null;
   return (
     <AnswerLayout>
+      <div className="flex justify-center">
+        <Segmented label="Kind" value={problem.kind} onChange={(k) => ask(k === 'timer' ? 'timer 5 min' : 'stopwatch')} options={[{ value: 'timer', label: 'Timer' }, { value: 'stopwatch', label: 'Stopwatch' }]} />
+      </div>
       <Running key={length} length={length} />
+      {length !== null && (
+        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Set the timer">
+          {[60, 180, 300, 600, 900, 1500, 1800, 3600].map((s) => <Chip key={s} active={s === length} onClick={() => ask(timerQuestion(s))}>{s === 3600 ? '1 hour' : `${s / 60} min`}</Chip>)}
+        </div>
+      )}
     </AnswerLayout>
   );
 }
 
 /** Counts down from `length` seconds, or up if there isn't one. */
-function Running({ length }: { length: number | null }) {
+function Running({ length: set }: { length: number | null }) {
   // Time already on the clock, plus when it was last started (null while stopped)
   const [run, setRun] = useState<{ before: number; since: number | null }>({ before: 0, since: null });
-  const now = useNow(length === null ? 50 : 200, run.since !== null).getTime();
+  const now = useNow(set === null ? 50 : 200, run.since !== null).getTime();
+  const [extra, setExtra] = useState(0);
   const [laps, setLaps] = useState<number[]>([]);
+  const length = set === null ? null : set + extra;
   const spent = (run.before + (run.since === null ? 0 : Math.max(0, now - run.since))) / 1000;
   const left = length === null ? 0 : Math.max(0, length - spent);
   const going = run.since !== null;
   const done = length !== null && left === 0;
 
   const audio = useRef<AudioContext | null>(null);
-  const reset = () => (setRun({ before: 0, since: null }), setLaps([]));
+  const reset = () => (setRun({ before: 0, since: null }), setLaps([]), setExtra(0));
   const toggle = () => {
     if (done) return reset();
     // Sound is only allowed after a tap or key press, so get it ready now
@@ -44,20 +56,7 @@ function Running({ length }: { length: number | null }) {
   }, [done, going, length]);
   useEffect(() => () => void audio.current?.close(), []);
 
-  // Space (or Enter from the search bar, which arrives as →) starts and pauses, like the worked solutions
-  const act = useRef({ toggle, going });
-  act.current = { toggle, going };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target instanceof Element ? e.target : null;
-      if (e.defaultPrevented || e.repeat || el?.closest('input, button, .topic-strip, [data-examples]')) return;
-      if (e.key !== ' ' && !(e.key === 'ArrowRight' && !act.current.going)) return;
-      e.preventDefault();
-      act.current.toggle();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useToggleKey(toggle, going);
 
   // The clock is worth a glance from another tab
   const text = length === null ? clockText(spent) : clockText(Math.ceil(left));
@@ -93,6 +92,7 @@ function Running({ length }: { length: number | null }) {
           {done ? 'Start again' : going ? 'Pause' : spent ? 'Carry on' : 'Start'}
         </Button>
         {length === null && going && <Button onClick={() => setLaps((l) => [spent, ...l])}>Lap</Button>}
+        {length !== null && !done && <Button onClick={() => setExtra((x) => x + 60)}>+1 min</Button>}
         {spent > 0 && !done && <Button onClick={reset}>Reset</Button>}
       </div>
       {laps.length > 0 && (

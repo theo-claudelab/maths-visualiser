@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useNow } from '@/core/live/useNow';
 import { useRemote } from '@/core/live/useRemote';
 import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
-import { Button, Panel } from '@/core/ui/primitives';
+import { useStoredState } from '@/core/ui/hooks';
+import { SeriesChart } from '@/core/viz/SeriesChart';
+import { Button, Panel, Segmented, cx } from '@/core/ui/primitives';
 import { describe, fetchWeather, homeCity } from '../logic/weather';
 import type { Spot, Weather, WeatherQuery } from '../logic/weather';
-
-const deg = (t: number) => `${Math.round(t)}°`;
 
 export function WeatherScene({ problem }: { problem: WeatherQuery }) {
   // Without a place, go by the time zone's city until you choose to share where you are
@@ -23,100 +23,88 @@ export function WeatherScene({ problem }: { problem: WeatherQuery }) {
       () => setAsking('refused'),
     );
   };
+  const ready = weather.data && !weather.error;
   return (
-    <AnswerLayout side={weather.data && !weather.error ? <Week w={weather.data} /> : undefined}>
-      {weather.data && !weather.error ? <Now w={weather.data} stale={weather.stale} /> : <Waiting remote={weather} what="the weather" />}
+    <div className="space-y-5">
+      {ready ? <Forecast key={weather.data!.at.name} w={weather.data!} stale={weather.stale} /> : <AnswerLayout><Waiting remote={weather} what="the weather" /></AnswerLayout>}
       {!problem.place && !here && 'geolocation' in navigator && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
           {asking === 'refused' ? "Couldn't get your location. Type a place instead, like “weather in Leeds”." : `Going by your time zone (${homeCity()}).`}
-          {asking !== 'refused' && (
-            <Button size="sm" onClick={locate} disabled={asking === 'yes'}>
-              Use my location
-            </Button>
-          )}
+          {asking !== 'refused' && <Button size="sm" onClick={locate} disabled={asking === 'yes'}>Use my location</Button>}
         </div>
       )}
-    </AnswerLayout>
+    </div>
   );
 }
 
-function Now({ w, stale }: { w: Weather; stale: boolean }) {
+type Show = 'temp' | 'rain' | 'wind';
+interface Metric { f: boolean; deg: (c: number) => string; speed: (kmh: number) => string }
+const metric = (f: boolean): Metric => ({ f, deg: (c) => `${Math.round(f ? (c * 9) / 5 + 32 : c)}°`.replace('-', '−'), speed: (v) => (f ? `${Math.round(v / 1.609344)} mph` : `${Math.round(v)} km/h`) });
+const uvWord = (uv: number) => (uv < 3 ? 'low' : uv < 6 ? 'moderate' : uv < 8 ? 'high' : uv < 11 ? 'very high' : 'extreme');
+const dayName = (d: string, style: 'short' | 'long' = 'short') => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: style });
+
+function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
   const clock = useNow();
-  const [icon, text] = describe(w.now.code, w.now.day);
-  const today = w.days[0];
-  return (
-    <>
-      <Headline
-        dim={stale}
-        label={
-          <>
-            {w.at.name}
-            {w.at.region && `, ${w.at.region}`} · {clock.toLocaleTimeString('en-GB', { timeZone: w.at.zone, hour: '2-digit', minute: '2-digit' })} there
-          </>
-        }
-        value={
-          <>
-            <span aria-hidden>{icon}</span> {deg(w.now.temp)}C
-          </>
-        }
-        note={`${text}, feels like ${deg(w.now.feels)} (${Math.round((w.now.temp * 9) / 5 + 32)}°F)`}
-      />
-      <Panel title="Next 24 hours">
-        <div className="scroll-area-x -mx-1 flex gap-1 overflow-x-auto px-1 pb-1" tabIndex={0} role="group" aria-label="Hour by hour">
-          {w.hours.map((h, i) => (
-            <div key={h.time} className="flex w-14 shrink-0 flex-col items-center gap-1 rounded-2xl py-2 text-sm odd:bg-surface-2/60">
-              <span className="text-xs text-muted">{i === 0 ? 'Now' : h.time.slice(11, 16)}</span>
-              <span className="text-xl" role="img" aria-label={describe(h.code, h.day)[1]}>
-                {describe(h.code, h.day)[0]}
-              </span>
-              <span className="font-semibold tabular-nums">{deg(h.temp)}</span>
-              <span className="text-[11px] text-s5 tabular-nums">{h.rain}%</span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          <span className="text-s5">Blue</span> is the chance of rain.
-        </p>
-      </Panel>
-      <Facts
-        items={[
-          { label: 'Humidity', value: `${w.now.humidity}%` },
-          { label: 'Wind', value: `${Math.round(w.now.wind)} km/h (${Math.round(w.now.wind / 1.609)} mph)` },
-          { label: 'Sunrise and sunset', value: `${today.sunrise.slice(11)} and ${today.sunset.slice(11)}` },
-        ]}
-      />
-    </>
-  );
-}
-
-function Week({ w }: { w: Weather }) {
+  const [f, setF] = useStoredState('fahrenheit', false);
+  const [show, setShow] = useState<Show>('temp');
+  // 0 is the next 24 hours; the other days run midnight to midnight
+  const [chosen, setDay] = useState(0);
+  const i = Math.min(chosen, w.days.length - 1);
+  const m = metric(f);
+  const day = w.days[i];
+  const hours = i === 0 ? w.hours.slice(w.start, w.start + 24) : w.hours.filter((h) => h.time.startsWith(day.date));
+  const [icon, text] = i === 0 ? describe(w.now.code, w.now.day) : describe(day.code);
   const lo = Math.min(...w.days.map((d) => d.min));
   const hi = Math.max(...w.days.map((d) => d.max));
   const at = (t: number) => ((t - lo) / (hi - lo || 1)) * 100;
   return (
-    <Panel title="This week">
-      <ul className="space-y-2.5 text-sm">
-        {w.days.map((d, i) => (
-          <li key={d.date} className="grid grid-cols-[3rem_1.75rem_2.5rem_2rem_minmax(0,1fr)_2rem] items-center gap-1.5 tabular-nums">
-            <span>{i === 0 ? 'Today' : new Date(`${d.date}T12:00`).toLocaleDateString('en-GB', { weekday: 'short' })}</span>
-            <span role="img" aria-label={describe(d.code)[1]} className="text-lg">
-              {describe(d.code)[0]}
-            </span>
-            <span className="text-xs text-s5">{d.rain}%</span>
-            <span className="text-right text-muted">{deg(d.min)}</span>
-            <span className="relative h-1.5 rounded-full bg-surface-2">
-              <span className="absolute inset-y-0 rounded-full bg-accent" style={{ left: `${at(d.min)}%`, right: `${100 - at(d.max)}%` }} />
-            </span>
-            <span className="font-semibold">{deg(d.max)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-xs text-muted">
-        Weather from{' '}
-        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline hover:text-fg">
-          Open-Meteo
-        </a>
-      </p>
-    </Panel>
+    <AnswerLayout
+      side={
+        <Panel title="7 days">
+          <div className="space-y-1 text-sm" role="group" aria-label="Choose a day">
+            {w.days.map((d, k) => (
+              <button key={d.date} type="button" aria-pressed={k === i} onClick={() => setDay(k)} className={cx('grid w-full grid-cols-[2.8rem_1.6rem_2.6rem_2rem_minmax(0,1fr)_2rem] items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left tabular-nums', k === i ? 'border-accent/50 bg-accent-soft' : 'border-transparent hover:bg-surface-2')}>
+                <span>{k === 0 ? 'Today' : dayName(d.date)}</span>
+                <span role="img" aria-label={describe(d.code)[1]} className="text-lg">{describe(d.code)[0]}</span>
+                <span className="text-xs text-muted" title="Chance of rain">{d.rain}%</span>
+                <span className="text-right text-muted">{m.deg(d.min)}</span>
+                <span className="relative h-1.5 rounded-full bg-line"><span className="absolute inset-y-0 rounded-full bg-accent" style={{ left: `${at(d.min)}%`, right: `${100 - at(d.max)}%` }} /></span>
+                <span className="font-semibold">{m.deg(d.max)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-muted">Percentages are the chance of rain. Weather from <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline hover:text-fg">Open-Meteo</a>.</p>
+        </Panel>
+      }
+    >
+      <Headline
+        dim={stale}
+        label={<>{w.at.name}{w.at.region && `, ${w.at.region}`} · {i === 0 ? `${clock.toLocaleTimeString('en-GB', { timeZone: w.at.zone, hour: '2-digit', minute: '2-digit' })} there` : dayName(day.date, 'long')}</>}
+        value={<><span aria-hidden>{icon}</span> {m.deg(i === 0 ? w.now.temp : day.max)}{f ? 'F' : 'C'}</>}
+        note={i === 0 ? `${text}, feels like ${m.deg(w.now.feels)}. High ${m.deg(day.max)}, low ${m.deg(day.min)}` : `${text}, low ${m.deg(day.min)}`}
+      />
+      <Panel title={i === 0 ? 'Next 24 hours' : dayName(day.date, 'long')} actions={<Segmented size="sm" label="Units" value={f ? 'F' : 'C'} onChange={(v) => setF(v === 'F')} options={[{ value: 'C', label: '°C' }, { value: 'F', label: '°F' }]} />}>
+        <div className="mb-3"><Segmented size="sm" label="Show" value={show} onChange={setShow} options={[{ value: 'temp', label: 'Temperature' }, { value: 'rain', label: 'Rain' }, { value: 'wind', label: 'Wind' }]} /></div>
+        <SeriesChart
+          title={{ temp: 'Temperature', rain: 'Chance of rain', wind: 'Wind' }[show]}
+          kind={show === 'rain' ? 'bar' : 'line'}
+          zero={show === 'wind'}
+          max={show === 'rain' ? 100 : undefined}
+          dim={stale}
+          values={hours.map((h) => (show === 'temp' ? (f ? (h.temp * 9) / 5 + 32 : h.temp) : show === 'rain' ? h.rain : f ? h.wind / 1.609344 : h.wind))}
+          format={(v) => (show === 'temp' ? `${Number(v.toFixed(1))}°` : show === 'rain' ? `${v}%` : `${Number(v.toFixed(0))} ${f ? 'mph' : 'km/h'}`)}
+          name={(k) => `${hours[k].time.slice(11, 16)}, ${describe(hours[k].code, hours[k].day)[1].toLowerCase()}`}
+          marks={hours.flatMap((h, k) => (k % 4 === (i === 0 ? 1 : 0) ? [{ at: k, text: h.time.slice(11, 16) }] : []))}
+        />
+      </Panel>
+      <Facts
+        items={[
+          { label: 'Sunrise', value: day.sunrise.slice(11) },
+          { label: 'Sunset', value: day.sunset.slice(11) },
+          { label: 'Strongest sun (UV)', value: `${Math.round(day.uv)}, ${uvWord(Math.round(day.uv))}` },
+          ...(i === 0 ? [{ label: 'Humidity', value: `${w.now.humidity}%` }, { label: 'Wind', value: m.speed(w.now.wind) }, { label: 'Pressure', value: `${Math.round(w.now.pressure)} hPa` }] : [{ label: 'Chance of rain', value: `${day.rain}%` }]),
+        ]}
+      />
+    </AnswerLayout>
   );
 }

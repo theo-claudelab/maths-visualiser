@@ -14,6 +14,7 @@ const fromHex = (h: string, name: string | null = null): Colour => {
 
 export function readColour(input: string): Colour | null {
   const s = input.trim().toLowerCase().replace(/^colou?r /, '');
+  if (/^(?:picker|colou?r picker|colou?r|pick a colou?r)$/.test(s)) return { r: 139, g: 140, b: 248, name: null };
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(s);
   if (hex) return fromHex(hex[1]);
   // Part way from three digits to six: keep showing the three-digit colour
@@ -48,4 +49,19 @@ export function contrast(c: Colour): { white: number; black: number } {
   const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
   const l = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
   return { white: 1.05 / (l + 0.05), black: (l + 0.05) / 0.05 };
+}
+
+/** Hue, saturation and brightness: what a picker's square and slider show. */
+export function toHsv({ r, g, b }: Pick<Colour, 'r' | 'g' | 'b'>): [number, number, number] {
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, max ? d / max : 0, max / 255];
+}
+export function fromHsv(h: number, s: number, v: number): Colour {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))));
+  };
+  return { r: f(5), g: f(3), b: f(1), name: null };
 }

@@ -36,3 +36,5 @@ export function clockText(seconds: number): string {
   const [h, m, s] = [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60];
   return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(s).padStart(2, '0')}`;
 }
+
+export const timerQuestion = (s: number) => `timer ${[[Math.floor(s / 3600), 'hour'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 'sec']].filter(([n]) => n).map(([n, u]) => `${n} ${u}`).join(' ')}`;

@@ -26,16 +26,19 @@ export function readWeather(input: string): WeatherQuery | null {
 
 export interface Weather {
   at: Location;
-  now: { temp: number; feels: number; humidity: number; wind: number; code: number; day: boolean };
-  hours: { time: string; temp: number; rain: number; code: number; day: boolean }[];
-  days: { date: string; code: number; min: number; max: number; rain: number; sunrise: string; sunset: string }[];
+  now: { temp: number; feels: number; humidity: number; wind: number; code: number; day: boolean; pressure: number };
+  /** All seven days, hour by hour. */
+  hours: { time: string; temp: number; rain: number; wind: number; code: number; day: boolean }[];
+  days: { date: string; code: number; min: number; max: number; rain: number; sunrise: string; sunset: string; uv: number }[];
+  /** Which hour is now. */
+  start: number;
 }
 
 interface Raw {
   timezone: string;
-  current: { time: string; temperature_2m: number; apparent_temperature: number; relative_humidity_2m: number; wind_speed_10m: number; weather_code: number; is_day: number };
-  hourly: { time: string[]; temperature_2m: number[]; precipitation_probability: (number | null)[]; weather_code: number[]; is_day: number[] };
-  daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[] };
+  current: { time: string; temperature_2m: number; apparent_temperature: number; relative_humidity_2m: number; wind_speed_10m: number; weather_code: number; is_day: number; surface_pressure: number };
+  hourly: { time: string[]; temperature_2m: number[]; precipitation_probability: (number | null)[]; weather_code: number[]; is_day: number[]; wind_speed_10m: number[] };
+  daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[]; uv_index_max: (number | null)[] };
 }
 
 export type Spot = { place: string; guess?: string } | { latitude: number; longitude: number };
@@ -43,7 +46,7 @@ export type Spot = { place: string; guess?: string } | { latitude: number; longi
 export async function fetchWeather(spot: Spot, signal: AbortSignal): Promise<Weather> {
   const at: Location = 'place' in spot ? await find(spot, signal) : { ...spot, name: 'Your location', region: '', zone: hereZone() };
   const r = await getJson<Raw>(
-    `https://api.open-meteo.com/v1/forecast?latitude=${at.latitude}&longitude=${at.longitude}&timezone=auto&forecast_days=7&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset`,
+    `https://api.open-meteo.com/v1/forecast?latitude=${at.latitude}&longitude=${at.longitude}&timezone=auto&forecast_days=7&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day,surface_pressure&hourly=temperature_2m,precipitation_probability,weather_code,is_day,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max`,
     signal,
   );
   return readForecast({ ...at, zone: r.timezone }, r);
@@ -59,9 +62,10 @@ export function readForecast(at: Location, r: Raw): Weather {
   const from = Math.max(0, h.time.findIndex((t) => t.slice(0, 13) >= c.time.slice(0, 13)));
   return {
     at,
-    now: { temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, day: !!c.is_day },
-    hours: h.time.slice(from, from + 24).map((time, i) => ({ time, temp: h.temperature_2m[from + i], rain: h.precipitation_probability[from + i] ?? 0, code: h.weather_code[from + i], day: !!h.is_day[from + i] })),
-    days: d.time.map((date, i) => ({ date, code: d.weather_code[i], min: d.temperature_2m_min[i], max: d.temperature_2m_max[i], rain: d.precipitation_probability_max[i] ?? 0, sunrise: d.sunrise[i], sunset: d.sunset[i] })),
+    now: { temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, day: !!c.is_day, pressure: c.surface_pressure },
+    start: from,
+    hours: h.time.map((time, i) => ({ time, temp: h.temperature_2m[i], rain: h.precipitation_probability[i] ?? 0, wind: h.wind_speed_10m[i], code: h.weather_code[i], day: !!h.is_day[i] })),
+    days: d.time.map((date, i) => ({ date, code: d.weather_code[i], min: d.temperature_2m_min[i], max: d.temperature_2m_max[i], rain: d.precipitation_probability_max[i] ?? 0, sunrise: d.sunrise[i], sunset: d.sunset[i], uv: d.uv_index_max[i] ?? 0 })),
   };
 }
 export const homeCity = () => zoneCity(hereZone());

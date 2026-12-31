@@ -8,7 +8,7 @@ export const currency: TopicModule<Money> = {
   id: 'currency',
   name: 'Currency',
   live: true,
-  examples: [{ input: '£50 in euros' }, { input: '$20 in pounds' }, { input: '10000 yen to dollars' }, { input: 'GBP to USD' }, { input: '€100' }],
+  examples: [{ input: 'currency converter' }, { input: '£50 in euros' }, { input: '$20 in pounds' }, { input: '10000 yen to dollars' }, { input: 'GBP to USD' }, { input: '€100' }],
   recognise(input) {
     const problem = readMoney(input);
     return problem && { problem };

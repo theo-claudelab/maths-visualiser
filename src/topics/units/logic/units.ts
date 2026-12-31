@@ -19,13 +19,13 @@ export class UnitError extends Error {}
 
 const UNITS: Unit[] = [];
 const NAMES = new Map<string, Unit>();
-/** id|name|factor|other names. Plurals are worked out. */
+/** id|name|factor|other names. Plurals are worked out, except for single letters: ms isn't metres. */
 function kind(name: string, rows: string[]) {
   for (const row of rows) {
     const [id, unitName, factor, others = '', offset] = row.split('|');
     const u: Unit = { id, name: unitName, kind: name, factor: Number(factor), ...(offset && { offset: Number(offset) }) };
     UNITS.push(u);
-    for (const n of [id, unitName, ...others.split(',')]) if (n) for (const x of [n, `${n}s`]) if (!NAMES.has(x.toLowerCase())) NAMES.set(x.toLowerCase(), u);
+    for (const n of [id, unitName, ...others.split(',')]) if (n) for (const x of n.length > 1 ? [n, `${n}s`] : [n]) if (!NAMES.has(x.toLowerCase())) NAMES.set(x.toLowerCase(), u);
   }
 }
 kind('Length', ['mm|millimetre|0.001|millimeter', 'cm|centimetre|0.01|centimeter', 'm|metre|1|meter', 'km|kilometre|1000|kilometer', 'in|inch|0.0254|inches,"', "ft|foot|0.3048|feet,'", 'yd|yard|0.9144', 'mi|mile|1609.344', 'nmi|nautical mile|1852', 'ly|light year|9460730472580800|light-year']);
@@ -44,6 +44,10 @@ const NEEDS_TARGET = new Set(['m', 'k', 'g', 't', 'l', 'c', 'f', 's', 'h', 'b', 
 const find = (s: string) => NAMES.get(s.trim().toLowerCase().replace(/\s+/g, ' ')) ?? null;
 export const toBase = (v: number, u: Unit) => v * u.factor + (u.offset ?? 0);
 export const convert = (v: number, from: Unit, to: Unit) => (toBase(v, from) - (to.offset ?? 0)) / to.factor;
+export const KINDS = [...new Set(UNITS.map((u) => u.kind))];
+export const unitsOf = (kind: string) => UNITS.filter((u) => u.kind === kind);
+/** The question that reads back as this conversion. */
+export const unitQuestion = (value: string, from: Unit, to: Unit | null) => `${value} ${from.id}${to ? ` in ${to.id}` : ''}`;
 export const unitsLike = (u: Unit) => UNITS.filter((x) => x.kind === u.kind);
 
 /** Sensible number of digits, no floating-point noise. */
@@ -65,6 +69,8 @@ export function readUnits(input: string): Conversion | null {
   let s = input.trim().toLowerCase().replace(/[?=]+$/, '').replace(/[−–]/g, '-').replace(/[’′]/g, "'").replace(/[”″]/g, '"').replace(/\s+/g, ' ').trim();
   s = s.replace(/^(?:what(?:'s| is) |convert |how (?:long|much|far|big|heavy|fast|hot) is )/, '');
 
+  if (/^unit(?:s| convert(?:er|or)| conversions?)$/.test(s)) return { value: 1, from: NAMES.get('km')!, to: NAMES.get('mile')! };
+
   // How many km (are there) in 5 miles?
   let m = new RegExp(`^(?:how many )?([a-z][a-z ]*?)(?: are| is)?(?: there)? in ${NUM} ?(.+)$`).exec(s);
   if (m) {
@@ -80,7 +86,7 @@ export function readUnits(input: string): Conversion | null {
     return { value: Number(m[1]) * 12 + Number(m[2]), from: NAMES.get('inch')!, to, written: `${m[1]} ft ${m[2]} in` };
   }
 
-  m = new RegExp(`^${NUM} ?([a-z°"'][^\\d]*?[23]?)(?:( in| to| as| into| =) ?(.*))?$`).exec(s);
+  m = new RegExp(`^${NUM} ?([a-z°"'][^\\d]*?[23]?)(?:( into| in| to| as| =)(?![a-z]) ?(.*))?$`).exec(s);
   if (!m) return null;
   const name = m[2].replace(/^°\s?/, '');
   const from = find(name) ?? find(m[2]);

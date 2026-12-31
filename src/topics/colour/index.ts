@@ -8,7 +8,7 @@ export const colour: TopicModule<Colour> = {
   id: 'colour',
   name: 'Colours',
   live: true,
-  examples: [{ input: '#8b8cf8' }, { input: 'rgb(45, 212, 191)' }, { input: 'hsl(340, 80%, 60%)' }, { input: 'turquoise' }],
+  examples: [{ input: 'colour picker' }, { input: '#8b8cf8' }, { input: 'rgb(45, 212, 191)' }, { input: 'hsl(340, 80%, 60%)' }, { input: 'turquoise' }],
   recognise(input) {
     const problem = readColour(input);
     return problem && { problem, badge: 'Colour' };

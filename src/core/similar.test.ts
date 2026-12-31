@@ -11,7 +11,8 @@ const topicOf = (s: string) => {
 };
 
 describe('try one like this', () => {
-  const withNumbers = topics.flatMap((t) => t.examples.map((e) => [t.id, e.input] as const)).filter(([, s]) => /\d/.test(s));
+  // Quick answers don't have the button
+  const withNumbers = topics.filter((t) => !t.live).flatMap((t) => t.examples.map((e) => [t.id, e.input] as const)).filter(([, s]) => /\d/.test(s));
   it.each(withNumbers.filter(([, s]) => s !== 'simplify (x + 1)⁻²'))('%s: %s', (id, s) => {
     const q = similarQuestion(s, topics, seeded(42));
     expect(q).not.toBeNull();

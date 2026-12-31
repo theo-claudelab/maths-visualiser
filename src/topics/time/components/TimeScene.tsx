@@ -1,6 +1,8 @@
 import { hereZone, usePlace, zoneCity } from '@/core/live/places';
 import type { Place } from '@/core/live/places';
 import { useNow } from '@/core/live/useNow';
+import { useAsk } from '@/core/ask';
+import { Slider } from '@/core/ui/fields';
 import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
 import { Panel, cx } from '@/core/ui/primitives';
 import { dayWord, difference, wallClock, zoneOffset } from '../logic/time';
@@ -19,16 +21,24 @@ const CITIES: Place[] = [
 
 const time = (at: Date, zone: string, seconds = false) => at.toLocaleTimeString('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', ...(seconds && { second: '2-digit' }) });
 const date = (at: Date, zone: string) => at.toLocaleDateString('en-GB', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const awake = (at: Date, zone: string) => {
+  const h = wallClock(zone, at).hour;
+  return h >= 8 && h < 22;
+};
 const utcText = (zone: string, at: Date) => {
   const o = zoneOffset(zone, at);
   const m = Math.abs(o);
   return `UTC${o < 0 ? '−' : '+'}${Math.floor(m / 60)}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''}`;
 };
 
+/** Time of day in quarter hours, as text to put in the question. */
+const quarter = (q: number) => `${String(Math.floor(q / 4)).padStart(2, '0')}:${String((q % 4) * 15).padStart(2, '0')}`;
+
 export function TimeScene({ problem }: { problem: TimeQuery }) {
   const now = useNow();
   const asked = usePlace(problem.kind === 'place' ? problem.place : null);
   const home = hereZone();
+  const ask = useAsk();
 
   if (problem.kind === 'convert' || problem.kind === 'between') {
     const { from, to } = problem;
@@ -39,6 +49,12 @@ export function TimeScene({ problem }: { problem: TimeQuery }) {
           <Headline label={`${time(at, from.zone)} in ${from.name} is`} value={time(at, to.zone)} note={`in ${to.name}, ${date(at, to.zone)}`} />
         ) : (
           <Headline label={`Compared with ${from.name}, ${to.name} is`} value={difference(from.zone, to.zone, at)} />
+        )}
+        {!/\(/.test(from.name + to.name) && (
+          <Panel>
+            <Slider label={`Time in ${from.name}: slide to plan a call`} min={0} max={95} value={Math.round((wallClock(from.zone, at).hour * 60 + wallClock(from.zone, at).minute) / 15)} show={time(at, from.zone)} onChange={(q) => ask(`${quarter(q)} ${from.name} in ${to.name}`)} />
+            <p className="mt-3 text-sm text-muted">{awake(at, from.zone) && awake(at, to.zone) ? 'A good time for both: between 8:00 and 22:00 in each place.' : `It's early or late in ${awake(at, from.zone) ? to.name : awake(at, to.zone) ? from.name : 'both places'}.`}</p>
+          </Panel>
         )}
         <div className="grid grid-cols-2 gap-4">
           {[from, to].map((p, i) => (

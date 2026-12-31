@@ -4,6 +4,7 @@ import { route } from './core/router';
 import type { Route } from './core/router';
 import type { TopicModule } from './core/topic';
 import { suggest } from './core/suggest';
+import { AskContext } from './core/ask';
 import { PracticeContext } from './core/practice';
 import { sharedQuestion, syncAddress } from './core/share';
 import { canMakeSimilar, similarQuestion } from './core/similar';
@@ -137,9 +138,11 @@ export default function App() {
               transition={SPRING_SOFT}
               className={cx('mt-6 transition-[filter] duration-200', held && 'opacity-60 brightness-50')}
             >
+              <AskContext.Provider value={setInput}>
               <PracticeContext.Provider value={practice}>
                 <result.module.Scene problem={result.problem} />
               </PracticeContext.Provider>
+              </AskContext.Provider>
             </motion.div>
           )}
         </AnimatePresence>

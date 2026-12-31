@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
+import { useAsk } from '@/core/ask';
 import { useNow } from '@/core/live/useNow';
 import { AnswerLayout, Facts, Headline } from '@/core/ui/Answer';
-import { Panel, cx } from '@/core/ui/primitives';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/core/ui/icons';
+import { Button, Panel, cx } from '@/core/ui/primitives';
 import { addMonths, dayOfYear, daysBetween, daysInYear, isoWeek, monthGrid, plural, spanText, startOfDay } from '../logic/dates';
 import type { DateQuery } from '../logic/dates';
 
@@ -124,30 +127,41 @@ function About({ date }: { date: Date }) {
   );
 }
 
-/** The date's month, with today and everything in between marked. */
+/** The date's month, with today and everything in between marked. Turn the pages, and tap a day to ask about it. */
 function Month({ date, today, from, title }: { date: Date; today: Date; from?: Date; title?: string }) {
+  const ask = useAsk();
+  const [turned, setTurned] = useState(0);
+  useEffect(() => setTurned(0), [date.getTime()]);
+  const page = addMonths(new Date(date.getFullYear(), date.getMonth(), 1), turned);
   const start = from ?? today;
   const [lo, hi] = start <= date ? [start, date] : [date, start];
   return (
-    <Panel title={`${title ? `${title}: ` : ''}${date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`}>
+    <Panel
+      title={`${title ? `${title}: ` : ''}${page.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`}
+      actions={
+        <>
+          <Button size="sm" variant="ghost" aria-label="Month before" onClick={() => setTurned((n) => n - 1)}><ChevronLeftIcon size={16} /></Button>
+          <Button size="sm" variant="ghost" aria-label="Month after" onClick={() => setTurned((n) => n + 1)}><ChevronRightIcon size={16} /></Button>
+        </>
+      }
+    >
       <div className="grid grid-cols-7 gap-y-1 text-center text-sm">
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-          <span key={i} className="pb-1 text-xs text-muted" aria-hidden>
-            {d}
-          </span>
-        ))}
-        {monthGrid(date).map((d, i) =>
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="pb-1 text-xs text-muted" aria-hidden>{d}</span>)}
+        {monthGrid(page).map((d, i) =>
           d ? (
-            <span
+            <button
               key={i}
+              type="button"
+              aria-label={long(d)}
               aria-current={daysBetween(d, today) === 0 ? 'date' : undefined}
+              onClick={() => ask(`${title ? 'born ' : ''}${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`)}
               className={cx(
                 'mx-auto flex h-9 w-9 items-center justify-center rounded-full tabular-nums',
-                daysBetween(d, date) === 0 ? 'bg-accent font-semibold text-accent-fg' : daysBetween(d, today) === 0 ? 'ring-1 ring-accent' : !title && d >= lo && d <= hi ? 'bg-accent-soft' : '',
+                daysBetween(d, date) === 0 ? 'bg-accent font-semibold text-accent-fg' : daysBetween(d, today) === 0 ? 'ring-1 ring-accent' : !title && d >= lo && d <= hi ? 'bg-accent-soft' : 'hover:bg-surface-2',
               )}
             >
               {d.getDate()}
-            </span>
+            </button>
           ) : (
             <span key={i} />
           ),

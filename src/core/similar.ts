@@ -50,7 +50,7 @@ export function similarQuestion(input: string, topics: TopicModule[], rand: () =
 }
 
 /** Whether there's anything to change: numbers to swap, or the topic's own generator. */
-export const canMakeSimilar = (input: string, module: TopicModule) => !!module.similar || /\d/.test(input);
+export const canMakeSimilar = (input: string, module: TopicModule) => !module.live && (!!module.similar || /\d/.test(input));
 
 const stepsOf = (problem: unknown): { latex?: string }[] => {
   const s = (problem as { steps?: { latex?: string }[] } | null)?.steps;
