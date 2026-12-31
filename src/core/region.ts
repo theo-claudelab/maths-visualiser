@@ -40,6 +40,8 @@ const NOT_VERB = '(?<!\\b(?:common|a|an|the|each|this|that|same|simple|one|scale
 /** American on the left, British on the right, longest wording first. Matched as whole words, in any case. */
 const WORDS: [string, string][] = [
   // What things are called in math
+  ['Derivatives', 'Differentiation'],
+  ['Integrals', 'Integration'],
   ['the greatest common factor', 'the highest common factor'],
   ['greatest common factor', 'highest common factor'],
   ['least common multiple', 'lowest common multiple'],

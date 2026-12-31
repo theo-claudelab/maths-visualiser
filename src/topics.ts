@@ -126,7 +126,7 @@ export const groups: { name: string; topics: TopicModule[] }[] = [
   { name: 'Advanced math', topics: [derivatives, integrals, limits, logs, statistics] },
   { name: 'Science', topics: [equations, physics, chemistry, chemistrySums, elements, biology, genetics, biologySums, computing, fileSizes] },
   { name: 'Languages', topics: [spanish, french, german] },
-  { name: 'English and social studies', topics: [english, usHistory, geography, geographySums] },
+  { name: 'Humanities', topics: [english, usHistory, geography, geographySums] },
 ];
 if (uk) for (const g of groups) g.name = say(g.name);
 /** Every one of those in order. */

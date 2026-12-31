@@ -17,7 +17,7 @@ npm run build    # typecheck + production build into dist/
 
 ## What you can type
 
-One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or click under it) for every example. ↑ in the box brings back earlier questions.
+One box for everything. Under it, a scrollable topic bar: tap a topic for its examples, or swipe down on the bar (or click under it) for every example. The row above it narrows the topics to one group. **US / UK** in the corner switches units, spelling, dates, money, symbols and what things are called in class (it follows the device's language to begin with); either kind of wording is understood whichever is chosen. ↑ in the box brings back earlier questions.
 
 ### Everyday
 
@@ -40,8 +40,11 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Tips & bills | `tip calculator`, `20% tip on $42.50`, `split $90 between 4` |
 | Loans | `mortgage calculator`, `loan $8000 at 6% over 3 years` |
 | Random | `spin the wheel`, `password generator`, `flip a coin`, `roll 3d6`, `random number 1 to 100`, `pick pizza, tacos or sushi` |
-| Practice | `practice`, `practice quadratics`, `practice mixed` (ten questions, marked, then more like the ones you missed) |
-| Games | `daily number puzzle`, `wordle` (a new five-letter word every day), `tic tac toe`, `snake` (Snake Plus, whole: copied from [theo-claudelab/snake](https://github.com/theo-claudelab/snake) into `public/snake-plus.html`) |
+| Practice | `practice`, `practice quadratics`, `practice mixed` (ten questions, marked, then more like the ones you missed), `practice my weakest topics` |
+| Flashcards | `flashcards` (type or paste your own list, then flip or type the answers) |
+| Progress | `my progress` (days in a row, the last two weeks, and what to work on; kept on the device) |
+| Citations | `cite a website`, `cite a book in MLA`, `cite a journal article in APA` |
+| Games | `daily number puzzle`, `wordle` (a new five-letter word every day), `crossword` and `sudoku` (a new one every day), `2048`, `minesweeper`, `tic tac toe`, `snake` (Snake Plus, whole: copied from [theo-claudelab/snake](https://github.com/theo-claudelab/snake) into `public/snake-plus.html`) |
 | Holidays | `next holiday`, `federal holidays 2027` |
 | Clocks change | `when do the clocks change`, `clocks change in New York` |
 | Periodic table | `periodic table`, `element iron`, `symbol for gold` |
@@ -55,7 +58,7 @@ These update on every keystroke, and most are tools as well as answers: change a
 
 Most of this is worked out in the browser. Five topics ask a free service that needs no key, straight from the browser: weather and place names ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), currency ([Frankfurter](https://frankfurter.dev/), daily European Central Bank rates), definitions ([Free Dictionary](https://dictionaryapi.dev/)), translations ([MyMemory](https://mymemory.translated.net/), with a daily limit for each visitor) and look-ups (Wikipedia). They're only sent text that has been recognised as a question for them. `src/typing.test.ts` types every example a letter at a time to check that half-typed maths isn't.
 
-### Maths
+### Math
 
 | Topic | Try typing |
 | --- | --- |
@@ -83,12 +86,17 @@ Most of this is worked out in the browser. Five topics ask a free service that n
 | Frequency trees | `frequency tree`, or paste a question |
 | Probability | `red 0.2, blue 0.35, green x, yellow 2x`, `3 red and 5 blue, two picked without replacement`, `two dice, total of 7` |
 | Percentages | `increase $80 by 15%`, `percentage change from 40 to 50`, `after a 20% increase it costs $60`, `$2000 at 3% compound interest for 5 years` |
+| Derivatives | `derivative of x^3 - 5x`, `derivative of x^2 sin(x)` |
+| Integrals | `integral of x^2`, `integral from 0 to 2 of x^2` |
+| Limits | `limit of sin(x)/x as x -> 0` |
+| Logs and exponentials | `log base 2 of 8`, `3^x = 20`, `log(x) + log(x - 3) = 1`, `condense 2log(x) + log(y)` |
+| Statistics | `standard deviation of 4, 7, 7, 9, 13`, `z-score of 85 with mean 70 and standard deviation 10`, `box plot of 3, 5, 7, 8, 9, 12, 30`, `line of best fit for (1, 2), (2, 4), (3, 5)` |
 
 ### Other subjects
 
 | Topic | Try typing | Working? |
 | --- | --- | --- |
-| Physics | `mass 1200 kg, acceleration 3 m/s², find the force`, `speed 60 mph, time 2 h, find the distance`, `voltage 12 V, current 2 A, find the resistance` | Steps |
+| Physics | `force` or `density formula` (the equations, with boxes to fill in), `mass 1200 kg, acceleration 3 m/s², find the force`, `speed 60 mph, time 2 h, find the distance`, `voltage 12 V, current 2 A, find the resistance` | Steps |
 | Chemistry | `balance CH4 + O2 -> CO2 + H2O`, `formula of aluminum sulfate`, `molar mass of Ca(OH)2`, `moles in 22 g of CO2`, `actual yield 12 g, theoretical yield 16 g, find the percentage yield` | Steps |
 | Biology | `Bb x Bb`, `AaBb x AaBb`, `mRNA from TACGGATTC`, `amino acids for AUGGCUUAA`, `image size 40 mm, actual size 20 µm, find the magnification` | Steps |
 | Computer science | `45 in binary`, `2F in decimal`, `1011 + 110 in binary`, `truth table for A and not B`, `image 800 × 600 pixels, color depth 24 bits, find the file size` | Steps |

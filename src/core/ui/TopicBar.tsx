@@ -49,7 +49,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
     const el = strip.current;
     const chip = el?.querySelector<HTMLElement>(`[data-topic="${id}"]`);
     if (!el || !chip) return el?.scrollTo({ left: 0, behavior });
-    el.scrollTo({ left: Math.max(0, chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2), behavior });
+    el.scrollTo({ left: Math.max(0, chip.offsetLeft - el.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2), behavior });
   };
   const fade = useRef<HTMLDivElement>(null);
 
@@ -257,7 +257,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
 
   return (
     <div className="mt-4">
-      <div role="group" aria-label="Kinds of topic" className="group-tabs mb-2 flex gap-0.5 overflow-x-auto overscroll-x-contain px-1 sm:flex-wrap sm:justify-center">
+      <div role="group" aria-label="Kinds of topic" className="group-tabs relative z-10 mb-2 flex gap-0.5 overflow-x-auto overscroll-x-contain px-1 sm:flex-wrap sm:justify-center">
         {[null, ...groups.map((g) => g.name)].map((name) => (
           <button
             key={name ?? 'all'}

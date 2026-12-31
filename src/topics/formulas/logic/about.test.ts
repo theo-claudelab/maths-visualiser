@@ -14,7 +14,8 @@ describe('a quantity on its own', () => {
   it.each(['time', 'length', 'mass', 'area', 'volume', 'power of attorney', 'what is density', 'force majeure', 'mass 5 kg in lb', 'speed 60 mph in km/h', 'heart rate', 'time 5 pm', 'area 51'])('not %s', (q) => expect(readAbout(q) && route(q, topics)).not.toMatchObject({ module: { id: 'equations' } }));
   it('puts the equation for finding it first, and keeps what was given', () => {
     expect(equationTex(readAbout('force')!.equations[0])).toBe('F = m a');
-    expect(readAbout('mass 1200 kg')!.given.m).toBe('1200 kg');
+    expect(readAbout('mass 1200 kg')!.given.m).toBe('1200');
+    expect(readAbout('mass 5 g')!.given.m).toBe('5 g');
   });
   const TRY: Record<string, string> = { c: '4200', sc: '50000', eff: '0.5', useful: '40', total: '80', yield: '75', actualY: '12', theoryY: '16', Rf: '0.5', spot: '3', front: '6', v: '9', u: '4' };
   for (const e of EQUATIONS)

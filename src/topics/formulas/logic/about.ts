@@ -47,7 +47,7 @@ export function readAbout(input: string): About | null {
   // The unit has to be all that's left, or the rest of the question is something else
   if (one[3] && /\s/.test(one[3]) && !/^(?:m\/s|kg|g|j)\b[^ ]*( ?[°a-z²³]+)?$/.test(one[3])) return null;
   const equations = using(m.names!);
-  return equations.length ? { kind: 'about', name: nameIn(equations[0], m.names!.find((k) => equations[0].left === k || equations[0].right.some(([x]) => x === k))!), equations, given: Object.fromEntries(m.names!.map((k) => [k, `${m.value}${m.unit ? ` ${m.unit}` : ''}`])) } : null;
+  return equations.length ? { kind: 'about', name: nameIn(equations[0], m.names!.find((k) => equations[0].left === k || equations[0].right.some(([x]) => x === k))!), equations, given: Object.fromEntries(m.names!.map((k) => [k, `${m.value}${m.unit && m.unit !== QUANTITIES[k].unit ? ` ${m.unit}` : ''}`])) } : null;
 }
 
 /** The quantities to fill in. Gravity is known already. */

@@ -99,7 +99,7 @@ export function Crossword() {
     <Panel title={`Daily crossword · ${dated}`} actions={<span className="text-sm text-muted tabular-nums">{run > 1 && `${run} days in a row · `}{clock(s.secs)}</span>}>
       <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
-          <div data-game role="grid" aria-label="Crossword" className="mx-auto grid max-w-72 gap-[3px] select-none sm:max-w-none" style={{ gridTemplateColumns: `repeat(${c.size}, minmax(0, 1fr))` }}>
+          <div data-game role="grid" aria-label="Crossword" className="mx-auto grid max-w-60 gap-[3px] select-none sm:max-w-none" style={{ gridTemplateColumns: `repeat(${c.size}, minmax(0, 1fr))` }}>
             {c.letters.map((l, i) =>
               l ? (
                 <button key={i} type="button" role="gridcell" tabIndex={-1} aria-selected={i === at} aria-label={`${c.entries.filter((e) => e.cells.includes(i)).map((e) => `${e.n} ${e.across ? 'across' : 'down'}`).join(', ')}: ${s.typed[i] || 'empty'}`} onClick={() => tap(i)} className={cx('relative flex aspect-square items-center justify-center rounded-md border text-2xl font-semibold uppercase outline-none', done ? 'border-good/50 bg-good/15' : i === at ? 'border-accent bg-accent/40' : entry.cells.includes(i) ? 'border-accent/40 bg-accent/15' : 'border-line bg-surface', wrong.includes(i) && 'text-bad')}>

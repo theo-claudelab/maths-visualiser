@@ -106,6 +106,8 @@ export function useCurl(ref: React.RefObject<HTMLElement | null>, chips = '') {
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;';
     frame.append(canvas);
+    // With reduced motion every change gets a tiny transition, and the new margins have to count straight away
+    el.style.setProperty('transition', 'none', 'important');
     // The real chips stay put for tapping and focus, but the canvas does the drawing
     el.style.opacity = '0';
 
