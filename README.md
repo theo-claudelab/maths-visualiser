@@ -59,8 +59,11 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Trip cost | `gas cost for 300 miles at 28 mpg` |
 | Sleep | `wake up at 6:30 am`, `sleep calculator` |
 | Grades | `what do I need on my final`, `GPA calculator`, `what grade is 43/50` |
+| Coming up | `what's coming up`, `upcoming movies`, `seasonal looks` |
 | What if | `if I'd put $500 in Apple in 2020`, `$50 a month in S&P 500 since 2015`, `how many hours at $18 an hour to buy a PS5`, `how long to save $2000 at $50 a week`, `2 bitcoin in euros`, `what time is the Lakers game in London` |
 | Compare | `Apple vs Tesla`, `Texas vs California`, `iron vs gold`, `Earth vs Mars`, `weather in Paris vs Rome` (two or three at once) |
+
+**Seasonal looks** (`src/topics/season`): the background, the logo and the line on the start page change with the seasons, holidays and big nights. Days that follow a rule are worked out (`logic/looks.ts`). Movies, TV and events are a list of announced dates in `logic/calendar.ts`, which needs topping up now and then, as do the ones that go by the moon (to 2030).
 
 ### Yours
 

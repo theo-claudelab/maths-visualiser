@@ -13,6 +13,7 @@ import type { TopicModule } from '@/core/topic';
 import { topics as everything } from '@/topics';
 import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
 import { Tile } from './tiles';
+import { SeasonCard } from '@/topics/season/components/SeasonCard';
 
 const IDEAS = [`weather in ${homeCity()}`, 'news', 'S&P 500', 'my stocks', 'bitcoin price', uk ? 'Arsenal score' : 'Lakers score', '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
 
@@ -24,6 +25,7 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
   const [first] = useState(() => /\b(?:intro|flip)\b/.test(document.documentElement.className));
   return (
     <motion.div initial={first ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING_SOFT, delay: 0.15 }} className="mx-auto mt-4 max-w-2xl">
+      <SeasonCard onPick={onPick} />
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <AnimatePresence initial={false} mode="popLayout">
           {pins.map((p, i) => (

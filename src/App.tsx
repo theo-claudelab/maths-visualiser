@@ -10,6 +10,7 @@ import { Elsewhere, searchable } from './core/ui/Elsewhere';
 import { remember, settle, useHistory } from './core/history';
 import { preload } from './core/lazyScene';
 import { PracticeContext } from './core/practice';
+import { sayQuestion } from './core/region';
 import { sharedQuestion, syncAddress } from './core/share';
 import { canMakeSimilar, similarQuestion } from './core/similar';
 import { Logo } from './core/ui/Logo';
@@ -25,6 +26,9 @@ import { Start } from './start/Start';
 import { isPinned, togglePin, usePins } from './start/pins';
 import { winkFor } from './topics/eggs/logic/eggs';
 import { YourStuff } from './topics/mine/YourStuff';
+import { Drift } from './topics/season/components/Drift';
+import { Hat } from './topics/season/components/Hat';
+import { useLook } from './topics/season/logic/store';
 import { TimerDock } from './TimerDock';
 import { useActive } from './active';
 import { setOn } from './core/features';
@@ -42,7 +46,16 @@ function mixed(a: TopicModule[], b: TopicModule[]): string[] {
 /** The whole app: one box, and whatever it recognises plays out underneath. */
 export default function App() {
   const { topics, groups, showcase } = useActive();
-  const placeholders = useMemo(() => placeholdersFor(topics), [topics]);
+  const season = useLook()?.look;
+  // Ones for the time of year come first, unless what they need has been switched off
+  const placeholders = useMemo(() => [...(season?.ideas.map(sayQuestion).filter((q) => route(q, topics).kind === 'match') ?? []), ...placeholdersFor(topics)], [topics, season]);
+  useEffect(() => {
+    const css = document.documentElement.style;
+    for (const [name, v] of [['--tint-a', season?.glow[0]], ['--tint-b', season?.glow[1]], ['--cursor', season?.bar]] as const) {
+      if (v) css.setProperty(name, v);
+      else css.removeProperty(name);
+    }
+  }, [season]);
   const hinted = useMemo(() => ['hold here for your past questions', ...placeholders], [placeholders]);
   // A share link's question wins over the one remembered from last time
   const [input, setText] = useStoredState('input', '', sharedQuestion);
@@ -186,6 +199,7 @@ export default function App() {
     // topic bar stay pinned at the top; only the solution area below scrolls, inside its own box.
     <div className="backdrop absolute inset-0 overflow-hidden supports-[overflow:clip]:overflow-clip">
       <StarField />
+      {season && <Drift look={season} quiet={!big} />}
 
       {/* The search bar floats over the top of the answer. When a long answer is scrolled, it slides up out
           of the way; scrolling back up brings it back. It never pushes the answer around: the answer sits
@@ -211,7 +225,7 @@ export default function App() {
                 className="mb-6 text-center text-2xl font-semibold tracking-tight [text-shadow:var(--title-glow)] sm:text-4xl"
               >
                 <span onClick={tapLogo} className="mb-5 block text-4xl select-none [text-shadow:none] sm:text-5xl">
-                  <Logo />
+                  <Logo wearing={season?.hat && <Hat key={season.hat} kind={season.hat} />} />
                 </span>
                 {'What do you want to know?'.split(' ').map((w) => <span key={w}><span data-in="word" className="inline-block">{w}</span> </span>)}
               </motion.h1>

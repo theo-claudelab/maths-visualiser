@@ -197,7 +197,7 @@ input[type='number']::-webkit-inner-spin-button {
 .backdrop {
   background:
     radial-gradient(60rem 30rem at 50% -10%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
-    radial-gradient(40rem 24rem at 100% 100%, color-mix(in oklab, var(--s2) 8%, transparent), transparent 70%),
+    radial-gradient(40rem 24rem at 100% 100%, color-mix(in oklab, var(--tint-b, var(--s2)) 10%, transparent), transparent 70%),
     linear-gradient(var(--bg), var(--bg)); /* not a plain color, which Safari would paint its bars with */
 }
 /* Clear of a notch when the phone is on its side */
@@ -437,8 +437,8 @@ input[type='number']::-webkit-inner-spin-button {
   inset: -25%;
   pointer-events: none;
   background:
-    radial-gradient(34% 30% at 28% 30%, color-mix(in oklab, var(--accent) 11%, transparent), transparent 70%),
-    radial-gradient(30% 28% at 74% 66%, color-mix(in oklab, var(--s2) 9%, transparent), transparent 70%);
+    radial-gradient(34% 30% at 28% 30%, color-mix(in oklab, var(--tint-a, var(--accent)) 16%, transparent), transparent 70%),
+    radial-gradient(30% 28% at 74% 66%, color-mix(in oklab, var(--tint-b, var(--s2)) 13%, transparent), transparent 70%);
   animation: drift 26s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -513,3 +513,17 @@ input[type='number']::-webkit-inner-spin-button {
 /* A dot falling into place on its number line */
 .drop { animation: drop-in 0.5s var(--spring) backwards; }
 @keyframes drop-in { from { transform: translateY(-120px); opacity: 0; } }
+
+/* Once the name has landed, its A puts something on for the time of year, and the snow (or whatever it is) starts */
+.hat {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  animation: hat-on 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.25s backwards;
+}
+@keyframes hat-on {
+  from { transform: translateY(-14px) rotate(-24deg) scale(0.3); opacity: 0; }
+}
+.drift-in { animation: drift-in 1.6s ease-out backwards; }
+@keyframes drift-in { from { opacity: 0; } }
+:is(.intro, .intro-on) :is(.hat, .drift-in) { animation: none; opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .hat, .drift-in { animation: none; } }

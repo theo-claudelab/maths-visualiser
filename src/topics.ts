@@ -29,6 +29,7 @@ import { flashcards } from './topics/flashcards';
 import { games } from './topics/games';
 import { history } from './topics/history';
 import { holidays } from './topics/holidays';
+import { season } from './topics/season';
 import { mistakesTopic } from './topics/mistakes';
 import { plan } from './topics/plan';
 import { news } from './topics/news';
@@ -97,7 +98,7 @@ import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
 /** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
-const everyday: TopicModule[] = [rooms, sync, theoweb, integrations, news, sports, stocks, watch, music, maps, history, progress, mistakesTopic, plan, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, sleep, trip, kitchen, grades, time, dates, timer, weather, units, currency, colour, chance, moon, define];
+const everyday: TopicModule[] = [rooms, sync, theoweb, integrations, season, news, sports, stocks, watch, music, maps, history, progress, mistakesTopic, plan, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, sleep, trip, kitchen, grades, time, dates, timer, weather, units, currency, colour, chance, moon, define];
 
 /** School subjects besides math. They need words or symbols of their own too, so they also go first. */
 export const subjects: TopicModule[] = [
@@ -168,7 +169,7 @@ if (uk)
 
 /** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
 export const groups: { name: string; topics: TopicModule[]; /** Topics that are pages of their own, so they open rather than showing examples. */ opens?: string[] }[] = [
-  { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, kitchen, trip, sleep, combine, moon] },
+  { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, season, holidays, clocks, bill, loan, kitchen, trip, sleep, combine, moon] },
   { name: 'Live', topics: [news, sports, stocks, maps, watch, music] },
   { name: 'Yours', topics: [integrations, addonsTopic, alerts, sheetsTopic, mine, shortcutsTopic, boardsTopic, sync], opens: ['integrations', 'addons'] },
   { name: 'Tools', topics: [compare, rooms, games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
