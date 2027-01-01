@@ -1,5 +1,5 @@
 /** Share prices (/api/market?s=AAPL&r=1D, or ?q=home+depot to find the symbol first). Yahoo doesn't let browsers ask for these directly. */
-const RANGES: Record<string, [string, string]> = { '1D': ['1d', '5m'], '1W': ['5d', '30m'], '1M': ['1mo', '1d'], '1Y': ['1y', '1d'], '5Y': ['5y', '1wk'] };
+const RANGES: Record<string, [string, string]> = { '1D': ['1d', '5m'], '1W': ['5d', '30m'], '1M': ['1mo', '1d'], '1Y': ['1y', '1d'], '5Y': ['5y', '1wk'], MAX: ['max', '1mo'] };
 const HOST = 'https://query1.finance.yahoo.com';
 const ask = async (path: string) => {
   const r = await fetch(HOST + path, { headers: { 'user-agent': 'Asyou/1.0' }, signal: AbortSignal.timeout(8000) });
@@ -22,7 +22,9 @@ export async function GET(request: Request): Promise<Response> {
       symbol = hit.symbol;
     }
     type Chart = { chart?: { result?: { meta: Record<string, unknown>; timestamp?: number[]; indicators: { quote: { close?: (number | null)[] }[] } }[] | null } };
-    const d = (await ask(`/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range[0]}&interval=${range[1]}`)) as Chart | null;
+    // Asked for “max”, it gives a price every three months whatever's asked for, so that one goes by dates
+    const when = range[0] === 'max' ? `period1=0&period2=${Math.ceil(Date.now() / 1000)}` : `range=${range[0]}`;
+    const d = (await ask(`/v8/finance/chart/${encodeURIComponent(symbol)}?${when}&interval=${range[1]}`)) as Chart | null;
     if (!d) return say({ error: 'busy' }, 502, 0);
     const r = d.chart?.result?.[0];
     if (!r) return say({ error: 'not found' }, 404, 3600);

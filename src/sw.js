@@ -63,3 +63,25 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(caches.match(request, ANY).then((hit) => (hit && url.pathname.startsWith('/assets/') ? hit : fetch(request).catch(() => hit ?? Response.error()))));
 });
+
+// Alerts. What to say is worked out by the server (api/alerts.ts)
+self.addEventListener('push', (event) => {
+  let m = {};
+  try {
+    m = event.data.json();
+  } catch {
+    /* say something anyway: browsers insist on it */
+  }
+  event.waitUntil(self.registration.showNotification(m.title || 'Asyou', { body: m.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: m.tag, data: { q: m.q || 'my alerts' } }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = `/?q=${encodeURIComponent(event.notification.data.q)}`;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then(async ([open]) => {
+      if (!open) return self.clients.openWindow(url);
+      await open.focus();
+      return open.navigate(url);
+    }),
+  );
+});

@@ -1,0 +1,80 @@
+ADD-ONS FOR ASYOU
+https://asyou.vercel.app
+
+An add-on teaches Asyou something new to answer. It is a small piece of JSON, and nothing in it is ever run as code:
+Asyou reads it, fills in the blanks and shows the result.
+
+
+A WHOLE ONE
+
+{
+  "name": "Pizza",
+  "icon": "🍕",
+  "about": "How much pizza to order",
+  "by": "Your name",
+  "examples": ["pizza for 6"],
+  "answers": [
+    {
+      "when": ["pizza for {people:number}", "pizza for {people:number} people"],
+      "title": "Pizza for {people}",
+      "value": "{=people * 3} slices",
+      "note": "That's 3 slices each."
+    }
+  ]
+}
+
+
+THE PARTS
+
+name       Up to 40 letters. Needed.
+icon       One emoji.
+about      What it does, in a line.
+by         Who made it.
+examples   Up to 6 things to try. Each has to match one of the answers.
+answers    1 to 12 of them. Needed.
+
+Each answer has "when" (1 to 10 things to type), and at least one of value, facts, image, open or page:
+
+title      A small line above the answer.
+value      The answer, shown big.
+note       A line underneath.
+facts      [["Label", "Value"], ...], up to 12. Ones that come out empty are left out.
+image      An https address, or one from the data: "{data.photo}".
+open       An https page to offer a button for, and "button" for what the button says.
+page       An https page to show inside the answer. It runs in a sealed frame: scripts and forms work, but it can't
+           sign anyone in, keep cookies or see Asyou. The site has to allow being shown in a frame.
+ask        An https address that answers with JSON, which then fills in {data...}.
+
+
+BLANKS
+
+In "when":   {name} matches anything, {name:word} one word, {name:number} a number.
+             Every line also needs a word of its own, 3 letters or longer, so an add-on can't answer everything.
+In the rest: {name}              what was typed
+             {data.user.name}    something from the data ({data.items.0.title} for the first in a list)
+             {=people * 3 + 1}   a sum, using either
+In addresses, what's filled in is encoded for you. The site itself can't be a blank.
+
+
+DATA FROM YOUR OWN SITE
+
+  "when": ["bus times {stop}"],
+  "ask": "https://example.com/api/bus?stop={stop}",
+  "title": "{data.stop}",
+  "value": "{data.next}",
+  "facts": [["After that", "{data.after}"]]
+
+The request is a plain GET from the person's browser, with no cookies and no sign of who they are. Your site has to allow
+it by answering with this header:
+
+  Access-Control-Allow-Origin: *
+
+Up to 1 MB of JSON.
+
+
+SHARING ONE
+
+- Put the JSON on your site (with the same header) and tell people to type:  add-on https://example.com/my-addon.json
+- Or make it in Asyou ("add-ons", then Make an add-on) and press Share for a link.
+
+Before it's added, people see what it answers and every site it talks to. They can turn it off in Integrations.

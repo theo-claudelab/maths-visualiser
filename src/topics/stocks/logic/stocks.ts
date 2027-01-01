@@ -1,7 +1,7 @@
 import { asksTape } from '../tape/ask';
 import { RemoteError, getJson } from '@/core/live/useRemote';
 
-export type Range = '1D' | '1W' | '1M' | '1Y' | '5Y';
+export type Range = '1D' | '1W' | '1M' | '1Y' | '5Y' | 'MAX';
 export type StockQuery =
   | { kind: 'share'; symbol: string; name: string; count: number | null }
   /** A company whose symbol still has to be looked up. */
@@ -202,7 +202,7 @@ export async function fetchShare(q: { symbol?: string; text?: string }, range: R
   return { ...m, since: open ? 'today' : 'on the last day of trading', facts: [['Day high', m.high], ['Day low', m.low], ['52-week high', m.yearHigh], ['52-week low', m.yearLow], ['Shares traded', m.volume, 'count'], ['Day before', range === '1D' ? m.before : null]], points: m.points };
 }
 
-const DAYS: Record<Range, number> = { '1D': 1, '1W': 7, '1M': 30, '1Y': 365, '5Y': 365 };
+const DAYS: Record<Range, number> = { '1D': 1, '1W': 7, '1M': 30, '1Y': 365, '5Y': 365, MAX: 365 };
 type Coin = { id: string; name: string; symbol: string; current_price: number; market_cap: number; market_cap_rank: number; high_24h: number | null; low_24h: number | null; price_change_24h: number | null; total_volume: number; ath: number; last_updated: string };
 const GECKO = 'https://api.coingecko.com/api/v3';
 export const fetchCoins = (ids: string[], signal: AbortSignal) => getJson<Coin[]>(`${GECKO}/coins/markets?vs_currency=usd&ids=${ids.join(',')}`, signal);

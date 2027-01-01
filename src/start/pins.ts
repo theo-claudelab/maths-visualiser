@@ -7,6 +7,7 @@ export interface Pin {
 }
 export const DEFAULT: Pin[] = [{ q: 'time' }, { q: 'today' }, { q: 'new year' }, { q: 'moon phase' }];
 const list = storedList<Pin>('pins', DEFAULT);
+export const pinList = list;
 export const usePins = list.use;
 export const setPins = list.set;
 

@@ -41,6 +41,16 @@ import { fetchTeam } from '@/topics/sports/logic/sports';
 import type { SportsQuery } from '@/topics/sports/logic/sports';
 import { fetchNews } from '@/topics/news/logic/news';
 import type { NewsQuery } from '@/topics/news/logic/news';
+import { mine as myAlerts } from '@/topics/alerts/logic/device';
+import { grow } from '@/topics/combine/logic/combine';
+import type { CombineQuery } from '@/topics/combine/logic/combine';
+import { notes } from '@/topics/mine/logic/mine';
+import { show as sheetValue } from '@/topics/sheets/logic/show';
+import { needs, readLine, work } from '@/topics/sheets/logic/sheet';
+import type { SheetQuery } from '@/topics/sheets/logic/sheet';
+import { sheets } from '@/topics/sheets/logic/store';
+import { useLiveValues } from '@/topics/sheets/components/useLiveValues';
+import type { ShortcutQuery } from '@/topics/shortcuts/logic/shortcuts';
 import type { TimeQuery } from '@/topics/time/logic/time';
 import { clockText, lengthText } from '@/topics/timer/logic/timer';
 import type { TimerQuery } from '@/topics/timer/logic/timer';
@@ -96,6 +106,31 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     if (p.kind === 'between') return show({ label: `${short(p.from)} to ${short(p.to)}`, value: plural(Math.abs(daysBetween(p.from, p.to)), 'day') });
     const n = daysBetween(today, p.date);
     return show({ label: (p.kind === 'date' && p.name) || short(p.date), value: n < 0 ? `${plural(-n, 'day')} ago` : inDays(n), note: `${short(p.date)} ${p.date.getFullYear()}` });
+  },
+  sheets: ({ problem: p, show }: TileProps<SheetQuery>) => {
+    const all = sheets.use();
+    const s = p.kind === 'open' ? all.find((x) => x.name.toLowerCase() === p.name.toLowerCase()) : undefined;
+    const rows = work(s?.lines ?? [], useLiveValues(needs(s?.lines ?? [])));
+    // The last line with an answer is nearly always the point of it
+    const at = rows.reduce((a, r, i) => (r.kind === 'value' ? i : a), -1);
+    if (!s || at < 0) return show({ label: 'Sheets', value: s?.name ?? (p.kind === 'open' ? p.name : all.length ? `${all.length} sheet${all.length === 1 ? '' : 's'}` : 'Start one') });
+    return show({ label: s.name, value: sheetValue(rows[at]), note: readLine(s.lines[at]).name ?? undefined });
+  },
+  alerts: ({ show }: TileProps<unknown>) => {
+    const on = myAlerts.use().filter((a) => !a.over).length;
+    return show({ label: 'Alerts', value: on ? `${on} on` : 'None yet' });
+  },
+  mine: ({ problem: p, show }: TileProps<{ kind: string }>) => {
+    const n = notes.use()[0];
+    return show(p.kind === 'find' ? { label: 'Your stuff', value: 'Search it' } : { label: 'Notes', value: n ? n.text.split('\n')[0] : 'Write one' });
+  },
+  shortcuts: ({ problem: p, show }: TileProps<ShortcutQuery>) => show({ label: 'Shortcut', value: p.kind === 'list' ? 'Your words' : p.word, note: p.kind === 'list' ? undefined : p.does.join(' + ') }),
+  combine: ({ problem: p, q, show }: TileProps<CombineQuery>) => {
+    const a = p.kind === 'invest' ? p.asset : null;
+    const d = useRemote(a && `share:${a.symbol ?? a.name}:MAX`, (s) => fetchShare(a!.symbol ? { symbol: a!.symbol } : { text: a!.name }, 'MAX', s)).data;
+    if (p.kind !== 'invest') return show({ label: 'What if', value: words(q) });
+    const g = d && grow(d.points, p.amount, p.monthly, p.year, p.month);
+    return show({ label: `${price(p.amount, 'USD', LOCALE)}${p.monthly ? ' a month' : ''} in ${p.asset.name}, ${p.year}`, value: g ? price(Math.round(g.now * 100) / 100, 'USD', LOCALE) : '…', note: g ? `${g.now >= g.put ? '▲' : '▼'} ${Math.round(Math.abs(g.now / g.put - 1) * 100)}%` : undefined });
   },
   moon: ({ show }: TileProps<null>) => {
     const m = moonAt(useNow(60_000));

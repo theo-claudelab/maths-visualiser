@@ -1,5 +1,15 @@
 import { say, sayQuestion, uk } from './core/region';
+import { route } from './core/router';
 import type { TopicModule } from './core/topic';
+import { addonAnswers, addonsTopic } from './topics/addons';
+import { alerts } from './topics/alerts';
+import { boardsTopic } from './topics/boards';
+import { combine } from './topics/combine';
+import { compare } from './topics/compare';
+import { mine } from './topics/mine';
+import { sheetsTopic } from './topics/sheets';
+import { shortcutsTopic } from './topics/shortcuts';
+import { teachReads } from './topics/shortcuts/logic/shortcuts';
 import { algorithms } from './topics/algorithms';
 import { books } from './topics/books';
 import { codes } from './topics/codes';
@@ -102,7 +112,11 @@ export const subjects: TopicModule[] = [
  * they recognise the input, so the most specific come first.
  */
 export const topics: TopicModule[] = [
+  // Your own words come before anyone else's
+  shortcutsTopic,
   eggs,
+  // Whole sentences, which the single things inside them would otherwise answer
+  alerts, boardsTopic, mine, sheetsTopic, addonsTopic, combine, compare,
   ...subjects,
   derivatives,
   integrals,
@@ -135,10 +149,15 @@ export const topics: TopicModule[] = [
   quadratics,
   algebra,
   linear,
+  addonAnswers,
   // For what's left: plain sums, then anything that reads like words
   calculator,
   lookup,
 ];
+
+// A shortcut's steps are questions, so it has to know what counts as one
+const asked = topics.filter((t) => t !== shortcutsTopic && t !== lookup);
+teachReads((q) => route(q, asked).kind === 'match');
 
 // Names and examples in the words people would use there
 if (uk)
@@ -149,10 +168,11 @@ if (uk)
 
 /** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
 export const groups: { name: string; topics: TopicModule[]; /** Goes straight to this, rather than showing examples. */ opens?: string }[] = [
-  { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, kitchen, trip, sleep, moon] },
+  { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, kitchen, trip, sleep, combine, moon] },
   { name: 'Live', topics: [news, sports, stocks, maps, watch, music] },
+  { name: 'Yours', topics: [alerts, sheetsTopic, mine, shortcutsTopic, boardsTopic, addonsTopic, sync] },
   { name: 'Integrations', topics: [integrations], opens: 'integrations' },
-  { name: 'Tools', topics: [rooms, sync, games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
+  { name: 'Tools', topics: [compare, rooms, games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
   { name: 'Study', topics: [practice, plan, mistakesTopic, flashcards, progress, grades, citations] },
   { name: 'Math', topics: [linear, algebra, rearranging, quadratics, polynomials, simultaneous, sequences, lines, grapher, graph, numberLine, pythagoras, trigonometry, area, percentages, fractions, ratio, factors, rounding, standardForm, surds, averages, frequencyTables, frequencyTrees, probability] },
   { name: 'Advanced math', topics: [derivatives, integrals, limits, logs, statistics] },

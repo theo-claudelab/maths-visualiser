@@ -23,3 +23,14 @@ export function useToggleKey(toggle: () => void, going: boolean) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 }
+
+/** Enter in the search bar, once there's something on screen for it to do. */
+export function useEnter(go: (() => void) | null) {
+  const ref = useRef(go);
+  ref.current = go;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'ArrowRight' && !e.isTrusted && ref.current?.();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}

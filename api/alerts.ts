@@ -1,0 +1,263 @@
+import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { getCache } from '@vercel/functions';
+import { createHash } from 'node:crypto';
+import { generateVAPIDKeys, sendNotification } from 'web-push';
+import { check, readAlertData } from '../src/topics/alerts/logic/check.js';
+import type { Alert, Day, Match, Outcome, Price, Seen } from '../src/topics/alerts/logic/check.js';
+
+/**
+ * Alerts. Each device's are kept with the address its browser gave for reaching it, and nothing about who it is.
+ * Something has to ask for a check every so often (GET /api/alerts): .github/workflows/alerts.yml does, and so does
+ * the page while it's open. However often it's asked, it only looks every few minutes.
+ *
+ * Everything's in one file, because listing files is what the store's free plan runs out of first.
+ */
+const EVERY = 4 * 60_000;
+const MOST_DEVICES = 2000;
+const MOST_ALERTS = 20;
+const SITE = 'https://asyou.vercel.app';
+interface Sub { endpoint: string; keys: { p256dh: string; auth: string } }
+interface Device { sub: Sub; alerts: Alert[]; at: number }
+interface Book { devices: Record<string, Device> }
+interface Held { book: Book; tag: string | null }
+
+const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+const idOf = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 32);
+const cache = () => getCache({ namespace: 'alerts' });
+
+// For trying things out on a computer, where there's no store to talk to
+const files = new Map<string, { text: string; tag: string }>();
+async function readFile(path: string): Promise<{ text: string; tag: string } | null> {
+  if (!process.env.VERCEL) return files.get(path) ?? null;
+  const r = await get(path, { access: 'private', useCache: false });
+  return r?.statusCode === 200 ? { text: await new Response(r.stream).text(), tag: r.blob.etag } : null;
+}
+/** Null if someone else has written it since `tag`, or it's there already and no tag was given. */
+async function writeFile(path: string, text: string, tag: string | null): Promise<string | null> {
+  if (!process.env.VERCEL) {
+    if ((files.get(path)?.tag ?? null) !== tag) return null;
+    const next = String(Math.random());
+    files.set(path, { text, tag: next });
+    return next;
+  }
+  try {
+    const options = { access: 'private', contentType: 'application/json', addRandomSuffix: false } as const;
+    return (await put(path, text, tag ? { ...options, allowOverwrite: true, ifMatch: tag } : options)).etag;
+  } catch (e) {
+    if (e instanceof BlobPreconditionFailedError || (!tag && /already exists/i.test(String(e)))) return null;
+    throw e;
+  }
+}
+
+const BOOK = 'alerts/all.json';
+async function load(fresh: boolean): Promise<Held> {
+  const kept = fresh ? null : ((await cache().get('book')) as Held | null | undefined);
+  if (kept?.book) return kept;
+  const f = await readFile(BOOK);
+  const held: Held = f ? { book: JSON.parse(f.text) as Book, tag: f.tag } : { book: { devices: {} }, tag: null };
+  await cache().set('book', held, { ttl: 6 * 3600 });
+  return held;
+}
+/** Changes the book, starting again from the newest if someone else got in first. `change` says whether it did anything. */
+async function change(fn: (b: Book) => boolean): Promise<Book> {
+  for (let go = 0; go < 4; go++) {
+    const { book, tag } = await load(go > 0);
+    const next = structuredClone(book);
+    if (!fn(next)) return book;
+    const saved = await writeFile(BOOK, JSON.stringify(next), tag);
+    if (!saved) continue;
+    await cache().set('book', { book: next, tag: saved } satisfies Held, { ttl: 6 * 3600 });
+    return next;
+  }
+  throw new Error('busy');
+}
+
+/** What proves to the browser makers' servers that a message is from here. Made once, the first time it's needed. */
+let ours: { publicKey: string; privateKey: string } | null = null;
+async function keys() {
+  if (ours) return ours;
+  const path = 'alerts/keys.json';
+  let f = await readFile(path);
+  if (!f) {
+    await writeFile(path, JSON.stringify(generateVAPIDKeys()), null);
+    f = await readFile(path);
+  }
+  if (!f) throw new Error('no keys');
+  return (ours = JSON.parse(f.text) as { publicKey: string; privateKey: string });
+}
+/** Only the browser makers' own message servers, so this can't be used to call anything else. */
+const HOSTS = /^(?:fcm\.googleapis\.com|(?:[\w-]+\.)*push\.apple\.com|(?:[\w-]+\.)*push\.services\.mozilla\.com|(?:[\w-]+\.)*notify\.windows\.com)$/;
+function readSub(x: unknown): Sub | null {
+  const s = x as Sub | null;
+  if (typeof s?.endpoint !== 'string' || s.endpoint.length > 800 || typeof s.keys?.p256dh !== 'string' || typeof s.keys.auth !== 'string') return null;
+  try {
+    const u = new URL(s.endpoint);
+    if (u.protocol !== 'https:' || u.port || u.username || !HOSTS.test(u.hostname)) return null;
+  } catch {
+    return null;
+  }
+  return /^[\w-]{80,100}={0,2}$/.test(s.keys.p256dh) && /^[\w-]{16,32}={0,2}$/.test(s.keys.auth) ? { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } } : null;
+}
+async function send(sub: Sub, m: NonNullable<Outcome['send']>, tag: string): Promise<'sent' | 'gone' | 'failed'> {
+  const k = await keys();
+  for (let go = 0; go < 2; go++) {
+    try {
+      await sendNotification(sub, JSON.stringify({ ...m, tag }), { vapidDetails: { subject: SITE, ...k }, TTL: 6 * 3600, urgency: 'high', timeout: 8000 });
+      return 'sent';
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) return 'gone';
+      if (code && code < 500 && code !== 429) return 'failed';
+    }
+  }
+  return 'failed';
+}
+
+const ask = async (url: string): Promise<any> => {
+  const r = await fetch(url, { headers: { 'user-agent': 'Asyou/1.0' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+};
+const SPORTS = 'https://www.thesportsdb.com/api/v1/json/123';
+function readMatch(e: Record<string, string | null>): Match {
+  const n = (v: string | null) => (v === null || v === '' ? null : Number(v));
+  const at = e.strTimestamp ? Date.parse(`${e.strTimestamp.replace(/(?:Z|\+00:00)?$/, '')}Z`) : NaN;
+  const status = e.strStatus ?? '';
+  return {
+    id: e.idEvent ?? '',
+    home: { id: e.idHomeTeam ?? '', name: e.strHomeTeam ?? '', score: n(e.intHomeScore) },
+    away: { id: e.idAwayTeam ?? '', name: e.strAwayTeam ?? '', score: n(e.intAwayScore) },
+    at: Number.isFinite(at) ? at : null,
+    over: /^(?:FT|AOT|AET|PEN|AP|Match Finished|After Over Time|AOT\/SO)$/i.test(status),
+    off: e.strPostponed === 'yes' || /^(?:PST|POST|CANC|ABD|SUSP)/i.test(status),
+  };
+}
+/** Everything the alerts need to know, asked for once however many want it. What can't be had is left out until next time. */
+async function look(alerts: Alert[], now: number): Promise<Seen> {
+  const jobs = new Map<string, () => Promise<unknown>>();
+  const spot = (w: { lat: number; lon: number; zone: string }) => `sky:${w.lat},${w.lon},${w.zone}`;
+  for (const { watch: w, game } of alerts) {
+    if (w.kind === 'price' || w.kind === 'move')
+      jobs.set(`price:${w.symbol}`, async (): Promise<Price> => {
+        const m = (await ask(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(w.symbol)}?range=1d&interval=5m`)).chart.result[0].meta;
+        return { price: m.regularMarketPrice, before: m.chartPreviousClose ?? null, at: m.regularMarketTime, currency: m.currency ?? 'USD' };
+      });
+    else if (w.kind === 'game' && w.when === 'end' && game) {
+      if (now - game.at > 90 * 60_000) jobs.set(`match:${game.id}`, async () => ((await ask(`${SPORTS}/lookupevent.php?id=${encodeURIComponent(game.id)}`)).events ?? []).map(readMatch)[0] ?? null);
+    } else if (w.kind === 'game') jobs.set(`next:${w.team}`, async () => ((await ask(`${SPORTS}/eventsnext.php?id=${w.team}`)).events ?? []).map(readMatch));
+    else if (w.kind === 'sky')
+      jobs.set(spot(w), async (): Promise<Day[]> => {
+        const d = (await ask(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&timezone=${encodeURIComponent(w.zone)}&forecast_days=3&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum`)).daily;
+        return d.time.map((date: string, i: number) => ({ date, max: d.temperature_2m_max[i], min: d.temperature_2m_min[i], rain: d.precipitation_probability_max[i] ?? 0, snow: d.snowfall_sum[i] ?? 0 }));
+      });
+  }
+  const got = new Map<string, unknown>();
+  const queue = [...jobs].slice(0, 300);
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      for (let j = queue.shift(); j; j = queue.shift()) {
+        const [key, run] = j;
+        try {
+          // A team's games hardly change, and that service is the slowest to forgive being asked too often
+          const keep = key.startsWith('next:') ? (((await cache().get(key)) as unknown) ?? null) : null;
+          const v = keep ?? (await run());
+          if (!keep && key.startsWith('next:')) await cache().set(key, v, { ttl: 1800 });
+          got.set(key, v);
+        } catch {
+          /* next time */
+        }
+      }
+    }),
+  );
+  const has = <T,>(key: string) => (got.get(key) as T | undefined) ?? null;
+  return { price: (s) => has(`price:${s}`), next: (t) => has(`next:${t}`), match: (id) => has(`match:${id}`), days: (w) => has(spot(w)) };
+}
+
+async function checkAll(): Promise<{ looked: boolean; sent?: number }> {
+  const now = Date.now();
+  if (now - Number((await cache().get('looked')) ?? 0) < EVERY) return { looked: false };
+  await cache().set('looked', now, { ttl: 3600 });
+  const { book } = await load(false);
+  const on = Object.values(book.devices).flatMap((d) => d.alerts.filter((a) => !a.over));
+  if (!on.length) return { looked: true, sent: 0 };
+  const seen = await look(on, now);
+  let out: { id: string; sub: Sub; send: NonNullable<Outcome['send']>; tag: string }[] = [];
+  // Written down before anything's sent: better to miss one than to send it every few minutes
+  await change((b) => {
+    out = [];
+    let changed = false;
+    for (const [id, d] of Object.entries(b.devices))
+      d.alerts = d.alerts.map((a) => {
+        const r = check(a, seen, now);
+        if (!r) return a;
+        changed = true;
+        if (r.send) out.push({ id, sub: d.sub, send: r.send, tag: a.id });
+        return r.alert;
+      });
+    return changed;
+  });
+  const results = await Promise.all(out.map(async (o) => [o.id, await send(o.sub, o.send, o.tag)] as const));
+  const gone = new Set(results.filter((r) => r[1] === 'gone').map((r) => r[0]));
+  if (gone.size) await change((b) => [...gone].some((id) => delete b.devices[id]));
+  return { looked: true, sent: results.filter((r) => r[1] === 'sent').length };
+}
+
+/** A rough limit on how much one address can do. */
+async function tooMany(request: Request): Promise<boolean> {
+  const from = createHash('sha256').update(request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '').digest('hex').slice(0, 16);
+  const key = `from:${from}:${Math.floor(Date.now() / 600_000)}`;
+  const n = Number((await cache().get(key)) ?? 0) + 1;
+  await cache().set(key, n, { ttl: 600 });
+  return n > 40;
+}
+
+export async function GET(): Promise<Response> {
+  try {
+    return answer(await checkAll());
+  } catch (e) {
+    console.error('alerts check', e instanceof Error ? e.message.slice(0, 100) : 'failed');
+    return answer({ error: 'busy' }, 503);
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const text = await request.text();
+  if (text.length > 20_000) return answer({ error: 'too big' }, 413);
+  let b: { op?: unknown; sub?: unknown; alerts?: unknown; endpoint?: unknown; hello?: unknown };
+  try {
+    b = JSON.parse(text) as typeof b;
+  } catch {
+    return answer({ error: 'bad request' }, 400);
+  }
+  try {
+    if (await tooMany(request)) return answer({ error: 'slow down' }, 429);
+    if (b?.op === 'key') return answer({ key: (await keys()).publicKey });
+    if (b?.op === 'mine' && typeof b.endpoint === 'string') return answer({ alerts: (await load(false)).book.devices[idOf(b.endpoint)]?.alerts ?? null });
+    if (b?.op === 'save') {
+      const sub = readSub(b.sub);
+      const alerts = Array.isArray(b.alerts) ? b.alerts.map(readAlertData) : null;
+      if (!sub || !alerts || alerts.length > MOST_ALERTS || alerts.some((a) => !a)) return answer({ error: 'bad request' }, 400);
+      const id = idOf(sub.endpoint);
+      // The first message says it's working, and finds out now rather than later if it isn't
+      if (b.hello === true) {
+        const r = await send(sub, { title: 'Alerts are on', body: 'This is what one looks like. Asyou will only send the ones you ask for.', q: 'my alerts' }, 'hello');
+        if (r !== 'sent') return answer({ error: r }, 502);
+      }
+      let full = false;
+      const book = await change((all) => {
+        const was = all.devices[id];
+        full = !was && Object.keys(all.devices).length >= MOST_DEVICES;
+        if (full || (!was && !alerts.length)) return false;
+        if (!alerts.length) return delete all.devices[id];
+        // What's already happened is known here, not by the browser
+        all.devices[id] = { sub, at: Date.now(), alerts: (alerts as Alert[]).map((a) => was?.alerts.find((x) => x.id === a.id) ?? a) };
+        return true;
+      });
+      return full ? answer({ error: 'full' }, 503) : answer({ alerts: book.devices[id]?.alerts ?? [] });
+    }
+    return answer({ error: 'bad request' }, 400);
+  } catch (e) {
+    console.error('alerts', e instanceof Error ? e.message.slice(0, 100) : 'failed');
+    return answer({ error: 'busy' }, 503);
+  }
+}

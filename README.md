@@ -59,6 +59,21 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Trip cost | `gas cost for 300 miles at 28 mpg` |
 | Sleep | `wake up at 6:30 am`, `sleep calculator` |
 | Grades | `what do I need on my final`, `GPA calculator`, `what grade is 43/50` |
+| What if | `if I'd put $500 in Apple in 2020`, `$50 a month in S&P 500 since 2015`, `how many hours at $18 an hour to buy a PS5`, `how long to save $2000 at $50 a week`, `2 bitcoin in euros`, `what time is the Lakers game in London` |
+| Compare | `Apple vs Tesla`, `Texas vs California`, `iron vs gold`, `Earth vs Mars`, `weather in Paris vs Rome` (two or three at once) |
+
+### Yours
+
+| Topic | Try typing |
+| --- | --- |
+| Alerts | `tell me when Apple hits $400`, `tell me when the Lakers game starts`, `tell me if it'll rain tomorrow`, `my alerts` |
+| Sheets | `sheets`, `sheet Monthly budget` (lines of sums that use each other by name, with live prices) |
+| Notes and your own stuff | `note bring the blue folder`, `my notes`, `find biology in my notes`, `search my stuff` |
+| Shortcuts | `shortcut gym = 45 minute timer + news`, then just `gym` |
+| Shared boards | `shared boards`, `family board` (lists, countdowns, scores and polls, live for everyone with the link) |
+| Add-ons | `add-ons` ([how to write one](public/add-ons.txt)) |
+
+**Alerts** are checked by `api/alerts.ts`, which has to be asked to look. `.github/workflows/alerts.yml` asks every 10 minutes (GitHub runs it a bit late, and pauses it after 60 days without a commit), anyone with alerts asks while they have the site open, and Vercel asks once a day as a last resort. The keys for sending notifications are made the first time and kept in the private Blob store. **Boards** go through `api/board.ts`, locked in the browser with a key that's only in the link, as sync is.
 
 Most of this is worked out in the browser. These topics ask a free service that needs no key, straight from the browser: weather and place names ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), currency ([Frankfurter](https://frankfurter.dev/), daily European Central Bank rates), definitions ([Free Dictionary](https://dictionaryapi.dev/)), translations ([MyMemory](https://mymemory.translated.net/), with a daily limit for each visitor) and look-ups (Wikipedia). News headlines ([BBC feeds](https://www.bbc.co.uk/news/10628494)) and share prices (Yahoo Finance, which has no official service for this) come through the small functions in `api/`, since those don't answer browsers. Scores come from [TheSportsDB](https://www.thesportsdb.com/)'s free service, which only gives some games for some leagues; crypto from [CoinGecko](https://www.coingecko.com/); TV from [TVmaze](https://www.tvmaze.com/api); artists from [MusicBrainz](https://musicbrainz.org/); movies, songs and sights from Wikipedia; maps and routes from [OpenStreetMap](https://www.openstreetmap.org/) and its [OSRM server](https://routing.openstreetmap.de/). They're only sent text that has been recognised as a question for them. `src/typing.test.ts` types every example a letter at a time to check that half-typed maths isn't.
 

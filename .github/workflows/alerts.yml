@@ -1,0 +1,14 @@
+# Vercel's free plan only runs things once a day, so this asks the site to check everyone's alerts instead.
+# It sends nothing and knows no secrets: all it does is open one address.
+name: Check alerts
+on:
+  schedule:
+    - cron: '3/10 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: curl --fail-with-body -sS --max-time 60 --retry 2 https://asyou.vercel.app/api/alerts

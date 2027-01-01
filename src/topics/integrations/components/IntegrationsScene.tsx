@@ -5,6 +5,7 @@ import type { Feature } from '@/core/features';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { SPRING_SNAPPY } from '@/core/ui/motion';
 import { Button, Panel, cx } from '@/core/ui/primitives';
+import { addons, turn } from '@/topics/addons/logic/store';
 import { useLinked } from '@/topics/stocks/tape/link';
 
 interface Item { id: Feature; icon: string; name: string; does: string; from?: string; needs?: Feature }
@@ -34,6 +35,7 @@ export function IntegrationsScene() {
         <p className="mx-auto mt-2 max-w-md text-sm text-balance text-muted">Choose what Asyou is connected to. Anything you turn off disappears until you want it back, and nothing you've saved is lost.</p>
       </div>
       <List title="Your apps" items={MINE} off={off} />
+      <AddOns />
       <List title="Live information" items={LIVE} off={off} />
     </AnswerLayout>
   );
@@ -62,13 +64,40 @@ function Row({ item: { id, icon, name, does, from, needs }, off }: { item: Item;
           <span className="block text-sm text-muted">{does}</span>
           {from && <span className="mt-0.5 block text-xs text-muted">From {from}</span>}
         </span>
-        <span aria-hidden className={cx('relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200', on ? 'bg-accent' : 'bg-line')}>
-          <motion.span className="absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow" initial={false} animate={{ x: on ? 20 : 0 }} transition={SPRING_SNAPPY} />
-        </span>
+        <Switch on={on} />
       </button>
       {waiting && <p className="pb-3 pl-14.5 text-sm text-warn">Turn on Stocks too to see it.</p>}
       {id === 'tape' && on && !waiting && <Tape />}
     </li>
+  );
+}
+
+const Switch = ({ on }: { on: boolean }) => (
+  <span aria-hidden className={cx('relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200', on ? 'bg-accent' : 'bg-line')}>
+      <motion.span className="absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow" initial={false} animate={{ x: on ? 20 : 0 }} transition={SPRING_SNAPPY} />
+    </span>
+);
+
+/** What's been added from elsewhere, with the same switches. */
+function AddOns() {
+  const ask = useAsk();
+  const all = addons.use();
+  return (
+    <Panel title="Add-ons" actions={<Button size="sm" variant="ghost" onClick={() => ask('add-ons')}>{all.length ? 'Manage' : 'See them'}</Button>}>
+      {all.length ? (
+        <ul className="divide-y divide-line">
+          {all.map((a) => (
+            <li key={a.id}>
+              <button type="button" role="switch" aria-checked={a.on} aria-label={a.addon.name} onClick={() => turn(a.id, !a.on)} className="flex w-full items-center gap-3.5 py-3 text-left">
+                <span aria-hidden className={cx('grid size-11 shrink-0 place-items-center rounded-2xl bg-surface-2 text-xl transition', !a.on && 'opacity-50 grayscale')}>{a.addon.icon}</span>
+                <span className={cx('min-w-0 flex-1 transition-opacity', !a.on && 'opacity-60')}><span className="block font-medium">{a.addon.name}</span><span className="block text-sm text-muted">{a.addon.about}</span></span>
+                <Switch on={a.on} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-muted">New kinds of answers that people make. Add one, or build your own.</p>}
+    </Panel>
   );
 }
 

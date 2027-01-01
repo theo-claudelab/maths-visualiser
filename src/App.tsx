@@ -24,6 +24,7 @@ import { TopicBar } from './core/ui/TopicBar';
 import { Start } from './start/Start';
 import { isPinned, togglePin, usePins } from './start/pins';
 import { winkFor } from './topics/eggs/logic/eggs';
+import { YourStuff } from './topics/mine/YourStuff';
 import { TimerDock } from './TimerDock';
 import { useActive } from './active';
 import { setOn } from './core/features';
@@ -31,7 +32,7 @@ import type { Feature } from './core/features';
 import { topics as everything } from './topics';
 import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
-const placeholdersFor = (topics: TopicModule[]) => mixed(topics.filter((t) => t.live && !['history', 'integrations', 'theoweb'].includes(t.id)), topics.filter((t) => !t.live)).concat('tell me a joke');
+const placeholdersFor = (topics: TopicModule[]) => mixed(topics.filter((t) => t.live && !['history', 'integrations', 'theoweb', 'addons'].includes(t.id)), topics.filter((t) => !t.live)).concat('tell me a joke');
 /** Two examples from each topic, going back and forth between everyday questions and maths. */
 function mixed(a: TopicModule[], b: TopicModule[]): string[] {
   const [x, y] = [a, b].map((ts) => [0, 1].flatMap((i) => ts.flatMap((t) => t.examples[i]?.input ?? [])).filter((p) => p.length < 32));
@@ -162,6 +163,15 @@ export default function App() {
     return () => clearTimeout(t);
   }, []);
 
+  // Alerts are looked at whenever someone has Asyou open, as well as by the server's own clock
+  useEffect(() => {
+    if (!/\[\{/.test(localStorage.getItem('alerts') ?? '')) return;
+    const look = () => !document.hidden && void import('./topics/alerts/logic/device').then((d) => d.refresh());
+    const first = setTimeout(look, 4000);
+    const again = setInterval(look, 5 * 60_000);
+    return () => (clearTimeout(first), clearInterval(again));
+  }, []);
+
   // Enter shows the first step. If it's pressed straight after typing, wait until the question has been read
   // and its working is on screen.
   const [startPending, setStartPending] = useState(false);
@@ -174,7 +184,7 @@ export default function App() {
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
     // topic bar stay pinned at the top; only the solution area below scrolls, inside its own box.
-    <div className="backdrop absolute inset-0 overflow-hidden">
+    <div className="backdrop absolute inset-0 overflow-hidden supports-[overflow:clip]:overflow-clip">
       <StarField />
 
       {/* The search bar floats over the top of the answer. When a long answer is scrolled, it slides up out
@@ -241,6 +251,7 @@ export default function App() {
           <HistorySheet open={looking} onClose={() => setLooking(false)} onPick={(q) => (setInput(q), setLooking(false))} />
           </div>
           <AnimatePresence>
+            {(stuck || (matched && !held && result.module.id === 'lookup')) && <YourStuff key="yours" q={paused} onPick={setInput} />}
             {without && !stuck && <TurnedOff topic={without} />}
             {reading && matched && !held && (
               <motion.div key="reading" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={SPRING} className="overflow-hidden">

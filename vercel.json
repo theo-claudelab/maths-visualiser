@@ -23,5 +23,11 @@
       "destination": "https://asyou.vercel.app/:path+",
       "permanent": false
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/alerts",
+      "schedule": "0 12 * * *"
+    }
   ]
 }

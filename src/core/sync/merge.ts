@@ -26,11 +26,16 @@ const LISTS: Record<string, Listed> = {
   'practice-rounds': { id: (x) => JSON.stringify([x.day, x.topic, x.right, x.of]), order: (a, b) => b.day - a.day, most: 200 },
   'study-plans': { id: (x) => x.id, both: (a, b) => ({ ...a, ticked: { ...b.ticked, ...a.ticked } }) },
   eggs: { id: (x) => String(x) },
+  notes: { id: (x) => x.id, both: (a, b) => (b.at > a.at ? b : a), order: (a, b) => b.at - a.at, most: 500 },
+  sheets: { id: (x) => x.id, both: (a, b) => (b.at > a.at ? b : a), order: (a, b) => b.at - a.at, most: 60 },
+  shortcuts: { id: (x) => low(x.word) },
+  boards: { id: (x) => x.code },
+  addons: { id: (x) => x.id },
   'features-off': { id: (x) => String(x) },
 };
 const better = (pick: (...n: number[]) => number) => (a: Item, b: Item) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, k in a && k in b ? pick(a[k], b[k]) : (a[k] ?? b[k])]));
 const RECORDS: Record<string, (a: Item, b: Item) => Item> = { 'snake-best': better(Math.max), 'mines-best': better(Math.min) };
-const SINGLES = ['tape', 'citation-style', 'citation-draft', 'flashcards-way', 'flashcards-swapped', 'crossword', 'crossword-stats', 'mines-level', 'noughts-against', 'numbers-today', 'numbers-streak', 'snake-look', 'game-2048', 'sudoku', 'wordle-today', 'wordle-stats', 'gpa', 'haiku', 'temp-f'];
+const SINGLES = ['tape', 'citation-style', 'citation-draft', 'flashcards-way', 'flashcards-swapped', 'crossword', 'crossword-stats', 'mines-level', 'noughts-against', 'numbers-today', 'numbers-streak', 'snake-look', 'game-2048', 'sudoku', 'wordle-today', 'wordle-stats', 'gpa', 'haiku', 'temp-f', 'board-me'];
 /** Everything that's kept in step. How a device looks, its timers and what's in the box are its own business. */
 export const KEYS = [...Object.keys(LISTS), ...Object.keys(RECORDS), ...SINGLES];
 
