@@ -1,4 +1,4 @@
-import { sayQuestion } from '@/core/region';
+import { sayQuestion, uk } from '@/core/region';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { install, useInstall } from '@/core/install';
@@ -12,7 +12,7 @@ import { topics } from '@/topics';
 import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
 import { Tile } from './tiles';
 
-const IDEAS = [`weather in ${homeCity()}`, '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
+const IDEAS = [`weather in ${homeCity()}`, 'news', 'S&P 500', 'bitcoin price', uk ? 'Arsenal score' : 'Lakers score', '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
 
 /** The start page: whatever you've pinned, up to date. Each tile opens the full answer. */
 export function Start({ onPick }: { onPick: (input: string) => void }) {

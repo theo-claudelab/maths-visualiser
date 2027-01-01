@@ -21,6 +21,12 @@ import { history } from './topics/history';
 import { holidays } from './topics/holidays';
 import { mistakesTopic } from './topics/mistakes';
 import { plan } from './topics/plan';
+import { news } from './topics/news';
+import { maps } from './topics/maps';
+import { watch } from './topics/watch';
+import { music } from './topics/music';
+import { sports } from './topics/sports';
+import { stocks } from './topics/stocks';
 import { practice } from './topics/practice';
 import { progress } from './topics/progress';
 import { qr } from './topics/qr';
@@ -77,7 +83,7 @@ import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
 /** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
-const everyday: TopicModule[] = [history, progress, mistakesTopic, plan, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, sleep, trip, kitchen, grades, time, dates, timer, weather, units, currency, colour, chance, moon, define];
+const everyday: TopicModule[] = [news, sports, stocks, watch, music, maps, history, progress, mistakesTopic, plan, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, sleep, trip, kitchen, grades, time, dates, timer, weather, units, currency, colour, chance, moon, define];
 
 /** School subjects besides math. They need words or symbols of their own too, so they also go first. */
 export const subjects: TopicModule[] = [
@@ -140,6 +146,7 @@ if (uk)
 /** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
 export const groups: { name: string; topics: TopicModule[] }[] = [
   { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, kitchen, trip, sleep, moon] },
+  { name: 'Live', topics: [news, sports, stocks, maps, watch, music] },
   { name: 'Tools', topics: [games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
   { name: 'Study', topics: [practice, plan, mistakesTopic, flashcards, progress, grades, citations] },
   { name: 'Math', topics: [linear, algebra, rearranging, quadratics, polynomials, simultaneous, sequences, lines, grapher, graph, numberLine, pythagoras, trigonometry, area, percentages, fractions, ratio, factors, rounding, standardForm, surds, averages, frequencyTables, frequencyTrees, probability] },

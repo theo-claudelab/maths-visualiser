@@ -109,7 +109,7 @@ export interface Location extends Place {
 }
 
 /** Short names the geocoder doesn't know. */
-const FULL: Record<string, string> = { uk: 'United Kingdom', uae: 'Dubai', nyc: 'New York', la: 'Los Angeles', holland: 'Netherlands', england: 'London', britain: 'United Kingdom', 'silicon valley': 'San Jose' };
+export const FULL: Record<string, string> = { uk: 'United Kingdom', uae: 'Dubai', nyc: 'New York', la: 'Los Angeles', holland: 'Netherlands', england: 'London', britain: 'United Kingdom', 'silicon valley': 'San Jose' };
 
 /** Look a place up by name (Open-Meteo's geocoder: free, no key). */
 export async function geocode(name: string, signal: AbortSignal): Promise<Location> {

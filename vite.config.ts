@@ -26,8 +26,31 @@ function offline(): Plugin {
   };
 }
 
+/** Runs the functions in api/ while developing, like Vercel does when it's live. */
+function functions(): Plugin {
+  return {
+    name: 'functions',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api', (req, res, next) => {
+        const name = /^\/([a-z]+)(?=\?|$)/.exec(req.url ?? '')?.[1];
+        if (!name) return next();
+        void (async () => {
+          const mod = await server.ssrLoadModule(`/api/${name}.ts`);
+          const run = mod[req.method ?? 'GET'] as ((r: Request) => Promise<Response>) | undefined;
+          if (!run) return void res.writeHead(405).end();
+          const body: Uint8Array[] = [];
+          for await (const part of req) body.push(part as Uint8Array);
+          const out = await run(new Request(`http://localhost/api${req.url}`, { method: req.method, headers: { 'content-type': req.headers['content-type'] ?? '', 'x-forwarded-for': '127.0.0.1' }, ...(body.length && { body: Buffer.concat(body) }) }));
+          res.writeHead(out.status, Object.fromEntries(out.headers)).end(Buffer.from(await out.arrayBuffer()));
+        })().catch(next);
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), offline()],
+  plugins: [react(), tailwindcss(), offline(), functions()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

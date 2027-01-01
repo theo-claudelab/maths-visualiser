@@ -205,7 +205,7 @@ describe('the other subjects', () => {
     }
     expect(FACTS.geography.filter((f) => f.set === 'state')).toHaveLength(50);
   });
-  it.each([['theme', 'lookup'], ['national parks', 'lookup'], ['power rangers', 'lookup'], ['ab x ab', 'algebra'], ['formula 1', 'lookup'], ['capital one', 'lookup'], ['image processing', 'lookup'], ['when is thanksgiving', 'dates'], ['dire', 'lookup']])('leaves %s to %s', (q, want) => expect((route(q, topics) as { module?: { id: string } }).module?.id).toBe(want));
+  it.each([['theme', 'lookup'], ['national parks', 'lookup'], ['power rangers', 'lookup'], ['ab x ab', 'algebra'], ['formula 1', 'lookup'], ['capital one', 'lookup'], ['image processing', 'lookup'], ['when is thanksgiving', 'dates'], ['dire wolf', 'lookup']])('leaves %s to %s', (q, want) => expect((route(q, topics) as { module?: { id: string } }).module?.id).toBe(want));
 });
 
 describe('practice', () => {

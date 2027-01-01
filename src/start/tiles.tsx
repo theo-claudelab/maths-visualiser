@@ -31,6 +31,12 @@ import { dayOf } from '@/core/log';
 import { rounds } from '@/topics/practice/logic/practice';
 import { plans, schedule, taskName, title } from '@/topics/plan/logic/plan';
 import type { PlanQuery } from '@/topics/plan/logic/plan';
+import { fetchCoin, fetchShare, price } from '@/topics/stocks/logic/stocks';
+import type { StockQuery } from '@/topics/stocks/logic/stocks';
+import { fetchTeam } from '@/topics/sports/logic/sports';
+import type { SportsQuery } from '@/topics/sports/logic/sports';
+import { fetchNews } from '@/topics/news/logic/news';
+import type { NewsQuery } from '@/topics/news/logic/news';
 import type { TimeQuery } from '@/topics/time/logic/time';
 import { clockText, lengthText } from '@/topics/timer/logic/timer';
 import type { TimerQuery } from '@/topics/timer/logic/timer';
@@ -99,6 +105,33 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
       ),
       note: m.name,
     });
+  },
+  stocks: ({ problem: p, q, show }: TileProps<StockQuery>) => {
+    const key = p.kind === 'board' ? null : `${p.kind === 'coin' ? `coin:${p.id}` : `share:${p.kind === 'share' ? p.symbol : p.text}`}:1D`;
+    const d = useRemote(key, (s) => (p.kind === 'coin' ? fetchCoin(p.id, s) : fetchShare(p.kind === 'share' ? { symbol: p.symbol } : { text: p.kind === 'find' ? p.text : '' }, '1D', s)), 0);
+    useRefresh(d.retry, 10);
+    if (p.kind === 'board') return show({ label: 'Stocks', value: words(q) });
+    const name = p.kind === 'find' ? p.text : p.name;
+    if (!d.data) return show({ label: name, value: d.error ? '–' : '…', note: d.error ? "Can't get it now" : 'Getting the price' });
+    const moved = d.data.before ? (d.data.price / d.data.before - 1) * 100 : 0;
+    const index = p.kind === 'share' && p.symbol.startsWith('^');
+    return show({ label: p.count !== null ? `${p.count} ${name}` : name, value: index ? d.data.price.toLocaleString(LOCALE, { maximumFractionDigits: 0 }) : price(d.data.price * (p.count ?? 1), d.data.currency, LOCALE), note: <span className={moved > 0 ? 'text-good' : moved < 0 ? 'text-bad' : ''}>{moved >= 0 ? '▲' : '▼'} {Math.abs(moved).toFixed(2)}%</span> });
+  },
+  sports: ({ problem: p, q, show }: TileProps<SportsQuery>) => {
+    const t = p.kind === 'team' ? p.teams[0] : null;
+    const d = useRemote(t && `team:${t.id}`, (s) => fetchTeam(t!, s), 0);
+    useRefresh(d.retry, 10);
+    if (!t) return show({ label: 'Sports', value: words(q) });
+    const g = d.data && (d.data.now ?? d.data.next ?? d.data.last);
+    if (!g) return show({ label: t.name, value: d.data ? 'No games' : d.error ? '–' : '…', note: d.error ? "Can't get it now" : undefined });
+    const [mine, other] = g.home.id === t.id ? [g.home, g.away] : [g.away, g.home];
+    const vs = `${g.home.id === t.id ? 'vs' : 'at'} ${other.name}`;
+    return g.state === 'soon' ? show({ label: t.name, value: g.at ? new Date(g.at).toLocaleString(LOCALE, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'Soon', note: vs }) : show({ label: t.name, value: `${mine.score}–${other.score}`, note: `${g.state === 'live' ? 'Live' : 'Final'} ${vs}` });
+  },
+  news: ({ problem: p, show }: TileProps<NewsQuery>) => {
+    const d = useRemote(`news:${p.section}:${p.about ?? ''}`, (s) => fetchNews(p, s), 0);
+    useRefresh(d.retry, 15);
+    return show({ label: p.about ? `News: ${p.about}` : 'Top headline', value: d.data ? <span className="line-clamp-3 text-sm leading-snug font-medium">{d.data[0]?.title ?? 'Nothing today'}</span> : d.error ? '–' : '…' });
   },
   weather: ({ problem: p, show }: TileProps<WeatherQuery>) => {
     const spot = { place: p.place ?? homeCity(), guess: p.guess };
