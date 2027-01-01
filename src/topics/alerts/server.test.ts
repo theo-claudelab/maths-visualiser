@@ -33,7 +33,7 @@ const { GET, POST } = await import('../../../api/alerts');
 
 const MIN = 60_000;
 const START = Date.UTC(2027, 0, 4, 12);
-const ask = () => GET(new Request('https://x.test/api/alerts'));
+const ask = (pass = 'x') => GET(new Request('https://x.test/api/alerts', { headers: { 'x-wake': pass } }));
 const save = (soon: object[]) => POST(new Request('https://x.test/api/alerts', { method: 'POST', body: JSON.stringify({ op: 'save', sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys: { p256dh: 'a'.repeat(87), auth: 'b'.repeat(22) } }, alerts: [], soon }) }));
 /** Lets time pass, with each message from the queue asking for a look as it comes due. */
 async function pass(minutes: number): Promise<number> {
@@ -88,3 +88,14 @@ it('doesn’t run away when saving never works', async () => {
   Object.defineProperty(f, 'n', { get: () => Math.random(), configurable: true });
   expect(await pass(1440)).toBeLessThan(12);
 }, 20_000);
+it('tells the queue all’s well while it rests, without touching the store', async () => {
+  // A fresh copy, so the keys aren't already in hand
+  vi.resetModules();
+  const fresh = await import('../../../api/alerts');
+  const go = () => fresh.GET(new Request('https://x.test/api/alerts', { headers: { 'x-wake': 'x' } }));
+  broken = true;
+  expect((await go()).status).toBe(503);
+  const before = reads;
+  for (let i = 0; i < 50; i++) expect((await go()).status).toBe(200);
+  expect(reads).toBe(before);
+});

@@ -273,12 +273,12 @@ async function plan(book?: Book): Promise<void> {
   await cache().set('wake', next, { ttl: Math.ceil((next - now) / 1000) + 60 });
 }
 interface Rest { until: number; times: number }
+const resting = async () => ((await cache().get('rest')) as Rest | null | undefined) ?? null;
 /** Does whatever's due, and sees to it that there's a next time. After a fault it leaves the store alone for a while, longer each time. */
-async function wake(sure: boolean) {
-  const rest = (await cache().get('rest')) as Rest | null | undefined;
-  if (rest && rest.until > Date.now()) return { looked: false, resting: true };
+async function wake(sure: () => Promise<boolean>) {
+  const rest = await resting();
   try {
-    const reminded = await remindAll(sure);
+    const reminded = await remindAll(await sure());
     const done = { ...(await checkAll()), reminded };
     if (rest) await cache().set('rest', null, { ttl: 1 });
     await plan().catch((e: unknown) => console.error('alerts plan', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
@@ -320,8 +320,10 @@ export async function rouse(soon: boolean): Promise<void> {
 }
 export async function GET(request: Request): Promise<Response> {
   try {
+    // Before anything that needs the store. Saying all's well here is also what stops the queue from trying again
+    if (((await resting())?.until ?? 0) > Date.now()) return answer({ looked: false, resting: true });
     const sent = request.headers.get('x-wake');
-    return answer(await wake(!!sent && sent === (await pass())));
+    return answer(await wake(async () => !!sent && sent === (await pass())));
   } catch (e) {
     console.error('alerts check', e instanceof Error ? e.message.slice(0, 100) : 'failed');
     return answer({ error: 'busy' }, 503);
