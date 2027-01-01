@@ -18,7 +18,7 @@ describe('messy questions', () => {
     ['how much is 20 bucks in mexico', /^currency: 20 dollars to MXN$/],
     ['hey can u tell me the weather in boston pls', /^weather: .*weather in boston/],
     ['is it gonna rain tmrw in boston', /^weather: weather in boston tomorrow$/],
-    ['do i need an umbrella tomorrow in seattle', /^weather: weather in seattle tomorrow$/],
+    ['do i need an umbrella tomorrow in seattle', /^wear: do i need an umbrella tomorrow in seattle$/],
     ['how hot is it in phoenix', /^weather: weather in phoenix$/],
     ['how many sleeps til christmas', /^dates: /],
     ['what time is it in tokyo rn', /^time: .*tokyo/],

@@ -15,7 +15,7 @@ import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePi
 import { Tile } from './tiles';
 import { SeasonCard } from '@/topics/season/components/SeasonCard';
 
-const IDEAS = [`weather in ${homeCity()}`, 'news', 'S&P 500', 'my stocks', 'bitcoin price', uk ? 'Arsenal score' : 'Lakers score', '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
+const IDEAS = ['my day', `weather in ${homeCity()}`, 'news', 'S&P 500', 'my stocks', 'bitcoin price', uk ? 'Arsenal score' : 'Lakers score', '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', "what's next", 'my habits', 'daily review', 'my spending', 'what should I wear', 'air quality', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
 
 /** The start page: whatever you've pinned, up to date. Each tile opens the full answer. */
 export function Start({ onPick }: { onPick: (input: string) => void }) {

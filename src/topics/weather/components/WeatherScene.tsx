@@ -1,4 +1,4 @@
-import { LOCALE, by, uk } from '@/core/region';
+import { LOCALE, uk } from '@/core/region';
 import { useState } from 'react';
 import { useNow } from '@/core/live/useNow';
 import { useRemote } from '@/core/live/useRemote';
@@ -6,35 +6,20 @@ import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
 import { Rolling } from '@/core/ui/Rolling';
 import { useStoredState } from '@/core/ui/hooks';
 import { SeriesChart } from '@/core/viz/SeriesChart';
-import { Button, Panel, Segmented, cx } from '@/core/ui/primitives';
-import { describe, fetchWeather, homeCity } from '../logic/weather';
-import type { Spot, Weather, WeatherQuery } from '../logic/weather';
+import { Panel, Segmented, cx } from '@/core/ui/primitives';
+import { useSpot } from '../logic/spot';
+import { describe, fetchWeather } from '../logic/weather';
+import { Whereabouts } from './Whereabouts';
+import type { Weather, WeatherQuery } from '../logic/weather';
 
 export function WeatherScene({ problem }: { problem: WeatherQuery }) {
-  // Without a place, go by the time zone's city until you choose to share where you are
-  const [here, setHere] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [asking, setAsking] = useState<'no' | 'yes' | 'refused'>('no');
-  const spot: Spot = problem.place ? { place: problem.place, guess: problem.guess } : (here ?? { place: homeCity() });
-  const key = 'place' in spot ? `weather:${spot.place.toLowerCase()}` : `weather:${spot.latitude},${spot.longitude}`;
-  const weather = useRemote(key, (signal) => fetchWeather(spot, signal), 350);
-  const locate = () => {
-    setAsking('yes');
-    navigator.geolocation.getCurrentPosition(
-      // Two decimal places is about a kilometre: plenty for the weather
-      (p) => (setAsking('no'), setHere({ latitude: Number(p.coords.latitude.toFixed(2)), longitude: Number(p.coords.longitude.toFixed(2)) })),
-      () => setAsking('refused'),
-    );
-  };
+  const { spot, key } = useSpot(problem.place, problem.guess);
+  const weather = useRemote(`weather:${key}`, (signal) => fetchWeather(spot, signal), 350);
   const ready = weather.data && !weather.error;
   return (
     <div className="cascade space-y-5">
       {ready ? <Forecast key={`${weather.data!.at.name}:${problem.day ?? 0}`} w={weather.data!} stale={weather.stale} open={problem.day ?? 0} /> : <AnswerLayout><Waiting remote={weather} what="the weather" /></AnswerLayout>}
-      {!problem.place && !here && 'geolocation' in navigator && (
-        <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
-          {asking === 'refused' ? `Couldn't get your location. Type a place instead, like “weather in ${by('Boston', 'Leeds')}”.` : `Going by your time zone (${homeCity()}).`}
-          {asking !== 'refused' && <Button size="sm" onClick={locate} disabled={asking === 'yes'}>Use my location</Button>}
-        </div>
-      )}
+      {!problem.place && <Whereabouts />}
     </div>
   );
 }

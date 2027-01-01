@@ -41,7 +41,17 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Loans | `mortgage calculator`, `loan $8000 at 6% over 3 years` |
 | Random | `spin the wheel`, `password generator`, `flip a coin`, `roll 3d6`, `random number 1 to 100`, `pick pizza, tacos or sushi` |
 | Practice | `practice`, `practice quadratics`, `practice mixed` (ten questions, marked, then more like the ones you missed), `practice my weakest topics` |
-| Flashcards | `flashcards` (type or paste your own list, then flip or type the answers) |
+| Flashcards | `flashcards` (type or paste your own list, then flip or type the answers), `daily review` (the cards you're about to forget) |
+| My day | `my day`, `good morning` (the forecast, classes, tests, habits, games, stocks and spending on one page) |
+| Class schedule | `class schedule`, `what's next`, `when does school end` (with A/B days, breaks and a countdown to the bell) |
+| What to wear | `what should I wear`, `do I need an umbrella` |
+| Recipes | `chicken pasta recipe`, `what can I make with eggs and potatoes` |
+| Tuner | `guitar tuner`, `tune my ukulele` (listens on the device; nothing's recorded) |
+| Piano and chords | `piano`, `Am7 chord`, `what chord is A C E`, `D major scale` |
+| Live quiz | `live quiz on biology`, or *Play it with friends* on any set of flashcards |
+| Air and sun | `air quality`, `UV index in Miami` |
+| Night sky | `what planets can I see tonight`, `when can I see the space station` |
+| Earthquakes and warnings | `recent earthquakes`, `weather warnings` |
 | Progress | `my progress` (days in a row, the last two weeks, and what to work on; kept on the device) |
 | Citations | `cite a website`, `cite a book in MLA`, `cite a journal article in APA` |
 | Games | `daily number puzzle`, `wordle` (a new five-letter word every day), `crossword` and `sudoku` (a new one every day), `2048`, `minesweeper`, `tic tac toe`, `snake` (a small one with the look of [Snake Plus](https://github.com/theo-claudelab/snake)) |
@@ -71,6 +81,8 @@ These update on every keystroke, and most are tools as well as answers: change a
 | --- | --- |
 | Alerts | `tell me when Apple hits $400`, `tell me when the Lakers game starts`, `tell me if it'll rain tomorrow`, `my alerts` |
 | Sheets | `sheets`, `sheet Monthly budget` (lines of sums that use each other by name, with live prices) |
+| Habits | `habit read every day`, `my habits` |
+| Spending | `spent $12 on lunch`, `my spending`, `spending limit $50 a week` |
 | Notes and your own stuff | `note bring the blue folder`, `my notes`, `find biology in my notes`, `search my stuff` |
 | Shortcuts | `shortcut gym = 45 minute timer + news`, then just `gym` |
 | Shared boards | `shared boards`, `family board` (lists, countdowns, scores and polls, live for everyone with the link) |
@@ -79,7 +91,7 @@ These update on every keystroke, and most are tools as well as answers: change a
 
 **Alerts** are checked by `api/alerts.ts`, which has to be asked to look. `.github/workflows/alerts.yml` asks every 10 minutes (GitHub runs it a bit late, and pauses it after 60 days without a commit), anyone with alerts asks while they have the site open, and Vercel asks once a day as a last resort. The keys for sending notifications are made the first time and kept in the private Blob store. **Boards** go through `api/board.ts`, locked in the browser with a key that's only in the link, as sync is.
 
-Most of this is worked out in the browser. These topics ask a free service that needs no key, straight from the browser: weather and place names ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), currency ([Frankfurter](https://frankfurter.dev/), daily European Central Bank rates), definitions ([Free Dictionary](https://dictionaryapi.dev/)), translations ([MyMemory](https://mymemory.translated.net/), with a daily limit for each visitor) and look-ups (Wikipedia). News headlines ([BBC feeds](https://www.bbc.co.uk/news/10628494)) and share prices (Yahoo Finance, which has no official service for this) come through the small functions in `api/`, since those don't answer browsers. Scores come from [TheSportsDB](https://www.thesportsdb.com/)'s free service, which only gives some games for some leagues; crypto from [CoinGecko](https://www.coingecko.com/); TV from [TVmaze](https://www.tvmaze.com/api); artists from [MusicBrainz](https://musicbrainz.org/); movies, songs and sights from Wikipedia; maps and routes from [OpenStreetMap](https://www.openstreetmap.org/) and its [OSRM server](https://routing.openstreetmap.de/). They're only sent text that has been recognised as a question for them. `src/typing.test.ts` types every example a letter at a time to check that half-typed maths isn't.
+Most of this is worked out in the browser. These topics ask a free service that needs no key, straight from the browser: weather and place names ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), currency ([Frankfurter](https://frankfurter.dev/), daily European Central Bank rates), definitions ([Free Dictionary](https://dictionaryapi.dev/)), translations ([MyMemory](https://mymemory.translated.net/), with a daily limit for each visitor) and look-ups (Wikipedia). News headlines ([BBC feeds](https://www.bbc.co.uk/news/10628494)) and share prices (Yahoo Finance, which has no official service for this) come through the small functions in `api/`, since those don't answer browsers. Scores come from [TheSportsDB](https://www.thesportsdb.com/)'s free service, which only gives some games for some leagues; crypto from [CoinGecko](https://www.coingecko.com/); TV from [TVmaze](https://www.tvmaze.com/api); artists from [MusicBrainz](https://musicbrainz.org/); movies, songs and sights from Wikipedia; recipes from [TheMealDB](https://www.themealdb.com/); earthquakes from the [USGS](https://earthquake.usgs.gov/) and weather warnings from the [National Weather Service](https://www.weather.gov/); the space station's orbit from [Where the ISS at](https://wheretheiss.at/), with the passes worked out in the browser; maps and routes from [OpenStreetMap](https://www.openstreetmap.org/) and its [OSRM server](https://routing.openstreetmap.de/). They're only sent text that has been recognised as a question for them. `src/typing.test.ts` types every example a letter at a time to check that half-typed maths isn't.
 
 ### Math
 

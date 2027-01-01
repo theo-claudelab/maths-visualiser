@@ -8,7 +8,7 @@ import { Button, Panel } from '@/core/ui/primitives';
 import { addNote, findMine, notes, saveNote } from '../logic/mine';
 import type { Hit, MineQuery, Note } from '../logic/mine';
 
-export const ICONS: Record<Hit['kind'], string> = { Note: '📝', Card: '🃏', Deck: '🗂️', Sheet: '🧮', Board: '👥', Shortcut: '⚡', Source: '📚', Pinned: '📌', 'Asked before': '🕘' };
+export const ICONS: Record<Hit['kind'], string> = { Note: '📝', Card: '🃏', Deck: '🗂️', Sheet: '🧮', Board: '👥', Shortcut: '⚡', Source: '📚', Class: '🔔', Habit: '✅', Recipe: '🍳', Spent: '💸', Pinned: '📌', 'Asked before': '🕘' };
 
 export function MineScene({ problem: p }: { problem: MineQuery }) {
   if (p.kind === 'find') return <Find text={p.text} />;
@@ -79,8 +79,8 @@ function Find({ text: t }: { text: string }) {
   return (
     <AnswerLayout>
       <input type="search" aria-label="Search your own stuff" value={text} onChange={(e) => setText(e.target.value)} placeholder="Notes, cards, sheets, things you've asked…" autoCapitalize="off" className="h-14 w-full rounded-2xl border border-line bg-surface/80 px-5 text-lg backdrop-blur outline-none placeholder:text-muted/70 focus:border-accent/60" />
-      {!text.trim() ? <p className="text-center text-sm text-balance text-muted">This looks through your notes, flashcards, sheets, boards, shortcuts, citations, pins and everything you've asked before. None of it leaves this device.</p> : !hits.length ? <p className="text-center text-sm text-muted">Nothing of yours has “{text.trim()}” in it.</p> : kinds.map((k) => (
-        <Panel key={k} title={{ Note: 'Notes', Card: 'Flashcards', Deck: 'Decks', Sheet: 'Sheets', Board: 'Boards', Shortcut: 'Shortcuts', Source: 'Citations', Pinned: 'Pinned', 'Asked before': 'Asked before' }[k]}>
+      {!text.trim() ? <p className="text-center text-sm text-balance text-muted">This looks through your notes, flashcards, sheets, boards, shortcuts, citations, classes, habits, spending, saved recipes, pins and everything you've asked before. None of it leaves this device.</p> : !hits.length ? <p className="text-center text-sm text-muted">Nothing of yours has “{text.trim()}” in it.</p> : kinds.map((k) => (
+        <Panel key={k} title={{ Note: 'Notes', Card: 'Flashcards', Deck: 'Decks', Sheet: 'Sheets', Board: 'Boards', Shortcut: 'Shortcuts', Source: 'Citations', Class: 'Classes', Habit: 'Habits', Recipe: 'Saved recipes', Spent: 'Spending', Pinned: 'Pinned', 'Asked before': 'Asked before' }[k]}>
           <ul className="divide-y divide-line">{hits.filter((h) => h.kind === k).slice(0, 12).map((h, i) => <li key={i}><button type="button" onClick={() => ask(h.q)} className="flex w-full items-center gap-3 py-2.5 text-left hover:text-accent"><span aria-hidden>{ICONS[k]}</span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{h.title}</span>{h.more && h.more !== h.title && <span className="block truncate text-sm text-muted">{h.more}</span>}</span></button></li>)}</ul>
         </Panel>
       ))}

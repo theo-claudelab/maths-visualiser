@@ -18,7 +18,7 @@ it('leaves out what is off, and only that', () => {
   expect(activeFor(off)).toBe(activeFor(off));
 });
 it('drops a group with nothing left in it, but never the switches', () => {
-  const g = activeFor(['news', 'sports', 'stocks', 'maps', 'watch', 'music']).groups.map((x) => x.name);
+  const g = activeFor(['news', 'sports', 'stocks', 'maps', 'watch', 'music', 'air', 'sky', 'quakes']).groups.map((x) => x.name);
   expect(g).not.toContain('Live');
   expect(g).toContain('Yours');
 });

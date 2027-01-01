@@ -8,7 +8,7 @@ export const rooms: TopicModule<RoomQuery> = {
   id: 'rooms',
   name: 'Live rooms',
   live: true,
-  examples: [{ input: 'live room' }, { input: 'play with friends' }, { input: 'study together' }],
+  examples: [{ input: 'live room' }, { input: 'play with friends' }, { input: 'study together' }, { input: 'live quiz' }, { input: 'live quiz on biology' }],
   recognise(input) {
     const problem = readRoom(input);
     return problem && { problem };

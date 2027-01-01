@@ -65,6 +65,25 @@ export async function startBoard(code: string, b: Board): Promise<boolean> {
     return false;
   }
 }
+/** Adds things to a board that isn't on screen. `make` says what, going by what's there already. */
+export async function addToBoard(code: string, make: (b: Board) => Change<Item>[]): Promise<boolean> {
+  try {
+    const keys = await keysFor(code);
+    for (let tries = 0; tries < 4; tries++) {
+      const d = await call(keys, { op: 'read', seen: -1 });
+      if (d.status !== 200 || !d.v || !d.data) return false;
+      const b = mergeBoards(readCopy(code), readBoard(await unlock(d.data, keys)));
+      const next = trim({ ...b, ...Object.fromEntries(make(b).map((i) => [i.id, { ...i, at: stamp(b, i.id) } as Item])) }, Date.now());
+      const r = await call(keys, { op: 'write', v: d.v, data: await lock(next, keys) });
+      if (r.status === 200) return writeCopy(code, next), true;
+      // Someone changed it in the meantime: go again from what's there now
+      if (r.status !== 409) return false;
+    }
+  } catch {
+    /* no connection */
+  }
+  return false;
+}
 export async function deleteBoard(code: string): Promise<boolean> {
   try {
     return (await call(await keysFor(code), { op: 'delete' })).status === 200;

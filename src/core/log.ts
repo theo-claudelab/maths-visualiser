@@ -16,3 +16,8 @@ export function record(topic: string, right: boolean, now = new Date()) {
   const next = { ...was, right: was.right + (right ? 1 : 0), wrong: was.wrong + (right ? 0 : 1) };
   log.set(i < 0 ? [...all, next] : all.map((t, k) => (k === i ? next : t)));
 }
+/** Midnight at the start of a day number, where you are. */
+export const dateOf = (day: number): Date => {
+  const u = new Date(day * 86_400_000);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
+};

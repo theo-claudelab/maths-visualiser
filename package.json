@@ -16,11 +16,13 @@
     "@vercel/blob": "^3.0.1",
     "@vercel/functions": "^4.0.10",
     "@vercel/og": "^1.4.0",
+    "astronomy-engine": "^2.1.19",
     "katex": "^0.19.0",
     "motion": "^14.0.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "satellite.js": "^6.0.2",
     "web-push": "^4.0.0"
   },
   "devDependencies": {

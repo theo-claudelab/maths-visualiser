@@ -13,19 +13,20 @@ import { nextQuestion, open } from '@/topics/practice/logic/bank';
 import { MIXES, SKILLS, nameOf } from '@/topics/practice/logic/practice';
 import { WAVES, drop, newCode, playOf, roomQuestion, table } from '../logic/room';
 import type { Ask, Member, RoomQuery, Stage } from '../logic/room';
+import { Quiz, QuizDoor, QuizSetup } from './Quiz';
 import { useRoom } from './useRoom';
 import type { Room } from './useRoom';
 
-const INKS = ['#4f46e5', '#0f766e', '#be123c', '#a16207', '#7e22ce', '#0369a1', '#c2410c', '#4d7c0f'];
-const inkOf = (pub: string) => INKS[parseInt(pub.slice(0, 4), 16) % INKS.length] ?? INKS[0];
-function Face({ m, size = 'size-10' }: { m: Member; size?: string }) {
+export const INKS = ['#4f46e5', '#0f766e', '#be123c', '#a16207', '#7e22ce', '#0369a1', '#c2410c', '#4d7c0f'];
+export const inkOf = (pub: string) => INKS[parseInt(pub.slice(0, 4), 16) % INKS.length] ?? INKS[0];
+export function Face({ m, size = 'size-10' }: { m: Pick<Member, 'pub' | 'name'>; size?: string }) {
   return <span aria-hidden style={{ background: inkOf(m.pub) }} className={cx('flex shrink-0 items-center justify-center rounded-full font-semibold text-white', size)}>{[...m.name][0]?.toUpperCase()}</span>;
 }
 
-export function RoomsScene({ problem: { code } }: { problem: RoomQuery }) {
+export function RoomsScene({ problem: { code, quiz } }: { problem: RoomQuery }) {
   const [name, setName] = useStoredState('room-name', '');
   const [ready, setReady] = useState(!!name);
-  if (!code) return <Door />;
+  if (!code) return quiz === undefined ? <Door /> : <QuizDoor about={quiz} />;
   if (!ready) return <NameYou code={code} name={name} onName={(n) => (setName(n), setReady(true))} />;
   return <Inside key={code} code={code} name={name} rename={() => setReady(false)} />;
 }
@@ -100,12 +101,13 @@ function Inside({ code, name, rename }: { code: string; name: string; rename: ()
       </Panel>
       {room.me && (
         <AnimatePresence mode="wait">
-          <motion.div key={`${stage.v}${stage.by}`} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12, transition: { duration: 0.12 } }} transition={SPRING} className="space-y-5">
-            {stage.kind === 'solve' ? <Solve room={room} stage={stage} /> : stage.kind === 'race' ? <Race room={room} stage={stage} /> : stage.kind === 'lobby' ? null : <Match room={room} stage={stage} />}
+          <motion.div key={stage.kind === 'quiz' ? `quiz${stage.n}${stage.host}` : `${stage.v}${stage.by}`} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12, transition: { duration: 0.12 } }} transition={SPRING} className="space-y-5">
+            {stage.kind === 'solve' ? <Solve room={room} stage={stage} /> : stage.kind === 'race' ? <Race room={room} stage={stage} /> : stage.kind === 'lobby' ? null : stage.kind === 'quiz' ? <Quiz room={room} stage={stage} code={code} /> : <Match room={room} stage={stage} />}
           </motion.div>
         </AnimatePresence>
       )}
-      {room.me && <Choose room={room} />}
+      {room.me && stage.kind === 'lobby' && <QuizSetup room={room} code={code} eager />}
+      {room.me && !(stage.kind === 'quiz' && stage.phase !== 'end') && <Choose room={room} code={code} />}
       {room.members.length > 1 && <div role="group" aria-label="Send a reaction" className="flex justify-center gap-1">{WAVES.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} transition={SPRING_SNAPPY} onClick={() => room.wave(e)} className="flex size-11 items-center justify-center rounded-full text-2xl hover:bg-surface-2">{e}</motion.button>)}</div>}
       <p className="text-center text-xs text-muted">Anyone with the link can come in. Nothing is kept once everyone has gone.</p>
     </AnswerLayout>
@@ -136,10 +138,11 @@ function make(topic: string, count: number): Ask[] {
   }
   return asked;
 }
-function Choose({ room }: { room: Room }) {
+function Choose({ room, code }: { room: Room; code: string }) {
   const ask = useAsk();
   const [topic, setTopic] = useStoredState('room-topic', 'mixed');
   const [sure, setSure] = useState<string | null>(null);
+  const [quizzing, setQuizzing] = useState(false);
   const others = room.members.filter((m) => m.pub !== room.me);
   const going = room.stage.kind !== 'lobby';
   const card = (id: string, title: string, about: string, start: () => void, alone = true) => (
@@ -178,9 +181,11 @@ function Choose({ room }: { room: Room }) {
       <div className="grid grid-cols-2 gap-2">
         {card('solve', 'Solve together', 'One question, everyone has a go', () => room.begin({ kind: 'solve', ask: make(topic, 1)[0] }))}
         {card('race', 'Quiz race', 'Five questions, first to finish', () => room.begin({ kind: 'race', asks: make(topic, 5), topic }))}
+        {card('quiz', 'Live quiz', 'Buttons, a timer and a podium', () => setQuizzing(true))}
         {card('noughts', 'Tic-tac-toe', others.length ? `You and ${others[0].name}` : 'Needs two people', game('noughts'), false)}
         {card('four', 'Connect four', others.length ? `You and ${others[0].name}` : 'Needs two people', game('four'), false)}
       </div>
+      {quizzing && <div className="mt-4 border-t border-line pt-4"><QuizSetup room={room} code={code} /></div>}
       <button type="button" onClick={() => ask('')} className="mt-4 text-sm text-muted underline underline-offset-2 hover:text-fg">Leave the room</button>
     </Panel>
   );
@@ -188,6 +193,7 @@ function Choose({ room }: { room: Room }) {
 function finished({ stage, members }: Room): boolean {
   if (stage.kind === 'solve') return members.every((m) => playOf(m, stage)?.right);
   if (stage.kind === 'race') return members.every((m) => (playOf(m, stage)?.at ?? 0) >= stage.asks.length);
+  if (stage.kind === 'quiz') return stage.phase === 'end';
   if (stage.kind === 'noughts' || stage.kind === 'four') return boardOf(members, stage).over || !stage.players.every((p) => members.some((m) => m.pub === p));
   return true;
 }

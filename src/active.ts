@@ -8,7 +8,8 @@ const made = new WeakMap<string[], Active>();
 export function activeFor(off: string[]): Active {
   let a = made.get(off);
   if (!a) {
-    const on = (t: TopicModule) => !off.includes(t.id);
+    // What to wear goes by the forecast, so it goes when that does
+    const on = (t: TopicModule) => !off.includes(t.id) && !(t.id === 'wear' && off.includes('weather'));
     a = { topics: topics.filter(on), groups: groups.map((g) => ({ ...g, topics: g.topics.filter(on) })).filter((g) => g.topics.length), showcase: showcase.filter(on) };
     made.set(off, a);
   }

@@ -84,7 +84,7 @@ export function useRoom(code: string, name: string): Room {
         busy = false;
       }
       const quiet = Date.now() - touched.current > 60_000;
-      timer = window.setTimeout(turn, again ? 60 : document.hidden ? 12_000 : failed ? Math.min(15_000, 2000 * failed) : quiet ? 3500 : 1400);
+      timer = window.setTimeout(turn, again ? 60 : document.hidden ? 12_000 : failed ? Math.min(15_000, 2000 * failed) : quiet && now.current.stage.kind !== 'quiz' ? 3500 : 1400);
     };
     poke.current = () => {
       touched.current = Date.now();

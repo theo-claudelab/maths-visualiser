@@ -3,7 +3,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => ALPHABET[n % 32]).join('');
 export const roomQuestion = (code: string) => `room ${code}`;
 
-export interface RoomQuery { code: string | null }
+export interface RoomQuery { code: string | null; /** Going in to run a quiz, and what it's about if that was said. */ quiz?: string }
 export function readRoom(input: string): RoomQuery | null {
   const s = input.trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
   const m = /^(?:(?:join|enter) )?(?:the )?room(?: code)?:? ([a-z\d]{3}[ -]?[a-z\d]{3})$/i.exec(s);
@@ -11,6 +11,8 @@ export function readRoom(input: string): RoomQuery | null {
     const code = m[1].toUpperCase().replace(/[ -]/, '');
     if (/^[A-HJ-NP-Z2-9]{6}$/.test(code) && (/\d/.test(code) || m[1] === m[1].toUpperCase())) return { code };
   }
+  const q = /^(?:(?:start|host|run|make|play|new|create) )?(?:an? )?(?:(?:live|group|class|party|multiplayer|friends) quiz|quiz (?:game|party|night|my friends|with friends)|trivia(?: game| night| with friends)?)(?: (?:on|about|for|with) (.{1,60}))?$|^(?:start|host|run) an? quiz(?: (?:on|about|for|with) (.{1,60}))?$/i.exec(s);
+  if (q) return { code: null, quiz: (q[1] ?? q[2] ?? '').replace(/^(?:my )?friends$/i, '') };
   return /^(?:(?:start|make|create|open|join|new|live|study|game|group|quiz) )*(?:an? )?(?:(?:new|live|study|game|group|quiz) )*rooms?$|^(?:play|solve|study|practi[cs]e|quiz|work)(?: (?:a )?(?:games?|problems|math))? (?:together|with (?:my |a )?friends?)$|^(?:multiplayer|two player)(?: games?)?$|^(?:quiz|math) (?:race|battle)$/i.test(s) && !/^(?:game|group|open|an?) room$|^room$/i.test(s) ? { code: null } : null;
 }
 
@@ -21,7 +23,25 @@ export type Stage = { v: number; by: string } & (
   | { kind: 'solve'; ask: Ask }
   | { kind: 'race'; asks: Ask[]; topic: string }
   | { kind: 'noughts' | 'four'; players: [string, string] }
+  | QuizStage
 );
+/** A quiz goes one question at a time, run by whoever started it, so it stays small enough to send every second. */
+export interface QuizStage {
+  kind: 'quiz';
+  host: string;
+  title: string;
+  n: number;
+  of: number;
+  phase: 'ask' | 'show' | 'end';
+  q: string;
+  options: string[];
+  right: number;
+  /** Everyone's points before this question, or after it once it's been shown. */
+  scores: Record<string, number>;
+  names: Record<string, string>;
+  /** What each person chose, and what it got them, once it's shown. */
+  picks: Record<string, [number, number]>;
+}
 /** What one person has done on this stage. */
 export interface Play {
   v: number;
@@ -42,13 +62,18 @@ export const LOBBY: Stage = { v: 0, by: '', kind: 'lobby' };
 const later = (a: Stage, b: Stage) => a.v > b.v || (a.v === b.v && a.by > b.by);
 
 const str = (x: unknown, most: number): x is string => typeof x === 'string' && x.length <= most;
+const short = (x: unknown, ok: (v: unknown) => boolean) => !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= 16 && Object.entries(x).every(([k, v]) => k.length <= 20 && k !== '__proto__' && ok(v));
+const count = (x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < 1e6;
+const isQuiz = (g: QuizStage) =>
+  str(g.host, 20) && str(g.title, 60) && count(g.n) && count(g.of) && ['ask', 'show', 'end'].includes(g.phase) && str(g.q, 200) && Array.isArray(g.options) && g.options.length === 4 && g.options.every((o) => str(o, 80)) && count(g.right) && g.right < 4 &&
+  short(g.scores, count) && short(g.names, (v) => str(v, 20)) && short(g.picks, (v) => Array.isArray(v) && v.length === 2 && count(v[1]) && Number.isInteger(v[0]) && v[0] >= -1 && v[0] < 4);
 const isAsk = (x: unknown): x is Ask => !!x && typeof x === 'object' && str((x as Ask).q, 200) && str((x as Ask).topic, 40);
 /** Anyone can send anything to a room, so what comes back is checked before it's used. */
 export function readState(x: unknown): State | null {
   const s = x as State | null;
   const g = s?.stage;
   if (!g || typeof g.v !== 'number' || !Number.isSafeInteger(g.v) || !str(g.by, 20)) return null;
-  const ok = g.kind === 'lobby' || (g.kind === 'solve' && isAsk(g.ask)) || (g.kind === 'race' && Array.isArray(g.asks) && g.asks.length <= 10 && g.asks.every(isAsk) && str(g.topic, 40)) || ((g.kind === 'noughts' || g.kind === 'four') && Array.isArray(g.players) && g.players.length === 2 && g.players.every((p) => str(p, 20)));
+  const ok = g.kind === 'lobby' || (g.kind === 'solve' && isAsk(g.ask)) || (g.kind === 'race' && Array.isArray(g.asks) && g.asks.length <= 10 && g.asks.every(isAsk) && str(g.topic, 40)) || ((g.kind === 'noughts' || g.kind === 'four') && Array.isArray(g.players) && g.players.length === 2 && g.players.every((p) => str(p, 20))) || (g.kind === 'quiz' && isQuiz(g));
   if (!ok) return null;
   const p = s.play;
   const num = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? n : undefined);

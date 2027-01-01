@@ -32,10 +32,16 @@ const LISTS: Record<string, Listed> = {
   boards: { id: (x) => x.code },
   addons: { id: (x) => x.id },
   'features-off': { id: (x) => String(x) },
+  classes: { id: (x) => x.id },
+  // Days checked off on either device count, unless they were there last time and have been taken off since
+  habits: { id: (x) => x.id, both: (a, b, was) => ({ ...a, done: mergeList(a.done.map((d: number) => ({ d })), b.done.map((d: number) => ({ d })), was?.done.map((d: number) => ({ d })), { id: (x) => String(x.d) }).map((x) => x.d).sort((x, y) => x - y) }) },
+  spending: { id: (x) => x.id, order: (a, b) => b.day - a.day || b.at - a.at, most: 3000 },
+  recipes: { id: (x) => x.id, most: 200 },
+  teams: { id: (x) => String(x), most: 12 },
 };
 const better = (pick: (...n: number[]) => number) => (a: Item, b: Item) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, k in a && k in b ? pick(a[k], b[k]) : (a[k] ?? b[k])]));
 const RECORDS: Record<string, (a: Item, b: Item) => Item> = { 'snake-best': better(Math.max), 'mines-best': better(Math.min) };
-const SINGLES = ['tape', 'citation-style', 'citation-draft', 'flashcards-way', 'flashcards-swapped', 'crossword', 'crossword-stats', 'mines-level', 'noughts-against', 'numbers-today', 'numbers-streak', 'snake-look', 'game-2048', 'sudoku', 'wordle-today', 'wordle-stats', 'gpa', 'haiku', 'temp-f', 'board-me'];
+const SINGLES = ['tape', 'citation-style', 'citation-draft', 'flashcards-way', 'flashcards-swapped', 'crossword', 'crossword-stats', 'mines-level', 'noughts-against', 'numbers-today', 'numbers-streak', 'snake-look', 'game-2048', 'sudoku', 'wordle-today', 'wordle-stats', 'gpa', 'haiku', 'temp-f', 'board-me', 'class-days', 'spending-limit', 'wear-feel', 'recipes-us'];
 /** Everything that's kept in step. How a device looks, its timers and what's in the box are its own business. */
 export const KEYS = [...Object.keys(LISTS), ...Object.keys(RECORDS), ...SINGLES];
 

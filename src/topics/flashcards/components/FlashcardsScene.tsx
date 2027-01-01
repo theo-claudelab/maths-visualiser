@@ -5,23 +5,29 @@ import { say } from '@/core/region';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { useStoredState } from '@/core/ui/hooks';
 import { Button, Panel, Segmented, cx } from '@/core/ui/primitives';
-import { begin, cardLines, checkTyped, deckNamed, deckQuestion, decks, dueIn, mark, readCards, withCards } from '../logic/flashcards';
-import type { Deck, FlashcardQuery, Go, Typed } from '../logic/flashcards';
+import { begin, cardLines, checkTyped, deckNamed, deckQuestion, decks, dueCount, dueIn, mark, putBack, readCards, review, waits, withCards } from '../logic/flashcards';
+import type { Card, Deck, FlashcardQuery, Go, Grade, Typed } from '../logic/flashcards';
 
 const save = (d: Deck) => decks.set([d, ...decks.get().filter((k) => k.id !== d.id)]);
 const cards = (n: number) => `${n} card${n === 1 ? '' : 's'}`;
 
-export function FlashcardsScene({ problem: { name } }: { problem: FlashcardQuery }) {
+export function FlashcardsScene({ problem: { name, review: due } }: { problem: FlashcardQuery }) {
   const all = decks.use();
   const deck = name ? deckNamed(name, all) : undefined;
   if (deck) return <Study key={deck.id} deck={deck} />;
-  return <Decks all={all} wanted={name} />;
+  return due && all.length ? <Review /> : <Decks all={all} wanted={name} />;
 }
 
 function Decks({ all, wanted }: { all: Deck[]; wanted: string | null }) {
   const ask = useAsk();
+  const due = dueCount(all, new Date());
   return (
     <AnswerLayout>
+      {all.length > 1 && !wanted && due > 0 && (
+        <button type="button" onClick={() => ask('daily review')} className="flex w-full items-center justify-between gap-3 rounded-3xl bg-accent px-5 py-4 text-left text-accent-fg transition active:scale-[0.98]">
+          <span><span className="block text-lg font-semibold">Daily review</span><span className="block text-sm opacity-85">{cards(due)} you're about to forget, from all your sets</span></span><span aria-hidden className="text-2xl">→</span>
+        </button>
+      )}
       {all.length > 0 && !wanted && (
         <div className="grid gap-2 sm:grid-cols-2">
           {all.map((d) => {
@@ -93,10 +99,10 @@ function Study({ deck }: { deck: Deck }) {
 
   const known = deck.cards.filter((c) => c.box >= 3).length;
   const card = deck.cards[go.queue[0]];
-  const answer = (knew: boolean) => {
+  const answer = (grade: Grade) => {
     // Only the first try at a card counts towards progress
-    if (!go.missed.includes(go.queue[0])) record('flashcards', knew);
-    const next = mark(deck, go, knew, new Date());
+    if (!go.missed.includes(go.queue[0])) record('flashcards', grade > 1);
+    const next = mark(deck, go, grade, new Date());
     save(next.deck);
     setGo(next.go);
     setTurn((t) => t + 1);
@@ -112,8 +118,8 @@ function Study({ deck }: { deck: Deck }) {
       </div>
       {card ? (
         <>
-          <div role="progressbar" aria-valuemin={0} aria-valuemax={go.total} aria-valuenow={go.done} aria-label="Cards done" className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(go.done / go.total) * 100}%` }} /></div>
-          <Ask key={`${turn}${way}${swapped}`} way={way} front={swapped ? card.back : card.front} back={swapped ? card.front : card.back} again={go.missed.includes(go.queue[0])} onAnswer={answer} />
+          <Done go={go} />
+          <Ask key={`${turn}${way}${swapped}`} way={way} front={swapped ? card.back : card.front} back={swapped ? card.front : card.back} card={card} again={go.missed.includes(go.queue[0])} onAnswer={answer} />
         </>
       ) : (
         <Panel className="py-8! text-center">
@@ -128,6 +134,7 @@ function Study({ deck }: { deck: Deck }) {
         </Panel>
       )}
       <div className="flex flex-wrap justify-center gap-1">
+        {new Set(deck.cards.map((c) => c.back)).size >= 4 && <Button size="sm" variant="ghost" onClick={() => ask(`live quiz on ${deck.name}`)}>Play it with friends</Button>}
         <Button size="sm" variant="ghost" onClick={() => setSwapped(!swapped)}>Swap sides</Button>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
         {/* Two taps, as there's no getting it back */}
@@ -137,12 +144,53 @@ function Study({ deck }: { deck: Deck }) {
     </AnswerLayout>
   );
 }
+const Done = ({ go }: { go: Go }) => <div role="progressbar" aria-valuemin={0} aria-valuemax={go.total} aria-valuenow={go.done} aria-label="Cards done" className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(go.done / go.total) * 100}%` }} /></div>;
+
+/** A short go through whatever's due, wherever it's from. Each card is put back in its own set as it's answered. */
+function Review() {
+  const ask = useAsk();
+  const [way, setWay] = useStoredState<Way>('flashcards-way', 'flip');
+  const start = () => {
+    const r = review(decks.get(), new Date());
+    return { ...r, go: { queue: r.deck.cards.map((_, i) => i), missed: [], done: 0, total: r.deck.cards.length } as Go, turn: 0 };
+  };
+  const [now, setNow] = useState(start);
+  const { deck, from, go } = now;
+  const i = go.queue[0];
+  const card = deck.cards[i];
+  const answer = (grade: Grade) => {
+    if (!go.missed.includes(i)) record('flashcards', grade > 1);
+    const next = mark(deck, go, grade, new Date());
+    decks.set(putBack(decks.get(), from[i], next.deck.cards[i]));
+    setNow({ ...now, ...next, turn: now.turn + 1 });
+  };
+  const more = dueCount(decks.get(), new Date());
+  return (
+    <AnswerLayout>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0"><h2 className="text-xl font-semibold">Daily review</h2><p className="truncate text-sm text-muted">{card ? `From ${decks.get().find((d) => d.id === from[i])?.name ?? 'your sets'}` : 'From all your sets'}</p></div>
+        {card && <Segmented<Way> size="sm" label="How to answer" value={way} onChange={setWay} options={[{ value: 'flip', label: 'Flip' }, { value: 'type', label: 'Type' }]} />}
+      </div>
+      {card ? (
+        <><Done go={go} /><Ask key={`${now.turn}${way}`} way={way} front={card.front} back={card.back} card={card} again={go.missed.includes(i)} onAnswer={answer} /></>
+      ) : (
+        <Panel className="py-8! text-center">
+          <p aria-hidden className="text-4xl">🧠</p>
+          <h3 className="mt-2 text-2xl font-semibold" role="status">{go.total ? 'Done for now' : 'Nothing due today'}</h3>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-balance text-muted">{go.total ? `${go.total - go.missed.length} of ${go.total} right first time.` : 'Cards come back here just before you’d forget them.'}{more > 0 && ` ${more} more ${more === 1 ? 'is' : 'are'} due if you have time.`}</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">{more > 0 && <Button variant="primary" onClick={() => setNow(start())}>Keep going</Button>}<Button onClick={() => ask(deckQuestion(null))}>All sets</Button></div>
+        </Panel>
+      )}
+    </AnswerLayout>
+  );
+}
 function nextUp(d: Deck): string {
   const days = Math.max(1, Math.min(...d.cards.map((c) => c.due)) - dayOf(new Date()));
   return `You know these well enough to wait. The next ones come back ${days === 1 ? 'tomorrow' : `in ${days} days`}.`;
 }
 
-function Ask({ way, front, back, again, onAnswer }: { way: Way; front: string; back: string; again: boolean; onAnswer: (knew: boolean) => void }) {
+const wait = (n: number) => (n === 1 ? 'tomorrow' : n < 14 ? `${n} days` : n < 60 ? `${Math.round(n / 7)} weeks` : n < 360 ? `${Math.round(n / 30)} months` : 'a year');
+function Ask({ way, front, back, card, again, onAnswer }: { way: Way; front: string; back: string; card: Card; again: boolean; onAnswer: (grade: Grade) => void }) {
   const [shown, setShown] = useState(false);
   const [typed, setTyped] = useState('');
   const [verdict, setVerdict] = useState<Typed | null>(null);
@@ -151,7 +199,7 @@ function Ask({ way, front, back, again, onAnswer }: { way: Way; front: string; b
   const open = way === 'flip' ? shown : !!verdict;
   useEffect(() => { if (way === 'type' && matchMedia('(pointer: fine)').matches) box.current?.focus({ preventScroll: true }); }, [way]);
   useEffect(() => { if (verdict) next.current?.focus({ preventScroll: true }); }, [verdict]);
-  // Space turns it over; then 1 or ← for no, 2 or → for yes
+  // Space turns it over; then 1 to 4, or ← for forgot and → for got it
   const keys = useRef({ shown, onAnswer });
   keys.current = { shown, onAnswer };
   useEffect(() => {
@@ -160,7 +208,7 @@ function Ask({ way, front, back, again, onAnswer }: { way: Way; front: string; b
       const el = e.target instanceof Element ? e.target : null;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || el?.closest('input, textarea, select, .topic-strip, [data-examples], [role=tablist]')) return;
       const k = keys.current;
-      const answer = k.shown ? { 1: false, ArrowLeft: false, 2: true, ArrowRight: true }[e.key] : undefined;
+      const answer = k.shown ? ({ 1: 1, ArrowLeft: 1, 2: 2, 3: 3, ArrowRight: 3, 4: 4 } as Record<string, Grade>)[e.key] : undefined;
       if (answer === undefined && !(e.key === ' ' && !el?.closest('button')) && !(e.key === 'ArrowRight' && !k.shown)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -170,6 +218,7 @@ function Ask({ way, front, back, again, onAnswer }: { way: Way; front: string; b
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [way]);
+  const days = waits(card, dayOf(new Date()));
   const size = (s: string) => (s.length > 120 ? 'text-base' : s.length > 40 ? 'text-xl' : 'text-3xl');
   const face = (
     <>
@@ -189,16 +238,19 @@ function Ask({ way, front, back, again, onAnswer }: { way: Way; front: string; b
     return (
       <>
         <button type="button" onClick={() => setShown(!shown)} aria-live="polite" className={look}>{face}</button>
-        <div className={cx('grid grid-cols-2 gap-2', !shown && 'invisible')}>
-          <Button className="h-12!" onClick={() => onAnswer(false)}>Didn't know it</Button>
-          <Button variant="primary" className="h-12!" onClick={() => onAnswer(true)}>Knew it</Button>
+        <div className={cx('grid gap-2', again ? 'grid-cols-2' : 'grid-cols-4', !shown && 'invisible')}>
+          {(again ? ([[1, 'Forgot'], [3, 'Got it']] as const) : ([[1, 'Forgot'], [2, 'Hard'], [3, 'Got it'], [4, 'Easy']] as const)).map(([g, name]) => (
+            <Button key={g} variant={g === 3 ? 'primary' : 'secondary'} className="h-14! flex-col gap-0! px-1!" onClick={() => onAnswer(g)}>
+              {name}<span className="text-[11px] font-normal opacity-75">{g === 1 ? 'again soon' : again ? 'tomorrow' : wait(days[g])}</span>
+            </Button>
+          ))}
         </div>
       </>
     );
   return (
     <>
       <div className={look} aria-live="polite">{face}</div>
-      <form onSubmit={(e) => { e.preventDefault(); if (verdict) onAnswer(verdict !== 'wrong'); else if (typed.trim()) setVerdict(checkTyped(typed, back)); }} className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-1.5 pl-4 focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent/10">
+      <form onSubmit={(e) => { e.preventDefault(); if (verdict) onAnswer(verdict === 'wrong' ? 1 : 3); else if (typed.trim()) setVerdict(checkTyped(typed, back)); }} className="flex items-center gap-2 rounded-2xl border border-line bg-surface p-1.5 pl-4 focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent/10">
         <input ref={box} value={typed} readOnly={!!verdict} onChange={(e) => setTyped(e.target.value)} aria-label="Your answer" placeholder="Type the other side" spellCheck={false} autoCapitalize="off" autoComplete="off" autoCorrect="off" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted" />
         {!verdict && <Button type="submit" variant="primary" disabled={!typed.trim()}>Check</Button>}
       </form>
@@ -206,8 +258,8 @@ function Ask({ way, front, back, again, onAnswer }: { way: Way; front: string; b
         <p role="status" className={cx('text-sm font-medium', verdict === 'wrong' ? 'text-bad' : 'text-good')}>{verdict && say(NOTES[verdict])}</p>
         <span className="flex gap-2">
           {!verdict && <Button variant="ghost" onClick={() => setVerdict('wrong')}>I don't know</Button>}
-          {verdict === 'wrong' && typed.trim() && <Button variant="ghost" onClick={() => onAnswer(true)}>I was right</Button>}
-          {verdict && <button ref={next} type="button" onClick={() => onAnswer(verdict !== 'wrong')} className="h-10 rounded-xl bg-accent px-4 text-sm font-medium text-accent-fg">Next</button>}
+          {verdict === 'wrong' && typed.trim() && <Button variant="ghost" onClick={() => onAnswer(3)}>I was right</Button>}
+          {verdict && <button ref={next} type="button" onClick={() => onAnswer(verdict === 'wrong' ? 1 : 3)} className="h-10 rounded-xl bg-accent px-4 text-sm font-medium text-accent-fg">Next</button>}
         </span>
       </div>
     </>

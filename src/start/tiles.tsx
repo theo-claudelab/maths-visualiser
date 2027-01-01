@@ -1,8 +1,8 @@
 import { LOCALE, say, uk } from '@/core/region';
-import { useEffect } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { hereZone, usePlace, zoneCity } from '@/core/live/places';
 import { useNow } from '@/core/live/useNow';
+import { useRefresh } from '@/core/live/useRefresh';
 import { useRemote } from '@/core/live/useRemote';
 import { route } from '@/core/router';
 import { leftOn, useClocks } from '@/core/timers';
@@ -56,7 +56,20 @@ import { clockText, lengthText } from '@/topics/timer/logic/timer';
 import type { TimerQuery } from '@/topics/timer/logic/timer';
 import { convert, tidy } from '@/topics/units/logic/units';
 import type { Conversion } from '@/topics/units/logic/units';
-import { describe, fetchWeather, homeCity } from '@/topics/weather/logic/weather';
+import { useSpot } from '@/topics/weather/logic/spot';
+import { AIR, UV, bandOf, fetchAir } from '@/topics/air/logic/air';
+import type { AirQuery } from '@/topics/air/logic/air';
+import { clock as classTime, dayLabel, leftText, lessons, momentAt, termOf, terms, timeOn } from '@/topics/classes/logic/classes';
+import { greeting } from '@/topics/day/logic/day';
+import { deckNamed, decks, dueCount } from '@/topics/flashcards/logic/flashcards';
+import type { FlashcardQuery } from '@/topics/flashcards/logic/flashcards';
+import { habits, isDone, isDue } from '@/topics/habits/logic/habits';
+import { fetchQuakes } from '@/topics/quakes/logic/quakes';
+import type { DangerQuery } from '@/topics/quakes/logic/quakes';
+import { between, cash, limits, spent, startOf, total } from '@/topics/spending/logic/spending';
+import { dress, feelOf, feels } from '@/topics/wear/logic/wear';
+import type { WearQuery } from '@/topics/wear/logic/wear';
+import { describe, fetchWeather } from '@/topics/weather/logic/weather';
 import type { WeatherQuery } from '@/topics/weather/logic/weather';
 
 /** What a tile shows: a name, the answer, and a line underneath. */
@@ -73,6 +86,66 @@ const words = (q: string) => <span className="line-clamp-2 font-mono text-sm lea
 
 /** The answer in small, for topics that have one worth watching. The rest show the question. */
 const TILES: Record<string, ComponentType<TileProps<any>>> = {
+  day: ({ show }: TileProps<unknown>) => {
+    const now = useNow(30_000);
+    const m = momentAt(now, lessons.use(), termOf(terms.use()));
+    const today = dayOf(now);
+    const left = habits.use().filter((h) => isDue(h, today) && !isDone(h, today)).length;
+    const cards = dueCount(decks.use(), now);
+    const rest = [left && `${left} habit${left === 1 ? '' : 's'} to go`, cards && `${cards} card${cards === 1 ? '' : 's'} due`].filter(Boolean);
+    const next = m.next?.day === today ? m.next.lesson : null;
+    return show({ label: m.now ? `Now: ${m.now.name}` : next ? 'Next class' : 'My day', value: next ? `${next.name} ${classTime(next.start)}` : m.now ? `Until ${classTime(m.now.end)}` : (rest.shift() ?? greeting(now.getHours())), note: rest.join(', ') || undefined });
+  },
+  classes: ({ show }: TileProps<unknown>) => {
+    const now = useNow();
+    const all = lessons.use();
+    const m = momentAt(now, all, termOf(terms.use()));
+    const today = dayOf(now);
+    if (!all.length) return show({ label: say('Class schedule'), value: 'Add yours' });
+    if (m.now) return show({ label: `${m.now.name} ends in`, value: leftText(timeOn(today, m.now.end).getTime() - now.getTime()), note: m.next?.day === today ? `Then ${m.next.lesson.name}` : 'Last one today' });
+    if (!m.next) return show({ label: say('Class schedule'), value: 'Nothing next' });
+    return show({ label: m.next.day === today ? `${m.next.lesson.name} in` : 'Next class', value: m.next.day === today ? leftText(timeOn(today, m.next.lesson.start).getTime() - now.getTime()) : m.next.lesson.name, note: m.next.day === today ? m.next.lesson.room : `${dayLabel(m.next.day, today)}, ${classTime(m.next.lesson.start)}` });
+  },
+  habits: ({ show }: TileProps<unknown>) => {
+    const today = dayOf(useNow(60_000));
+    const due = habits.use().filter((h) => isDue(h, today));
+    const done = due.filter((h) => isDone(h, today)).length;
+    return show({ label: 'Habits', value: due.length ? (done === due.length ? 'All done' : `${done} of ${due.length}`) : 'None today', note: due.length ? <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-good transition-[width]" style={{ width: `${(done / due.length) * 100}%` }} /></span> : undefined });
+  },
+  spending: ({ show }: TileProps<unknown>) => {
+    const today = dayOf(useNow(60_000));
+    const limit = limits.use()[0];
+    const every = limit?.every ?? 'week';
+    const sum = total(between(spent.use(), startOf(today, every), today));
+    return show({ label: `Spent this ${every}`, value: cash(sum), note: limit ? (sum > limit.amount ? `${cash(sum - limit.amount)} over` : `${cash(limit.amount - sum)} left`) : undefined });
+  },
+  flashcards: ({ problem: p, show }: TileProps<FlashcardQuery>) => {
+    const all = decks.use();
+    const one = p.name ? deckNamed(p.name, all) : undefined;
+    const n = dueCount(one ? [one] : all, useNow(60_000));
+    return show({ label: one?.name ?? 'Flashcards', value: !all.length ? 'Make a set' : n ? `${n} due` : 'All done', note: n ? 'Tap to review' : undefined });
+  },
+  wear: ({ problem: p, show }: TileProps<WearQuery>) => {
+    const { spot, key } = useSpot(p.place);
+    const w = useRemote(`weather:${key}`, (signal) => fetchWeather(spot, signal), 0);
+    useRefresh(w.retry, 15);
+    const feel = feelOf(feels.use());
+    return show({ label: p.day ? 'Wear tomorrow' : 'Wear today', value: w.data ? <span className="line-clamp-2 text-sm leading-snug font-medium whitespace-normal">{dress(w.data, p.day, feel).says.replace(/^Wear (.)/, (_, c: string) => c.toUpperCase())}</span> : w.error ? '–' : '…' });
+  },
+  air: ({ problem: p, show }: TileProps<AirQuery>) => {
+    const { spot, key } = useSpot(p.place);
+    const a = useRemote(`air:${key}`, (signal) => fetchAir(spot, signal), 0);
+    useRefresh(a.retry, 30);
+    const v = a.data && (p.about === 'uv' ? a.data.uv : a.data.now);
+    const band = v != null ? bandOf(p.about === 'uv' ? UV : AIR, v) : null;
+    return show({ label: p.about === 'uv' ? 'UV index' : 'Air quality', value: v != null ? Math.round(v) : a.data || a.error ? '–' : '…', note: band ? <><span aria-hidden className="mr-1 inline-block size-2 rounded-full" style={{ background: band.color }} />{band.name}</> : undefined });
+  },
+  quakes: ({ problem: p, q, show }: TileProps<DangerQuery>) => {
+    const d = useRemote(p.about === 'quakes' ? 'quakes:week' : null, (signal) => fetchQuakes('week', signal), 0);
+    useRefresh(d.retry, 10);
+    const top = d.data?.[0];
+    return p.about === 'quakes' ? show({ label: 'Latest big earthquake', value: top ? top.size.toFixed(1) : d.error ? '–' : '…', note: top?.place }) : show({ label: 'Warnings', value: words(q) });
+  },
   time: ({ problem: p, q, show }: TileProps<TimeQuery>) => {
     const now = useNow();
     const { place } = usePlace(p.kind === 'place' ? p.place : null);
@@ -184,11 +257,12 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     return show({ label: p.about ? `News: ${p.about}` : 'Top headline', value: d.data ? <span className="line-clamp-3 text-sm leading-snug font-medium">{d.data[0]?.title ?? 'Nothing today'}</span> : d.error ? '–' : '…' });
   },
   weather: ({ problem: p, show }: TileProps<WeatherQuery>) => {
-    const spot = { place: p.place ?? homeCity(), guess: p.guess };
-    const w = useRemote(`weather:${spot.place.toLowerCase()}`, (signal) => fetchWeather(spot, signal), 0);
+    const { spot, key } = useSpot(p.place, p.guess);
+    const name = 'place' in spot ? spot.place : 'Weather';
+    const w = useRemote(`weather:${key}`, (signal) => fetchWeather(spot, signal), 0);
     useRefresh(w.retry, 15);
     const [f] = useStoredState('temp-f', !uk);
-    if (!w.data) return show({ label: spot.place, value: w.error ? '–' : '…', note: w.error ? "Can't get it now" : 'Getting the weather' });
+    if (!w.data) return show({ label: name, value: w.error ? '–' : '…', note: w.error ? "Can't get it now" : 'Getting the weather' });
     const deg = (c: number) => `${Math.round(f ? (c * 9) / 5 + 32 : c)}°`.replace('-', '−');
     const [icon, text] = describe(w.data.now.code, w.data.now.day);
     const day = w.data.days[0];
@@ -254,14 +328,6 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     return show({ label: 'Practice', value: <span className="text-base">{p.topic ? nameOf(p.topic) : say('Math')}</span>, note: b ? `Best ${b.right} out of ${b.of}` : 'Ten questions' });
   },
 };
-
-/** Ask again every so often, for as long as the page is open. */
-function useRefresh(retry: () => void, minutes: number) {
-  useEffect(() => {
-    const t = setInterval(() => !document.hidden && navigator.onLine && retry(), minutes * 60_000);
-    return () => clearInterval(t);
-  }, [minutes]);
-}
 
 /** Works out what a pinned question is, and draws its answer with `show`. */
 export function Tile({ q, show }: { q: string; show: (f: Face) => ReactNode }) {

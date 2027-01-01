@@ -8,7 +8,7 @@ export const flashcards: TopicModule<FlashcardQuery> = {
   id: 'flashcards',
   name: 'Flashcards',
   live: true,
-  examples: [{ input: 'flashcards' }],
+  examples: [{ input: 'flashcards' }, { input: 'daily review' }],
   recognise(input) {
     const problem = readFlashcards(input);
     return problem && { problem };

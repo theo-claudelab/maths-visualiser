@@ -72,3 +72,24 @@ export function useFlash(ms = 1200): [boolean, () => void] {
   }, [on, ms]);
   return [on > 0, () => setOn((n) => n + 1)];
 }
+
+/** A plain text box in the same look as the others. */
+export const TextField = ({ label, className, ...rest }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) => (
+  <label className={cx('block min-w-0', className)}>
+    <span className="mb-1.5 block text-sm text-muted">{label}</span>
+    {/* 16px, or iPhones zoom in on it */}
+    <input autoComplete="off" {...rest} className={cx(BOX, 'h-11 text-[16px] placeholder:text-muted/70')} />
+  </label>
+);
+
+/** Which days of the week, as seven buttons. 0 is Sunday. */
+export function DayPicker({ value, onChange, label }: { value: number[]; onChange: (v: number[]) => void; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-1.5">
+      {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => {
+        const on = value.includes(i);
+        return <button key={d} type="button" aria-label={d} aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort())} className={cx('h-11 min-w-0 flex-1 rounded-xl border text-sm font-medium transition active:scale-95', on ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface text-muted hover:border-accent/50')}>{d[0]}</button>;
+      })}
+    </div>
+  );
+}
