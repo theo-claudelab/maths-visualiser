@@ -57,23 +57,25 @@ async function writeFile(path: string, text: string, tag: string | null): Promis
 }
 
 const BOOK = 'alerts/all.json';
-async function load(fresh: boolean): Promise<Held> {
+const KEEP = 30 * 60;
+/** `hold` keeps what's read for next time. Not when it's about to be changed: the old one could land after the new one. */
+async function load(fresh: boolean, hold = true): Promise<Held> {
   const kept = fresh ? null : ((await cache().get('book')) as Held | null | undefined);
   if (kept?.book) return kept;
   const f = await readFile(BOOK);
   const held: Held = f ? { book: JSON.parse(f.text) as Book, tag: f.tag } : { book: { devices: {} }, tag: null };
-  await cache().set('book', held, { ttl: 6 * 3600 });
+  if (hold) await cache().set('book', held, { ttl: KEEP });
   return held;
 }
 /** Changes the book, starting again from the newest if someone else got in first. `change` says whether it did anything. */
 async function change(fn: (b: Book) => boolean): Promise<Book> {
   for (let go = 0; go < 4; go++) {
-    const { book, tag } = await load(go > 0);
+    const { book, tag } = await load(go > 0, false);
     const next = structuredClone(book);
     if (!fn(next)) return book;
     const saved = await writeFile(BOOK, JSON.stringify(next), tag);
     if (!saved) continue;
-    await cache().set('book', { book: next, tag: saved } satisfies Held, { ttl: 6 * 3600 });
+    await cache().set('book', { book: next, tag: saved } satisfies Held, { ttl: KEEP });
     return next;
   }
   throw new Error('busy');
@@ -209,12 +211,12 @@ async function checkAll(): Promise<{ looked: boolean; sent?: number }> {
   return { looked: true, sent: results.filter((r) => r[1] === 'sent').length };
 }
 
-/** Sends the reminders whose time has come. */
-async function remindAll(): Promise<number> {
+/** Sends the reminders whose time has come. `sure` goes by what's really stored, for when there should be one. */
+async function remindAll(sure: boolean): Promise<number> {
   const now = Date.now();
   // A little early beats having to come back for it
   const ready = (s: Soon) => s.at <= now + 20_000;
-  const { book } = await load(false);
+  const { book } = await load(sure);
   if (!Object.values(book.devices).some((d) => d.soon?.some(ready))) return 0;
   let out: { id: string; sub: Sub; soon: Soon }[] = [];
   await change((b) => {
@@ -237,9 +239,9 @@ async function remindAll(): Promise<number> {
 
 const HOP = 12 * 3600_000;
 /** Leaves a message for the next time there's something to do, unless there's one waiting that'll come sooner. */
-async function plan(): Promise<void> {
+async function plan(book?: Book): Promise<void> {
   const now = Date.now();
-  const all = Object.values((await load(false)).book.devices);
+  const all = Object.values((book ?? (await load(false)).book).devices);
   const times = all.flatMap((d) => d.soon?.map((s) => s.at) ?? []);
   // Everyone's alerts are looked at together, on the tens
   if (all.some((d) => d.alerts.some((a) => !a.over))) times.push(Math.ceil((now + 60_000) / LOOK) * LOOK);
@@ -249,13 +251,13 @@ async function plan(): Promise<void> {
   const waiting = Number((await cache().get('wake')) ?? 0);
   if (waiting > now && waiting <= next) return;
   const wait = Math.ceil((next - now) / 1000);
-  await enqueue('wake', { at: next }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
+  await enqueue('wake', { soon: all.some((d) => d.soon?.some((s) => s.at <= next)) }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
   await cache().set('wake', next, { ttl: wait + 60 });
 }
 /** Does whatever's due, and sees to it that there's a next time. */
-export async function wake() {
+export async function wake(sure = false) {
   try {
-    const reminded = await remindAll();
+    const reminded = await remindAll(sure);
     return { ...(await checkAll()), reminded };
   } finally {
     await plan().catch((e: unknown) => console.error('alerts plan', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
@@ -322,7 +324,7 @@ export async function POST(request: Request): Promise<Response> {
         all.devices[id] = { sub, at: Date.now(), alerts: (alerts as Alert[]).map((a) => was?.alerts.find((x) => x.id === a.id) ?? a), ...(times.length && { soon: times }) };
         return true;
       });
-      await plan().catch((e: unknown) => console.error('alerts plan', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
+      await plan(book).catch((e: unknown) => console.error('alerts plan', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
       return full ? answer({ error: 'full' }, 503) : answer({ alerts: book.devices[id]?.alerts ?? [] });
     }
     return answer({ error: 'bad request' }, 400);
