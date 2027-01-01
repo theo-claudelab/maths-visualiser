@@ -80,7 +80,7 @@ export function NumberLineScene() {
             <ChevronRightIcon />
           </button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <div className="trickle mt-3 flex flex-wrap items-center justify-center gap-2">
           {sorted.map((m) => (
             <span key={m.value} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 py-1 pr-1 pl-3 text-sm">
               <button type="button" onClick={() => pick(m.value)} className="flex items-center gap-1.5">

@@ -31,7 +31,7 @@ export function TimerDock({ hidden, onOpen }: { hidden: boolean; onOpen: (questi
           pills.map((p) => (
             <motion.div
               key={p.key}
-              layout
+              layout="position"
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 24 }}

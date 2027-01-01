@@ -19,8 +19,8 @@ export function ProbabilityScene({ problem }: { problem: ProbabilitySolution }) 
 function Layout({ stage, aside }: { stage: React.ReactNode; aside: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
-      <div className="space-y-5">{stage}</div>
-      <div className="space-y-5">{aside}</div>
+      <div className="cascade space-y-5">{stage}</div>
+      <div className="cascade space-y-5">{aside}</div>
     </div>
   );
 }
@@ -111,7 +111,7 @@ function BagScene({ problem }: { problem: BagSolution }) {
       stage={
         <>
           <Stage stepper={stepper} start={problem.start} />
-          <div className="flex flex-wrap gap-1.5">
+          <div className="trickle flex flex-wrap gap-1.5">
             {problem.questions.map((x, i) => (
               <button
                 key={x.label}

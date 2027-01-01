@@ -16,7 +16,11 @@ export function Mines() {
   const over = lost(f) || won(f);
   useSeconds(f.at.length > 0 && !over, () => setSecs((s) => s + 1));
   const again = (l: Level = level) => (setLevel(l), setF(newField(l)), setSecs(0));
+  // Squares open outwards from the one that was pressed
+  const from = useRef(0);
+  const away = (i: number) => Math.hypot((i % f.w) - (from.current % f.w), Math.floor(i / f.w) - Math.floor(from.current / f.w));
   const act = (i: number, mark: boolean) => {
+    from.current = i;
     const next = mark && !f.open.includes(i) ? flag(f, i) : openAt(f, i);
     setF(next);
     if (won(next) && !won(f)) setBest((b) => ({ ...b, [level]: Math.min(b[level] ?? Infinity, Math.max(1, secs)) }));
@@ -27,7 +31,7 @@ export function Mines() {
         <Segmented<Level> size="sm" label="Level" value={level} onChange={again} options={[{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }]} />
         <p className="flex gap-4 text-sm tabular-nums"><span aria-label={`${f.mines - f.flags.length} mines left`}>⚑ {f.mines - f.flags.length}</span><span aria-label={`Time ${clock(secs)}`}>{clock(secs)}</span></p>
       </div>
-      <div data-game role="group" aria-label="Minefield" onContextMenu={(e) => e.preventDefault()} className="mx-auto grid gap-[3px] select-none [-webkit-touch-callout:none]" style={{ gridTemplateColumns: `repeat(${f.w}, minmax(0, 1fr))`, maxWidth: f.w * 38 }}>
+      <div data-game role="group" aria-label="Minefield" onContextMenu={(e) => e.preventDefault()} className={cx('mx-auto grid gap-[3px] select-none [-webkit-touch-callout:none]', lost(f) && 'shake')} style={{ gridTemplateColumns: `repeat(${f.w}, minmax(0, 1fr))`, maxWidth: f.w * 38 }}>
         {Array.from({ length: f.w * f.h }, (_, i) => {
           const [isOpen, isFlag, isMine] = [f.open.includes(i), f.flags.includes(i), f.at.includes(i)];
           const n = isOpen && !isMine ? count(f, i) : 0;
@@ -54,9 +58,9 @@ export function Mines() {
                 if (e.key === 'f') e.preventDefault(), e.stopPropagation(), act(i, true);
               }}
               className={cx('flex aspect-square items-center justify-center rounded-md text-sm font-bold tabular-nums sm:text-base', show ? (isMine ? (isOpen ? 'bg-bad text-white' : 'bg-surface-2') : 'bg-surface-2/60') : 'bg-accent-soft shadow-[inset_0_0_0_1px_var(--line)] hover:brightness-110')}
-              style={n ? { color: INK[n] } : undefined}
+              style={{ color: n ? INK[n] : undefined, transition: 'background-color 0.25s, scale 0.3s', transitionDelay: show ? `${away(i) * 30}ms, 0s` : undefined }}
             >
-              {isFlag ? (lost(f) && !isMine ? '✗' : <span className="text-accent">⚑</span>) : show && isMine ? '✹' : n || ''}
+              {isFlag ? (lost(f) && !isMine ? '✗' : <span className="pop text-accent">⚑</span>) : show && isMine ? <span className="pop" style={{ animationDelay: `${away(i) * 55}ms` }}>✹</span> : n ? <span className="pop" style={{ animationDelay: `${away(i) * 30}ms` }}>{n}</span> : ''}
             </button>
           );
         })}

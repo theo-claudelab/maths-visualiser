@@ -45,7 +45,7 @@ function Box({ p }: { p: Of<'box'> }) {
   return (
     <Panel title="Box plot">
       <svg viewBox={`0 0 ${W} 190`} className="w-full select-none" role="img" aria-label={say(`Box plot: ${parts.map(([n, v]) => `${n} ${r(v)}`).join(', ')}`)}>
-        <g stroke="var(--g1)" strokeWidth={2.5} strokeLinecap="round">
+        <g className="wipe" stroke="var(--g1)" strokeWidth={2.5} strokeLinecap="round">
           <line x1={x(low)} x2={x(q1)} y1={85} y2={85} />
           <line x1={x(q3)} x2={x(high)} y1={85} y2={85} />
           <line x1={x(low)} x2={x(low)} y1={70} y2={100} />
@@ -60,7 +60,7 @@ function Box({ p }: { p: Of<'box'> }) {
         <text x={W / 2} y={24} textAnchor="middle" fontSize={15} fontWeight={600} fill="var(--fg)">{on && say(on)}</text>
         <Axis lo={lo} hi={hi} y={150} x={x} />
       </svg>
-      <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+      <dl className="trickle mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
         {parts.map(([n, v]) => (
           <div key={`${n}${v}`} className="contents"><dt className="text-muted">{say(n)}</dt><dd className="text-right text-fg tabular-nums">{r(v)}</dd></div>
         ))}
@@ -83,7 +83,7 @@ function Spread({ p }: { p: Of<'spread'> }) {
         <line x1={x(p.mean)} x2={x(p.mean)} y1={44} y2={156} stroke="var(--g2)" strokeWidth={2.5} strokeDasharray="6 5" />
         <text x={Math.max(60, Math.min(W - 60, x(p.mean)))} y={18} textAnchor="middle" fontSize={14} fontWeight={600} fill="var(--fg)">{say('mean')} {r(p.mean)}</text>
         <text x={Math.max(80, Math.min(W - 80, x(p.mean)))} y={36} textAnchor="middle" fontSize={13} fill="var(--muted)">± {r(p.sd)}</text>
-        {p.data.map((v, i) => { const k = seen.get(v) ?? 0; seen.set(v, k + 1); return <circle key={i} cx={x(v)} cy={147 - k * gap} r={Math.min(6.5, gap / 2 - 1)} fill="var(--g1)" stroke="var(--surface)" strokeWidth={1.5}><title>{r(v)}</title></circle>; })}
+        {p.data.map((v, i) => { const k = seen.get(v) ?? 0; seen.set(v, k + 1); return <circle key={i} className="drop" style={{ animationDelay: `${i * 45}ms` }} cx={x(v)} cy={147 - k * gap} r={Math.min(6.5, gap / 2 - 1)} fill="var(--g1)" stroke="var(--surface)" strokeWidth={1.5}><title>{r(v)}</title></circle>; })}
         <Axis lo={lo} hi={hi} y={156} x={x} />
       </svg>
       <p className="mt-2 text-sm text-muted">{say('The shaded part is one standard deviation each side of the mean. Most numbers usually fall inside it.')}</p>
@@ -105,8 +105,8 @@ function Bell({ p }: { p: Of<'normal'> }) {
           const [a, b] = [Math.max(lo, p.from), Math.min(hi, p.to)];
           return (
             <>
-              {p.shaded && b > a && <path d={`M${sx(a)} ${y0}L${at(a, b).map((v) => `${sx(v)} ${sy(f(v))}`).join('L')}L${sx(b)} ${y0}Z`} fill="var(--g1)" fillOpacity={0.25} />}
-              <path d={`M${at(lo, hi).map((v) => `${sx(v)} ${sy(f(v))}`).join('L')}`} fill="none" stroke="var(--g1)" strokeWidth={3} />
+              {p.shaded && b > a && <path d={`M${sx(a)} ${y0}L${at(a, b).map((v) => `${sx(v)} ${sy(f(v))}`).join('L')}L${sx(b)} ${y0}Z`} fill="var(--g1)" fillOpacity={0.25} className="grow-up" style={{ animationDelay: '0.7s' }} />}
+              <path d={`M${at(lo, hi).map((v) => `${sx(v)} ${sy(f(v))}`).join('L')}`} fill="none" stroke="var(--g1)" strokeWidth={3} className="wipe" />
               {p.marks.map((m) => (
                 <g key={m}>
                   <line x1={sx(m)} x2={sx(m)} y1={y0} y2={sy(f(p.mean) * 1.02)} stroke="var(--g2)" strokeWidth={2.5} strokeDasharray="6 5" />

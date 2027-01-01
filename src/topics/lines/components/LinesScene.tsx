@@ -19,7 +19,7 @@ export function LinesScene({ problem }: { problem: LinesSolution }) {
   const placeholder = problem.kind === 'equation' && !('vertical' in problem.line) && problem.table ? 'Got an answer? e.g. m = 2, c = 1' : 'Got an answer? e.g. y = 2x + 1';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkLines(s, problem)} />
       </div>

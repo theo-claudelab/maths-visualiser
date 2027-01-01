@@ -41,7 +41,7 @@ function Card({ c, about }: { c: Country; about?: string }) {
         <Headline label={main ? `${main[1]} of ${c.name}` : c.continent} value={main ? main[2] : c.name} />
       </div>
       <Panel>
-        <dl className="divide-y divide-line">
+        <dl className="trickle divide-y divide-line">
           {rows.map(([k, label, value, extra]) => (
             <div key={k} className={cx('flex items-baseline justify-between gap-4 py-2.5', k === about && 'text-accent')}>
               <dt className="shrink-0 text-sm text-muted">{label}</dt>
@@ -91,8 +91,8 @@ function List({ continent }: { continent: string | null }) {
     <AnswerLayout wide>
       <Headline label={continent ? `Countries in ${continent}` : 'Countries'} value={String(shown.length)} />
       {!continent && <p className="text-center text-sm text-muted">The 193 members of the United Nations, with Vatican City, Palestine, Kosovo and Taiwan, which not everybody counts.</p>}
-      <div className="flex flex-wrap justify-center gap-2">{CONTINENTS.map((k) => <Chip key={k} active={k === continent} onClick={() => ask(`countries in ${k}`)}>{k}</Chip>)}</div>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="trickle flex flex-wrap justify-center gap-2">{CONTINENTS.map((k) => <Chip key={k} active={k === continent} onClick={() => ask(`countries in ${k}`)}>{k}</Chip>)}</div>
+      <ul className="trickle grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((c) => (
           <li key={c.code}>
             <button type="button" onClick={() => ask(`flag of ${c.name.replace(/^The /, '')}`)} className="flex h-full w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left transition hover:border-accent/50">
@@ -134,7 +134,7 @@ function Quiz({ of, continent }: { of: 'flags' | 'capitals'; continent: string |
         <AnimatePresence mode="wait">
           <motion.div key={q.answer.code} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30, transition: { duration: 0.15 } }}>
             <p className="py-4 text-center">{of === 'flags' ? <Flag c={q.answer} alt="A flag" className="mx-auto h-32" /> : <span className="text-2xl font-semibold">What is the capital of {q.answer.name.replace(/^The /, 'the ')}?</span>}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="trickle grid gap-2 sm:grid-cols-2">
               {q.choices.map((c) => {
                 const correct = picked && c === q.answer;
                 return (

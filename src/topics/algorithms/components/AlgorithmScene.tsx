@@ -85,7 +85,7 @@ function Player({ p }: { p: AlgorithmQuery }) {
       ) : (
         <p className="text-center text-sm text-muted">{p.way === 'binary' ? 'Out of a million items, it needs 20 looks at most.' : 'Out of a million items, it might need a million looks.'}</p>
       )}
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="trickle flex flex-wrap justify-center gap-2">
         {(Object.keys(SORTS) as SortId[]).map((k) => <Chip key={k} active={p.way === k} onClick={() => ask(`${k} sort`)}>{SORTS[k].name}</Chip>)}
         <Chip active={p.way === 'linear'} onClick={() => ask('visualize linear search')}>Linear search</Chip>
         <Chip active={p.way === 'binary'} onClick={() => ask('visualize binary search')}>Binary search</Chip>

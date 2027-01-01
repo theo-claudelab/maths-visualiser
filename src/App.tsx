@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { route } from './core/router';
 import type { Route } from './core/router';
 import type { TopicModule } from './core/topic';
@@ -17,7 +17,7 @@ import { PinIcon } from './core/ui/icons';
 import { Button, cx } from './core/ui/primitives';
 import { RegionSwitch, ThemeSwitch } from './core/ui/Switches';
 import { HistorySheet } from './core/ui/HistorySheet';
-import { StarField } from './core/ui/StarField';
+import { burst, StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
 import { Start } from './start/Start';
 import { isPinned, togglePin, usePins } from './start/pins';
@@ -155,12 +155,12 @@ export default function App() {
         className={cx('absolute inset-x-0 top-0 z-10 px-4 sm:px-6', hidden && 'pointer-events-none')}
         aria-hidden={hidden || undefined}
       >
-        <motion.div
-          layout
-          transition={SPRING_SOFT}
+        {/* The pieces inside glide to their new places themselves: moving this as one would stretch everything in it */}
+        <div
           className={big ? 'mx-auto max-w-2xl pt-[14dvh] sm:pt-[20dvh]' : 'mx-auto max-w-3xl pt-4 sm:pt-5'}
         >
-          <AnimatePresence>
+          {/* popLayout: it takes up no room while it fades away, so the answer underneath doesn't jump when it's gone */}
+          <AnimatePresence mode="popLayout">
             {big && (
               <motion.h1
                 initial={first ? false : { opacity: 0, y: 10 }}
@@ -183,6 +183,7 @@ export default function App() {
               if (asked === input) remember(input, byControl.current);
               settle();
               setStartPending(true);
+              if (matched) burst(innerWidth / 2, 48);
             }}
             badge={matched ? result.badge : undefined}
             // With something to suggest, plain words get suggestions rather than being told off about missing signs
@@ -211,7 +212,7 @@ export default function App() {
           <motion.div layout="position" transition={SPRING_SOFT} inert={looking} className={cx('transition-opacity duration-300', looking && 'opacity-20')}>
             <TopicBar groups={groups} activeId={matched ? result.module.id : undefined} onPick={setInput} />
           </motion.div>
-        </motion.div>
+        </div>
       </motion.div>
 
       <main
@@ -221,18 +222,20 @@ export default function App() {
         // Where the answer starts fading out under the bar (0 once the bar has slid away)
         style={{ '--head': `${hidden ? 0 : headerHeight}px` } as React.CSSProperties}
       >
-        <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" style={{ paddingTop: headerHeight + 8 }}>
+        <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <AnimatePresence mode="wait">
           {result.kind === 'match' && (
             <motion.div
               data-in="tile"
               // Quick answers update in place; a worked solution starts afresh for each question
               key={sceneKey}
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12, transition: { duration: 0.15 } }}
               transition={SPRING_SOFT}
-              className={cx('mt-6 transition-[filter] duration-200', held && 'opacity-60 dark:brightness-50')}
+              // Here rather than around it, so an answer on its way out stays where it was
+              style={{ paddingTop: headerHeight + 32 }}
+              className={cx('transition-[filter] duration-200', held && 'opacity-60 dark:brightness-50')}
             >
               <AskContext.Provider value={ask}>
               <PracticeContext.Provider value={practice}>
@@ -243,15 +246,15 @@ export default function App() {
               </PracticeContext.Provider>
               </AskContext.Provider>
               {/* On wider screens this is in the search bar */}
-              {asked && (
-                <div className="mt-6 flex justify-center sm:hidden">
+              {asked && shown === sceneKey && (
+                <div className="focus-in mt-6 flex justify-center sm:hidden">
                   <Button size="sm" variant="ghost" aria-pressed={pinned} onClick={() => togglePin(asked)}><PinIcon size={14} filled={pinned} /> {pinned ? 'On your start page' : 'Pin to your start page'}</Button>
                 </div>
               )}
             </motion.div>
           )}
         </AnimatePresence>
-        {!input && <Start onPick={setInput} />}
+        {!input && <div style={{ paddingTop: headerHeight + 8 }}><Start onPick={setInput} /></div>}
         </div>
       </main>
 
@@ -340,6 +343,8 @@ function useHideOnScroll(active: boolean, key: string) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Straight away when the title comes or goes, so an answer never starts in the wrong place
+  useLayoutEffect(() => setHeaderHeight(header.current?.offsetHeight ?? 0), [active]);
 
   const set = (h: boolean) => {
     setHidden((was) => {

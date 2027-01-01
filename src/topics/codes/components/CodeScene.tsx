@@ -22,10 +22,10 @@ export function CodeScene({ problem: q }: { problem: CodeQuery }) {
       {!SELF.has(q.code) && <div className="flex justify-center"><Segmented label="Direction" value={q.decode ? 'de' : 'en'} onChange={(v) => set(v === 'de' ? { decode: true, text: q.text && out ? out : q.text } : { decode: false, text: q.text && out ? out : q.text })} options={[{ value: 'en', label: 'Encode' }, { value: 'de', label: 'Decode' }]} /></div>}
       {q.code === 'morse' && out && <Player code={q.decode ? text : out} />}
       {q.code === 'caesar' && <Wheel q={q} text={text} set={set} />}
-      {q.code === 'nato' && <Panel title="All 26"><ul className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">{NATO.map((w) => <li key={w}><b className="inline-block w-6 text-accent">{w[0]}</b>{w}</li>)}</ul></Panel>}
+      {q.code === 'nato' && <Panel title="All 26"><ul className="trickle grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">{NATO.map((w) => <li key={w}><b className="inline-block w-6 text-accent">{w[0]}</b>{w}</li>)}</ul></Panel>}
       <Panel><p className="text-muted">{info.about}</p></Panel>
-      {q.code === 'morse' && <Panel title="The alphabet"><ul className="grid grid-cols-3 gap-x-4 gap-y-1 font-mono sm:grid-cols-6">{Object.entries(MORSE).filter(([k]) => /\w/.test(k)).sort(([a], [b]) => Number(/\d/.test(a)) - Number(/\d/.test(b))).map(([k, v]) => <li key={k}><b className="inline-block w-6 text-accent">{k}</b>{v}</li>)}</ul></Panel>}
-      <div className="flex flex-wrap justify-center gap-2">{(Object.keys(CODES) as CodeId[]).map((c) => <Chip key={c} active={c === q.code} onClick={() => ask(codeQuestion({ ...q, code: c, text: (q.decode && out ? out : text), decode: false }))}>{CODES[c].name}</Chip>)}</div>
+      {q.code === 'morse' && <Panel title="The alphabet"><ul className="trickle grid grid-cols-3 gap-x-4 gap-y-1 font-mono sm:grid-cols-6">{Object.entries(MORSE).filter(([k]) => /\w/.test(k)).sort(([a], [b]) => Number(/\d/.test(a)) - Number(/\d/.test(b))).map(([k, v]) => <li key={k}><b className="inline-block w-6 text-accent">{k}</b>{v}</li>)}</ul></Panel>}
+      <div className="trickle flex flex-wrap justify-center gap-2">{(Object.keys(CODES) as CodeId[]).map((c) => <Chip key={c} active={c === q.code} onClick={() => ask(codeQuestion({ ...q, code: c, text: (q.decode && out ? out : text), decode: false }))}>{CODES[c].name}</Chip>)}</div>
     </AnswerLayout>
   );
 }
@@ -90,7 +90,7 @@ function Wheel({ q, text, set }: { q: CodeQuery; text: string; set: (n: Partial<
       </Panel>
       {q.decode && text && (
         <Panel title="Don't know the shift? Try them all">
-          <ul className="grid gap-x-6 sm:grid-cols-2">{Array.from({ length: 25 }, (_, i) => i + 1).map((n) => <li key={n}><button type="button" onClick={() => set({ shift: n })} className={cx('flex w-full gap-3 rounded-lg px-2 py-1 text-left hover:bg-surface-2', n === q.shift && 'bg-accent-soft')}><span className="w-5 text-right text-muted tabular-nums">{n}</span><span className="truncate">{caesar(text, -n)}</span></button></li>)}</ul>
+          <ul className="trickle grid gap-x-6 sm:grid-cols-2">{Array.from({ length: 25 }, (_, i) => i + 1).map((n) => <li key={n}><button type="button" onClick={() => set({ shift: n })} className={cx('flex w-full gap-3 rounded-lg px-2 py-1 text-left hover:bg-surface-2', n === q.shift && 'bg-accent-soft')}><span className="w-5 text-right text-muted tabular-nums">{n}</span><span className="truncate">{caesar(text, -n)}</span></button></li>)}</ul>
         </Panel>
       )}
     </>

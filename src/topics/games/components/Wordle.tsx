@@ -94,16 +94,16 @@ export function Wordle() {
           const letters = guess ?? (r === guesses.length ? typed : '');
           const marks = guess && mark(guess, answer);
           return (
-            <div key={r} className="grid grid-cols-5 gap-1.5">
+            <div key={r} className={cx('grid grid-cols-5 gap-1.5', note && r === guesses.length && 'shake')}>
               {Array.from({ length: LETTERS }, (_, i) => (
                 <div
                   key={i}
                   role="img"
                   aria-label={letters[i] ? `${letters[i].toUpperCase()}${marks ? `, ${SAY[marks[i]]}` : ''}` : 'empty'}
-                  className={cx('flex aspect-square items-center justify-center rounded-xl border-2 text-2xl font-bold uppercase transition-colors duration-300 motion-reduce:transition-none', marks ? PAINT[marks[i]] : letters[i] ? 'border-muted' : 'border-line')}
-                  style={marks ? { transitionDelay: `${i * 120}ms` } : undefined}
+                  className={cx('flex aspect-square items-center justify-center rounded-xl border-2 text-2xl font-bold uppercase transition-colors duration-100 motion-reduce:transition-none', marks && 'turn-over', marks ? PAINT[marks[i]] : letters[i] ? 'border-muted' : 'border-line')}
+                  style={marks ? { transitionDelay: `${i * 160 + 220}ms`, animationDelay: `${i * 160}ms` } : undefined}
                 >
-                  {letters[i]}
+                  <span key={letters[i]} className={cx(letters[i] && !marks && 'pop', won && r === guesses.length - 1 && 'hop')} style={won && marks ? { animationDelay: `${1000 + i * 90}ms` } : undefined}>{letters[i]}</span>
                 </div>
               ))}
             </div>
@@ -153,7 +153,7 @@ export function Wordle() {
 
 function Key({ label, wide, paint, dim, onClick, children }: { label: string; wide?: boolean; paint?: string; dim?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={onClick} className={cx('flex h-13 min-w-0 touch-manipulation items-center justify-center rounded-lg border font-semibold', wide ? 'flex-[1.6] text-xs sm:text-sm' : 'flex-1', paint ?? 'border-line bg-surface-2 hover:border-accent/50', dim && 'opacity-45')}>
+    <button type="button" aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={onClick} style={paint ? { transition: 'background-color .3s 1s, border-color .3s 1s, color .3s 1s, opacity .3s 1s, scale .3s' } : undefined} className={cx('flex h-13 min-w-0 touch-manipulation items-center justify-center rounded-lg border font-semibold', wide ? 'flex-[1.6] text-xs sm:text-sm' : 'flex-1', paint ?? 'border-line bg-surface-2 hover:border-accent/50', dim && 'opacity-45')}>
       {children}
     </button>
   );

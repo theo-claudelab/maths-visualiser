@@ -37,7 +37,7 @@ export function GradesScene({ problem: q }: { problem: GradesQuery }) {
         </div>
       </Panel>
       <Panel title="If you get…">
-        <ul className="grid grid-cols-5 gap-2 text-center tabular-nums">{[100, 90, 80, 70, 60].map((f) => { const end = q.now * (1 - q.weight / 100) + (f * q.weight) / 100; return <li key={f} className={cx('rounded-xl border px-1 py-2', end >= q.want ? 'border-good/50 bg-good/10' : 'border-line')}><p className="text-xs text-muted">{f}%</p><p className="font-semibold">{one(end)}%</p><p className="text-sm text-accent">{letterOf(end)[0]}</p></li>; })}</ul>
+        <ul className="trickle grid grid-cols-5 gap-2 text-center tabular-nums">{[100, 90, 80, 70, 60].map((f) => { const end = q.now * (1 - q.weight / 100) + (f * q.weight) / 100; return <li key={f} className={cx('rounded-xl border px-1 py-2', end >= q.want ? 'border-good/50 bg-good/10' : 'border-line')}><p className="text-xs text-muted">{f}%</p><p className="font-semibold">{one(end)}%</p><p className="text-sm text-accent">{letterOf(end)[0]}</p></li>; })}</ul>
       </Panel>
       {others}
     </AnswerLayout>
@@ -55,7 +55,7 @@ function Gpa() {
     <>
       <Headline label="Your GPA" value={plain.toFixed(2)} note={Math.abs(weighted - plain) > 0.001 ? <span className="text-base">Weighted: <b className="text-fg">{weighted.toFixed(2)}</b></span> : 'out of 4.0'} />
       <Panel>
-        <ul className="space-y-4">
+        <ul className="trickle space-y-4">
           {rows.map((r, i) => (
             <li key={i} className="grid grid-cols-[minmax(0,1fr)_2.5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_8rem_6rem_2.5rem]">
               <input aria-label="Class" value={r.name} maxLength={40} onChange={(e) => set(i, { name: e.target.value })} className="h-11 min-w-0 rounded-xl border border-line bg-surface-2/60 px-3 outline-none focus:border-accent/60" />

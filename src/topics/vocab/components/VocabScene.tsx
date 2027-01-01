@@ -54,7 +54,7 @@ function List({ lang, set, langs }: { lang: Lang; set: SetId; langs: { value: La
         <Segmented label="Show" size="sm" value={mode} onChange={(m) => (setMode(m), setSeen(new Set()))} options={[{ value: 'list', label: 'Learn' }, { value: 'test', label: 'Test me' }]} />
       </div>
       <p className="text-center text-sm text-muted">{mode === 'test' ? 'Say it, then tap to check.' : canSpeak() ? 'Tap one to hear it.' : ''}</p>
-      <ul className="grid gap-1.5 sm:grid-cols-2">
+      <ul className="trickle grid gap-1.5 sm:grid-cols-2">
         {rows.map(([en, word], i) => {
           const hidden = mode === 'test' && !seen.has(i);
           return (
@@ -68,7 +68,7 @@ function List({ lang, set, langs }: { lang: Lang; set: SetId; langs: { value: La
           );
         })}
       </ul>
-      <div className="flex flex-wrap justify-center gap-2">{(Object.keys(SETS) as SetId[]).map((s) => <Chip key={s} active={s === set} onClick={() => ask(q(lang, s))}>{say(SETS[s].name)}</Chip>)}{Object.values(NOTES).filter((n) => n.lang === lang).map((n) => <Chip key={n.title} onClick={() => ask(NOTE_ASK[n.title])}>{n.title}</Chip>)}</div>
+      <div className="trickle flex flex-wrap justify-center gap-2">{(Object.keys(SETS) as SetId[]).map((s) => <Chip key={s} active={s === set} onClick={() => ask(q(lang, s))}>{say(SETS[s].name)}</Chip>)}{Object.values(NOTES).filter((n) => n.lang === lang).map((n) => <Chip key={n.title} onClick={() => ask(NOTE_ASK[n.title])}>{n.title}</Chip>)}</div>
     </AnswerLayout>
   );
 }
@@ -80,9 +80,9 @@ function NoteCard({ id }: { id: string }) {
   return (
     <AnswerLayout>
       <div className="text-center"><p className="text-sm text-muted">{LANGS[n.lang].name}</p><h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">{n.title}</h2><p className="mx-auto mt-3 max-w-xl text-lg text-balance"><RichText text={n.says} /></p></div>
-      <ul className="space-y-1.5">{n.rows.map(([w, when, ex], i) => <li key={i}><button type="button" onClick={() => speak(ex, n.lang)} className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left hover:border-accent/50"><b className="w-20 shrink-0 text-accent sm:w-24">{w}</b><span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3"><span className="block text-sm text-muted sm:w-2/5">{when}</span><span lang={n.lang} className="block font-medium">{ex}</span></span><Speaker /></button></li>)}</ul>
+      <ul className="trickle space-y-1.5">{n.rows.map(([w, when, ex], i) => <li key={i}><button type="button" onClick={() => speak(ex, n.lang)} className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left hover:border-accent/50"><b className="w-20 shrink-0 text-accent sm:w-24">{w}</b><span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3"><span className="block text-sm text-muted sm:w-2/5">{when}</span><span lang={n.lang} className="block font-medium">{ex}</span></span><Speaker /></button></li>)}</ul>
       <Panel title="Remember"><p><RichText text={n.tip} /></p></Panel>
-      <div className="flex flex-wrap justify-center gap-2">{Object.values(NOTES).filter((x) => x !== n).map((x) => <Chip key={x.title} onClick={() => ask(NOTE_ASK[x.title])}>{x.title}</Chip>)}</div>
+      <div className="trickle flex flex-wrap justify-center gap-2">{Object.values(NOTES).filter((x) => x !== n).map((x) => <Chip key={x.title} onClick={() => ask(NOTE_ASK[x.title])}>{x.title}</Chip>)}</div>
     </AnswerLayout>
   );
 }

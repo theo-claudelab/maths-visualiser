@@ -36,7 +36,7 @@ export function RomanScene({ problem: { value, from } }: { problem: Roman }) {
         />
       </div>
       <Panel title="How it adds up">
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="trickle flex flex-wrap items-center justify-center gap-2">
           {parts(value).map((p, i) => (
             <span key={i} className="flex items-center gap-2">
               {i > 0 && <span className="text-muted">+</span>}
@@ -49,7 +49,7 @@ export function RomanScene({ problem: { value, from } }: { problem: Roman }) {
         </div>
       </Panel>
       <Panel title="The letters">
-        <dl className="grid grid-cols-7 gap-1 text-center">
+        <dl className="trickle grid grid-cols-7 gap-1 text-center">
           {([['I', 1], ['V', 5], ['X', 10], ['L', 50], ['C', 100], ['D', 500], ['M', 1000]] as const).map(([s, v]) => (
             <div key={s} className={cx('rounded-xl py-2', text.includes(s) && 'bg-accent-soft text-accent')}>
               <dt className="text-lg font-semibold">{s}</dt>

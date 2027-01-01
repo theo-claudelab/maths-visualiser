@@ -22,7 +22,7 @@ export function ClocksScene({ problem: { place, way } }: { problem: ClocksQuery 
   return (
     <AnswerLayout>
       <Headline label={`The clocks go ${wanted.by > 0 ? 'forward' : 'back'} in ${place.name}`} value={date(wanted.at, false)} note={`${gap === 0 ? 'Today' : gap === 1 ? 'Tomorrow' : `In ${gap} days`}`} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="trickle grid gap-4 sm:grid-cols-2">
         {all.map((c) => {
           const [before, after] = faces(place.zone, c);
           const amount = Math.abs(c.by) === 60 ? 'an hour' : `${Math.abs(c.by)} minutes`;

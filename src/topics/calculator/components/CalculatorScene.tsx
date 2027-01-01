@@ -2,6 +2,7 @@ import { LOCALE } from '@/core/region';
 import { useEffect, useRef } from 'react';
 import { useAsk } from '@/core/ask';
 import { AnswerLayout, Copyable, Facts } from '@/core/ui/Answer';
+import { Rolling } from '@/core/ui/Rolling';
 import { useStoredState } from '@/core/ui/hooks';
 import { Tex } from '@/core/ui/Tex';
 import { Button, Panel, cx } from '@/core/ui/primitives';
@@ -59,7 +60,7 @@ export function CalculatorScene({ problem: { text, sum, error } }: { problem: De
             {tape.length ? (
               <ul className="max-h-64 space-y-1 overflow-y-auto">
                 {tape.map((t) => (
-                  <li key={t.sum}>
+                  <li key={t.sum} className="pop">
                     <button type="button" onClick={() => put(t.sum)} className="flex w-full items-baseline justify-between gap-3 rounded-xl px-2 py-1.5 text-left text-sm hover:bg-surface-2">
                       <span className="truncate text-muted">{t.sum}</span>
                       <span className="font-semibold tabular-nums">{t.answer}</span>
@@ -77,9 +78,9 @@ export function CalculatorScene({ problem: { text, sum, error } }: { problem: De
       <Panel>
         <div className="mb-4 flex min-h-28 flex-col items-end justify-end rounded-2xl bg-surface-2/60 px-5 py-4" role="status">
           <p className="max-w-full overflow-x-auto text-muted">{sum && !/^-?[\d.,]+$/.test(text) ? <Tex math={sum.tex} /> : text || ' '}</p>
-          <p className={cx('mt-1 max-w-full text-right font-semibold tracking-tight break-words tabular-nums', error ? 'text-lg text-warn' : 'text-4xl sm:text-5xl', sum?.partial && 'opacity-60')}>{error ?? (value !== null ? <Copyable text={String(value)}>{format(value)}</Copyable> : text ? '…' : '0')}</p>
+          <p className={cx('mt-1 max-w-full text-right font-semibold tracking-tight break-words tabular-nums', error ? 'text-lg text-warn' : 'text-4xl sm:text-5xl', sum?.partial && 'opacity-60')}>{error ?? (value !== null ? <Copyable text={String(value)}><Rolling>{format(value)}</Rolling></Copyable> : text ? '…' : '0')}</p>
         </div>
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        <div className="trickle grid grid-cols-6 gap-1.5 sm:gap-2">
           {KEYS.map((k) => (
             <button
               key={k[0]}

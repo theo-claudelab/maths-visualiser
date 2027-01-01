@@ -1,10 +1,11 @@
 import { sayQuestion } from '@/core/region';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CheckResult } from '../steps/types';
 import { usePractice } from '../practice';
 import { AlertIcon, CheckIcon, XIcon } from './icons';
 import { cx } from './primitives';
+import { sparkle } from './sparkle';
 import { RichText } from './Tex';
 
 const styles: Record<CheckResult['status'], string> = {
@@ -55,10 +56,15 @@ export function CheckBar({ prompt = 'Got an answer? Check it', placeholder, chec
 
 /** Whether it was right, and why. `attempt` changes each time, so the same verdict twice still moves. */
 export function Verdict({ result, attempt }: { result: CheckResult | null; attempt: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result?.status === 'correct') sparkle(box.current);
+  }, [attempt]);
   return (
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="popLayout">
         {result && (
           <motion.div
+            ref={box}
             key={attempt}
             initial={{ opacity: 0, y: 6 }}
             animate={result.status === 'incorrect' ? { opacity: 1, y: 0, x: [0, -6, 6, -4, 4, 0] } : { opacity: 1, y: 0, scale: [0.97, 1.02, 1] }}
@@ -68,7 +74,7 @@ export function Verdict({ result, attempt }: { result: CheckResult | null; attem
             role="status"
           >
             <span className={cx('mt-0.5 shrink-0', iconColour[result.status])}>
-              {result.status === 'correct' ? <CheckIcon size={16} /> : result.status === 'incorrect' ? <XIcon size={16} /> : <AlertIcon size={16} />}
+              {result.status === 'correct' ? <CheckIcon size={16} className="ink" /> : result.status === 'incorrect' ? <XIcon size={16} className="ink" /> : <AlertIcon size={16} />}
             </span>
             <RichText text={result.message} />
           </motion.div>

@@ -99,15 +99,15 @@ export function SeriesChart({ values, name, marks, format, scale = format, kind 
             </text>
           ))}
           {kind === 'line' ? (
-            <>
+            <g key={title} className="wipe">
               <path d={`${line}L${x(n - 1)} ${H - M.bottom}L${x(0)} ${H - M.bottom}Z`} fill={`url(#${fill})`} />
               <path d={line} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-            </>
+            </g>
           ) : (
             values.map((v, i) => {
               const h = Math.max(0, y(0) - y(v));
               const r = Math.min(4, bar / 2, h);
-              return <path key={i} d={`M${x(i) - bar / 2} ${y(0)}v${-(h - r)}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}v${h - r}Z`} fill="var(--accent)" opacity={point === null || point === i ? 1 : 0.55} />;
+              return <path key={i} className="grow-up transition-opacity" style={{ animationDelay: `${(i / n) * 350}ms` }} d={`M${x(i) - bar / 2} ${y(0)}v${-(h - r)}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}v${h - r}Z`} fill="var(--accent)" opacity={point === null || point === i ? 1 : 0.55} />;
             })
           )}
           {point !== null && (

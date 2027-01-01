@@ -1,6 +1,8 @@
 import { LOCALE } from '@/core/region';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFlash } from '@/core/ui/fields';
+import { Rolling } from '@/core/ui/Rolling';
+import { sparkle } from '@/core/ui/sparkle';
 import { useStoredState } from '@/core/ui/hooks';
 import { Button, Panel, cx } from '@/core/ui/primitives';
 import { daily, dayNumber, puzzle, solve, work } from '../logic/numbers';
@@ -38,6 +40,12 @@ export function Numbers() {
   const [copied, flash] = useFlash();
   const solved = tiles.some((t) => t.value === game.target);
   const over = solved || gaveUp;
+  const goal = useRef<HTMLParagraphElement>(null);
+  const was = useRef(solved);
+  useEffect(() => {
+    if (solved && !was.current) sparkle(goal.current, 24);
+    was.current = solved;
+  }, [solved]);
   const clear = () => (setFirst(null), setOp(null), setOops(''));
 
   const tap = (t: Tile) => {
@@ -66,10 +74,10 @@ export function Numbers() {
   return (
     <Panel title={extra ? 'Extra puzzle' : `Daily numbers · ${new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}`} actions={run > 0 && <span className="text-xs text-muted">{run} day{run === 1 ? '' : 's'} in a row</span>}>
       <p className="text-center text-sm text-muted">Make</p>
-      <p className={cx('text-center text-6xl font-semibold tabular-nums', solved && 'text-good')}>{game.target}</p>
+      <p ref={goal} className={cx('text-center text-6xl font-semibold tabular-nums transition-colors duration-500', solved && 'text-good')}><Rolling>{game.target}</Rolling></p>
       <div className="mx-auto mt-6 flex min-h-14 max-w-52 flex-wrap justify-center gap-2 sm:max-w-md" role="group" aria-label="Numbers">
         {tiles.map((t) => (
-          <button key={t.id} type="button" disabled={over} aria-pressed={first === t.id} onClick={() => tap(t)} className={cx('h-14 min-w-14 rounded-2xl border px-3 text-xl font-semibold tabular-nums', first === t.id ? 'border-accent bg-accent text-accent-fg' : solved && t.value === game.target ? 'border-good bg-good-soft text-good' : 'border-line bg-surface-2/60')}>
+          <button key={t.id} type="button" disabled={over} aria-pressed={first === t.id} onClick={() => tap(t)} className={cx('h-14 min-w-14 rounded-2xl border px-3 text-xl font-semibold tabular-nums tile-pop', solved && t.value === game.target && 'hop', first === t.id ? 'border-accent bg-accent text-accent-fg' : solved && t.value === game.target ? 'border-good bg-good-soft text-good' : 'border-line bg-surface-2/60')}>
             {t.value}
           </button>
         ))}
@@ -83,12 +91,12 @@ export function Numbers() {
               </button>
             ))}
           </div>
-          <p role="status" className={cx('mt-3 text-center text-sm', oops ? 'text-warn' : 'text-muted')}>{oops || (first === null ? 'Pick a number, then what to do with it. Use each number once; you don’t need them all.' : op ? 'Now the second number.' : 'Plus, minus, times or divide?')}</p>
+          <p key={oops} role="status" className={cx('mt-3 text-center text-sm', oops ? 'shake text-warn' : 'text-muted')}>{oops || (first === null ? 'Pick a number, then what to do with it. Use each number once; you don’t need them all.' : op ? 'Now the second number.' : 'Plus, minus, times or divide?')}</p>
         </>
       )}
       {lines.length > 0 && (
         <ol className="mx-auto mt-5 max-w-60 space-y-1 text-center tabular-nums">
-          {lines.map((l, i) => <li key={i} className="text-muted">{l.a} {l.op} {l.b} = <b className="text-fg">{l.is}</b></li>)}
+          {lines.map((l, i) => <li key={i} className="pop text-muted">{l.a} {l.op} {l.b} = <b className="text-fg">{l.is}</b></li>)}
         </ol>
       )}
       {over && (

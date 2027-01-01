@@ -75,7 +75,7 @@ export function QrScene({ problem: { text } }: { problem: QrQuery }) {
         />
         {code ? (
           <svg viewBox={`0 0 ${code.size} ${code.size}`} role="img" aria-label={`QR code for ${holds}`} shapeRendering="crispEdges" className="mx-auto mt-5 block w-full max-w-72 rounded-2xl bg-white">
-            <path d={code.path} fill="#000" />
+            <path key={code.size} d={code.path} fill="#000" className="wipe" />
           </svg>
         ) : (
           <p role="alert" className="py-16 text-center text-warn">That's too long for a QR code. Try something shorter.</p>

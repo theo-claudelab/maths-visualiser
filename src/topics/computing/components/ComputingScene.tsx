@@ -12,7 +12,7 @@ function Bits({ p, at }: { p: ConvertProblem; at: number }) {
   const on = p.from === 2 || at >= 1;
   return (
     <Panel title="As switches">
-      <div className="grid grid-cols-4 gap-2">
+      <div className="trickle grid grid-cols-4 gap-2">
         {[...bits].map((b, i) => (
           <div key={i} className={cx('rounded-xl border py-2 text-center transition-colors', on && b === '1' ? 'border-accent bg-accent-soft' : 'border-line bg-surface-2/50')}>
             <p className="text-xs text-muted tabular-nums">{2 ** (bits.length - 1 - i)}</p>
@@ -35,7 +35,7 @@ function Columns({ p, at }: { p: AddProblem; at: number }) {
   return (
     <Panel title="In columns">
       <table className={cx('w-full', p.sum.length > 9 ? 'text-sm' : 'text-xl')}>
-        <tbody>
+        <tbody className="trickle">
           {row('Carried', [...p.carry].map((c) => (c === '1' && at >= 1 ? '1' : '\u00a0')).join(''), 'text-sm text-accent')}
           {row('', p.a)}
           {row('+', p.b)}
@@ -58,7 +58,7 @@ function Table({ p, at }: { p: LogicProblem; at: number }) {
               {p.columns.map((c, i) => <th key={c.name} scope="col" className={cx('px-1 pb-2 font-medium', at > i ? '' : 'text-muted')}>{c.name}</th>)}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="trickle">
             {p.rows.map((r, k) => (
               <tr key={k}>
                 {r.map((v, i) => cell(v, i, at < 0))}

@@ -49,7 +49,7 @@ export function HistoryScene() {
           />
         )}
         {shown.length === 0 && <p className="py-6 text-center text-sm text-muted">{all.length ? 'Nothing matches.' : historyOff() ? "History is off, so nothing's kept." : 'Nothing yet. Questions you ask will show up here.'}</p>}
-        <div className="space-y-5">
+        <div className="cascade space-y-5">
           {[...days].map(([day, items]) => (
             <section key={day}>
               <h4 className="mb-1 px-3 text-xs text-muted">{day}</h4>

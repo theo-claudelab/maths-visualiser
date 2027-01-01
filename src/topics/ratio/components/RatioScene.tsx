@@ -26,7 +26,7 @@ export function RatioScene({ problem }: { problem: RatioSolution }) {
   const bars = problem.parts.length > 0 && problem.parts.every((p) => p.d === 1n) && problem.parts.reduce((a, p) => a + Number(p.n), 0) <= 40;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkRatio(s, problem)} />
       </div>
@@ -100,7 +100,7 @@ function RatioTable({ sol, at }: { sol: RatioSolution; at: number }) {
   const inverse = sol.kind === 'inverse';
   return (
     <div>
-      <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] overflow-hidden rounded-2xl border border-line text-center">
+      <div className="trickle grid grid-cols-[auto_repeat(3,minmax(0,1fr))] overflow-hidden rounded-2xl border border-line text-center">
         {[0, 1].map((row) => (
           <div key={row} className="contents">
             <div className="border-b border-line bg-surface-2 px-3 py-2.5 text-left text-sm font-semibold capitalize last:border-b-0">{t.labels[row]}</div>

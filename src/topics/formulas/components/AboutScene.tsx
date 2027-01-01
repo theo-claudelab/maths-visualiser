@@ -15,7 +15,7 @@ export function AboutScene({ problem: p }: { problem: About }) {
   return (
     <Panel title={capital(p.name)}>
       <p className="mb-4 text-sm text-muted">{say('Fill in what you know and leave one blank.')}</p>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <ul className="trickle grid grid-cols-1 gap-3 md:grid-cols-2">
         {p.equations.map((e) => <Fill key={`${equationTex(e)}|${JSON.stringify(p.given)}`} e={e} given={p.given} />)}
       </ul>
     </Panel>

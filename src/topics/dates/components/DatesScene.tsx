@@ -92,7 +92,7 @@ function Countdown({ to, now }: { to: Date; now: Date }) {
     [s % 60, 'seconds'],
   ];
   return (
-    <div className="grid grid-cols-4 gap-2" role="timer">
+    <div className="trickle grid grid-cols-4 gap-2" role="timer">
       {cells.map(([v, label]) => (
         <div key={label} className="rounded-2xl border border-line bg-surface/80 py-3 text-center">
           <p className="text-2xl font-semibold tabular-nums sm:text-3xl">{label === 'days' ? v.toLocaleString() : String(v).padStart(2, '0')}</p>
@@ -146,7 +146,7 @@ function Month({ date, today, from, title }: { date: Date; today: Date; from?: D
         </>
       }
     >
-      <div className="grid grid-cols-7 gap-y-1 text-center text-sm">
+      <div className="trickle grid grid-cols-7 gap-y-1 text-center text-sm">
         {[...by('SMTWTFS', 'MTWTFSS')].map((d, i) => <span key={i} className="pb-1 text-xs text-muted" aria-hidden>{d}</span>)}
         {monthGrid(page).map((d, i) =>
           d ? (

@@ -27,7 +27,7 @@ export function ColourScene({ problem: c }: { problem: Colour }) {
         ]}
       />
       <Panel title="Dark to light">
-        <div className="flex h-14 overflow-hidden rounded-2xl">
+        <div className="trickle flex h-14 overflow-hidden rounded-2xl">
           {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((x) => (
             <button type="button" aria-label={toHex(fromHsl(h, s, x))} onClick={() => ask(toHex(fromHsl(h, s, x)))} key={x} className="flex-1" style={{ backgroundColor: toHex(fromHsl(h, s, x)) }} title={toHex(fromHsl(h, s, x))} />
           ))}

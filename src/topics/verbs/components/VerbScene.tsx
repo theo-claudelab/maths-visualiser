@@ -19,7 +19,7 @@ export function VerbScene({ problem }: { problem: VerbProblem }) {
             <Panel title={`${verb.verb} · ${verb.means}`}>
               <table className="w-full">
                 <caption className="sr-only">{verb.verb} in the {tenseName(lang, tense)}</caption>
-                <tbody>
+                <tbody className="trickle">
                   {forms.map((form, i) => {
                     const cut = endings[i] && form.endsWith(endings[i]) ? form.length - endings[i].length : form.length;
                     return (
@@ -33,7 +33,7 @@ export function VerbScene({ problem }: { problem: VerbProblem }) {
               </table>
             </Panel>
             <Panel title="Other tenses">
-              <div className="flex flex-wrap gap-2">
+              <div className="trickle flex flex-wrap gap-2">
                 {(Object.keys(TENSES[lang]) as Tense[]).filter((t) => t !== tense).map((t) => (
                   <Chip key={t} onClick={() => ask(`conjugate ${verb.verb} in the ${tenseName(lang, t)} in ${NAMES[lang]}`)}>{tenseName(lang, t)}</Chip>
                 ))}

@@ -14,7 +14,7 @@ export function LogsScene({ problem }: { problem: LogsProblem }) {
         <>
           {p && <Picture p={p} />}
           <Card title="Log rules" className="p-5">
-            <ul className="space-y-3 text-fg">{RULES.map((r) => <li key={r}><RichText text={r} /></li>)}</ul>
+            <ul className="trickle space-y-3 text-fg">{RULES.map((r) => <li key={r}><RichText text={r} /></li>)}</ul>
           </Card>
         </>
       )}

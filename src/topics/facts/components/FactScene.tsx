@@ -26,7 +26,7 @@ export function FactScene({ problem: { fact, near, subject } }: { problem: FactP
         <>
           <Panel title={fact.set === 'date' ? 'Around then' : fact.set === 'term' ? 'Others to know' : fact.set === 'person' ? 'Others to try' : 'More capitals'}>
             {fact.set === 'date' ? (
-              <ol className="space-y-1">
+              <ol className="trickle space-y-1">
                 {near.map((f) => (
                   <li key={f.ask}>
                     <button type="button" aria-current={f === fact} onClick={() => ask(f.ask)} className={cx('flex w-full items-baseline gap-4 rounded-xl border px-3 py-2 text-left', f === fact ? 'border-accent/50 bg-accent-soft' : 'border-transparent hover:bg-surface-2')}>
@@ -37,7 +37,7 @@ export function FactScene({ problem: { fact, near, subject } }: { problem: FactP
                 ))}
               </ol>
             ) : (
-              <div className="flex flex-wrap gap-2">{near.filter((f) => f !== fact).map((f) => <Chip key={f.ask} onClick={() => ask(f.set === 'term' || f.set === 'person' ? f.ask : f.names[0])}>{nameOfFact(f)}</Chip>)}</div>
+              <div className="trickle flex flex-wrap gap-2">{near.filter((f) => f !== fact).map((f) => <Chip key={f.ask} onClick={() => ask(f.set === 'term' || f.set === 'person' ? f.ask : f.names[0])}>{nameOfFact(f)}</Chip>)}</div>
             )}
           </Panel>
           <div className="flex flex-wrap justify-center gap-2">

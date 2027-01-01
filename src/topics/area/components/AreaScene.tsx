@@ -12,7 +12,7 @@ export function AreaScene({ problem }: { problem: AreaSolution }) {
   const placeholder = problem.value.p.isZero() ? 'Got an answer? Type a number' : 'Got an answer? e.g. 78.5 or 25π';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkArea(s, problem)} />
       </div>

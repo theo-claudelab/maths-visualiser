@@ -5,7 +5,8 @@ import { install, useInstall } from '@/core/install';
 import { route } from '@/core/router';
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, XIcon } from '@/core/ui/icons';
 import { SPRING_SOFT } from '@/core/ui/motion';
-import { Button, Chip } from '@/core/ui/primitives';
+import { rolled } from '@/core/ui/Rolling';
+import { Button, Chip, cx } from '@/core/ui/primitives';
 import { homeCity } from '@/topics/weather/logic/weather';
 import { topics } from '@/topics';
 import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
@@ -24,7 +25,7 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <AnimatePresence initial={false} mode="popLayout">
           {pins.map((p, i) => (
-            <motion.li key={p.q} data-in="tile" layout exit={{ opacity: 0, scale: 0.8 }} className="min-w-0">
+            <motion.li key={p.q} data-in="tile" layout="position" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} className={cx('min-w-0', editing && 'jiggle')}>
               <Tile
                 q={p.q}
                 show={(f) =>
@@ -47,7 +48,7 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
                   ) : (
                     <button type="button" onClick={() => onPick(p.q)} className="block h-full w-full min-w-0 rounded-2xl border border-line bg-surface/80 px-3.5 py-3 text-left backdrop-blur hover:border-accent/50">
                       <span className="block truncate text-xs text-muted">{p.name || f.label}</span>
-                      <span className="mt-0.5 block truncate text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">{f.value}</span>
+                      <span className="mt-0.5 block truncate text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">{rolled(f.value)}</span>
                       {f.note && <span className="block truncate text-xs text-muted">{f.note}</span>}
                     </button>
                   )
@@ -77,7 +78,7 @@ function Add({ changed }: { changed: boolean }) {
   const r = route(text, topics);
   const ready = r.kind === 'match' && !isPinned(pins, text);
   return (
-    <div className="mt-3 rounded-3xl border border-line bg-surface/80 p-4 backdrop-blur">
+    <motion.div initial={{ opacity: 0, y: -12, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="mt-3 rounded-3xl border border-line bg-surface/80 p-4 backdrop-blur">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -97,14 +98,14 @@ function Add({ changed }: { changed: boolean }) {
         />
         <Button type="submit" variant="primary" disabled={!ready}>Add</Button>
       </form>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Ideas">
+      <div className="trickle mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Ideas">
         {IDEAS.filter((q) => !isPinned(pins, q)).map((q) => <Chip key={q} onClick={() => togglePin(q)}>+ {q}</Chip>)}
       </div>
       <p className="mt-3 text-xs text-muted">
         You can also pin any answer while you're looking at it. Type over a tile's name to call it something else.
         {changed && <button type="button" onClick={() => setPins(DEFAULT)} className="ml-1 underline underline-offset-2 hover:text-fg">Put the first four back</button>}
       </p>
-    </div>
+    </motion.div>
   );
 }
 

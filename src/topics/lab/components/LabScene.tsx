@@ -56,7 +56,7 @@ function Atom({ p, at }: { p: ConfigProblem | ParticlesProblem; at: number }) {
       {p.kind === 'config' ? (
         <p className="mt-2 text-center font-semibold tabular-nums">{known ? rings.join(', ') : '?'}</p>
       ) : (
-        <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <dl className="trickle mt-3 grid grid-cols-3 gap-2 text-center">
           {[['Protons', p.protons, 0], ['Neutrons', p.neutrons, 1], ['Electrons', p.electrons, 2]].map(([k, v, i]) => <div key={k} className={cx('rounded-xl border py-2', at >= Number(i) ? 'border-accent/50 bg-accent-soft' : 'border-line')}><dd className="text-xl font-semibold tabular-nums">{at >= Number(i) ? v : '?'}</dd><dt className="text-xs text-muted">{k}</dt></div>)}
         </dl>
       )}
@@ -73,7 +73,7 @@ function PhScale({ p, done }: { p: PhProblem; done: boolean }) {
         <motion.div className="absolute top-0 -translate-x-1/2 text-center font-semibold tabular-nums" initial={false} animate={{ left: `${((done ? x : 7) + 0.5) / 15 * 100}%` }} transition={{ type: 'spring', stiffness: 70, damping: 12 }}>
           {done ? Number(p.ph.toFixed(2)) : '?'}<span aria-hidden className="block text-xs leading-none">▼</span>
         </motion.div>
-        <div className="flex overflow-hidden rounded-xl">{PH.map((c, i) => <span key={i} className="flex h-12 flex-1 items-center justify-center text-xs font-semibold text-white" style={{ background: c }}>{i}</span>)}</div>
+        <div className="trickle flex overflow-hidden rounded-xl">{PH.map((c, i) => <span key={i} className="flex h-12 flex-1 items-center justify-center text-xs font-semibold text-white" style={{ background: c }}>{i}</span>)}</div>
         <div className="mt-2 flex justify-between text-xs text-muted"><span>Acidic</span><span>Neutral</span><span>Basic</span></div>
       </div>
       <p className="mt-3 text-sm text-muted">One step to the left is ten times more H⁺.</p>
@@ -179,7 +179,7 @@ function Shares({ p, done }: { p: HardyProblem; done: boolean }) {
       <div className="flex h-14 gap-0.5 overflow-hidden rounded-xl bg-surface-2">
         {done && parts.map(([g, , v, c]) => <motion.div key={g} initial={{ width: 0 }} animate={{ width: `${v * 100}%` }} transition={{ type: 'spring', stiffness: 80, damping: 16 }} style={{ background: c }} />)}
       </div>
-      <ul className="mt-3 space-y-1.5 text-sm">
+      <ul className="trickle mt-3 space-y-1.5 text-sm">
         {parts.map(([g, f, v, c]) => <li key={g} className="flex items-center gap-2"><span className="h-3 w-3 rounded-sm" style={{ background: c }} /><b className="w-7">{g}</b><span className="text-muted">{f}{g === 'Aa' ? ' · carriers' : ''}</span><span className="ml-auto tabular-nums">{done ? `${Number((v * 100).toFixed(2))}%` : '?'}</span></li>)}
       </ul>
     </Panel>
@@ -202,7 +202,7 @@ function Market({ p, at }: { p: MarketProblem; at: number }) {
     <Panel title="Where they cross">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Supply and demand graph">
         <path d={`M${L} 6V${H - B}H${W - 4}`} fill="none" stroke="var(--muted)" />
-        <path d={line(p.demand)} stroke="var(--s1)" strokeWidth={2.5} /><path d={line(p.supply)} stroke="var(--s2)" strokeWidth={2.5} />
+        <g className="wipe"><path d={line(p.demand)} stroke="var(--s1)" strokeWidth={2.5} /><path d={line(p.supply)} stroke="var(--s2)" strokeWidth={2.5} /></g>
         <g fontSize={12} fontWeight={600} fill="var(--fg)"><text x={d[0] + 6} y={d[1] + 14}>Demand</text><text x={Math.min(s[0], W - 46) - 4} y={s[1] + 16} textAnchor="end">Supply</text></g>
         {at >= 1 && <path d={`M${L} ${Y(p.price)}H${X(p.quantity)}V${H - B}`} fill="none" stroke="var(--muted)" strokeDasharray="4 4" />}
         {cap !== null && <><path d={`M${L} ${Y(cap)}H${W - 6}`} stroke="var(--bad)" strokeDasharray="6 4" /><path d={`M${X(Math.max(0, Math.min(q(p.demand), q(p.supply))))} ${Y(cap)}H${X(Math.min(wide, Math.max(q(p.demand), q(p.supply))))}`} stroke="var(--bad)" strokeWidth={5} opacity={0.7} /></>}

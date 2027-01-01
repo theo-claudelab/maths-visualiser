@@ -13,12 +13,12 @@ export function RoundingScene({ problem }: { problem: RoundingSolution }) {
   const placeholder = problem.kind === 'bounds' ? 'Got an answer? e.g. 7.35 ≤ x < 7.45' : problem.kind === 'estimate' ? 'Got an estimate? e.g. 200' : 'Got an answer? e.g. 3.14';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkRounding(s, problem)} />
       </div>
       {(problem.strip || problem.line) && (
-        <div className="space-y-5">
+        <div className="cascade space-y-5">
           {problem.strip && (
             <Panel title="Where to cut">
               <DigitStrip strip={problem.strip} at={at} />

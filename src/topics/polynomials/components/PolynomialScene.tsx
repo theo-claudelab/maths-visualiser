@@ -17,7 +17,7 @@ export function PolynomialScene({ problem }: { problem: PolySolution }) {
   const placeholder = problem.kind === 'equation' ? `Got an answer? e.g. ${v} = 1, ${v} = 2 or ${v} = 3` : `Got an answer? e.g. (${v} - 1)(${v} + 2)(${v} + 3)`;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkPolynomial(s, problem)} />
       </div>

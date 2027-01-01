@@ -18,7 +18,7 @@ export function SimultaneousScene({ problem }: { problem: SimultaneousSolution }
   const [v1, v2] = problem.vars;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={`Got an answer? e.g. ${v1} = 5, ${v2} = 1`} check={(s) => checkSimultaneous(s, problem)} />
       </div>

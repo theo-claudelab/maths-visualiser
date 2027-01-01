@@ -11,7 +11,7 @@ export function PercentScene({ problem }: { problem: PercentSolution }) {
   const visible = problem.bars.filter((b) => b.from <= stepper.index);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={problem.unit === 'money' ? 'Got an answer? e.g. $92.00' : problem.unit === 'percent' ? 'Got an answer? e.g. 25%' : 'Got an answer? Type the number'} check={(s) => checkPercent(s, problem)} />
       </div>
@@ -29,7 +29,7 @@ function Bars({ bars, visible, money }: { bars: Bar[]; visible: Bar[]; money: st
     <ul className="space-y-2.5">
       <AnimatePresence initial={false}>
         {visible.map((b, i) => (
-          <motion.li key={b.label} layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ delay: bars.length > 4 ? i * 0.08 : 0 }}>
+          <motion.li key={b.label} layout="position" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ delay: bars.length > 4 ? i * 0.08 : 0 }}>
             <div className="mb-1 flex justify-between text-xs">
               <span className="text-muted">{b.label}</span>
               <span className={cx('font-semibold tabular-nums', b.tone === 'result' && 'text-good')}>{fmt(b.value)}</span>

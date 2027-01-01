@@ -1,7 +1,7 @@
 {
   "name": "asyou",
   "version": "1.0.0",
-  "description": "One box for GCSE maths and everyday questions, answered as you type",
+  "description": "One box for homework and everyday questions, answered as you type",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

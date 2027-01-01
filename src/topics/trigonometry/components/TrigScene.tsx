@@ -16,7 +16,7 @@ export function TrigScene({ problem }: { problem: TrigSolution }) {
     problem.kind === 'equation' ? 'Got an answer? e.g. 30, 150' : problem.kind === 'value' ? 'Got an answer? e.g. 1/2 or √3/2' : problem.unit === '°' ? 'Got an answer? e.g. 36.9' : 'Got an answer? e.g. 6.7';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkTrig(s, problem)} />
       </div>

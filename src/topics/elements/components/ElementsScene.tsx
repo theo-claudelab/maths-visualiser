@@ -12,7 +12,7 @@ const tint = (k: Kind, by: number) => `color-mix(in oklab, ${TINT[k]} ${by}%, va
 export function ElementsScene({ problem: { element: e } }: { problem: ElementQuery }) {
   const ask = useAsk();
   return (
-    <div className="space-y-5">
+    <div className="cascade space-y-5">
       {e ? <Details e={e} /> : <p className="text-center text-sm text-muted">Choose an element.</p>}
       <Panel>
         <div className="scroll-area-x -mx-2 overflow-x-auto px-2 pb-2">
@@ -25,8 +25,8 @@ export function ElementsScene({ problem: { element: e } }: { problem: ElementQue
                 aria-pressed={x === e}
                 title={`${x.name} · ${KINDS[x.kind]}`}
                 onClick={() => ask(elementQuestion(x))}
-                style={{ gridColumn: x.group ?? x.number - (x.period === 6 ? 57 : 89) + 3, gridRow: x.group ? x.period : x.period + 3, background: tint(x.kind, x === e ? 70 : 22) }}
-                className={cx('aspect-square min-w-0 rounded-md p-0.5 text-center leading-none', x === e && 'ring-2 ring-fg')}
+                style={{ gridColumn: x.group ?? x.number - (x.period === 6 ? 57 : 89) + 3, gridRow: x.group ? x.period : x.period + 3, background: tint(x.kind, x === e ? 70 : 22), animationDelay: `${((x.group ?? x.number - (x.period === 6 ? 57 : 89) + 3) + (x.group ? x.period : x.period + 3)) * 22}ms` }}
+                className={cx('pop aspect-square min-w-0 rounded-md p-0.5 text-center leading-none', x === e && 'ring-2 ring-fg')}
               >
                 <span className="block text-[9px] tabular-nums opacity-70">{x.number}</span>
                 <span className="block text-sm font-semibold sm:text-base">{x.symbol}</span>
@@ -39,7 +39,7 @@ export function ElementsScene({ problem: { element: e } }: { problem: ElementQue
             <span aria-hidden style={{ gridRow: 8, gridColumn: 1 }} className="h-2" />
           </div>
         </div>
-        <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-muted">
+        <ul className="trickle mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-muted">
           {(Object.keys(KINDS) as Kind[]).map((k) => (
             <li key={k} className={cx('flex items-center gap-1.5', e?.kind === k && 'font-semibold text-fg')}>
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: tint(k, 60) }} /> {KINDS[k]}
@@ -90,7 +90,7 @@ function Shells({ e }: { e: Element }) {
         const r = 26 + ((i + 1) * 72) / Math.max(n, 3);
         const dot = Math.min(4, (Math.PI * r) / count / 1.35);
         return (
-          <g key={i}>
+          <g key={`${e.symbol}${i}`} className="lab-orbit" style={{ animationDuration: `${16 + i * 10}s`, animationDirection: i % 2 ? 'reverse' : undefined }}>
             <circle r={r} fill="none" stroke="var(--line)" />
             {Array.from({ length: count }, (_, k) => {
               const a = (k / count) * 2 * Math.PI - Math.PI / 2;

@@ -17,7 +17,7 @@ export function LookupScene({ problem: text }: { problem: string }) {
       side={
         others.length > 0 && (
           <Panel title="Or did you mean">
-            <ul className="space-y-1">
+            <ul className="trickle space-y-1">
               {others.map((o) => (
                 <li key={o.title}>
                   <button type="button" onClick={() => setChosen(o.title)} className="w-full rounded-xl px-3 py-2 text-left hover:bg-surface-2">

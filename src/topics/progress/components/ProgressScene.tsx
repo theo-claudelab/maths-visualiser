@@ -41,7 +41,7 @@ export function ProgressScene() {
       <Panel title="What to work on">
         {weak.length ? (
           <>
-            <ul className="space-y-3">{weak.map((s) => <Row key={s.topic} s={s} onClick={() => ask(practiceQuestion(s.topic))} />)}</ul>
+            <ul className="trickle space-y-3">{weak.map((s) => <Row key={s.topic} s={s} onClick={() => ask(practiceQuestion(s.topic))} />)}</ul>
             <Button variant="primary" className="mt-5 w-full" onClick={() => ask(practiceQuestion('weakest'))}>{weak.length > 1 ? 'Practice these together' : `Practice ${nameOf(weak[0].topic).toLowerCase()}`}</Button>
           </>
         ) : (
@@ -51,7 +51,7 @@ export function ProgressScene() {
       <Fortnight days={daily(all, now)} />
       {rest.length > weak.length && (
         <Panel title="Every topic you've tried">
-          <ul className="space-y-3">{[...rest].reverse().map((s) => <Row key={s.topic} s={s} onClick={() => ask(practiceQuestion(s.topic))} />)}</ul>
+          <ul className="trickle space-y-3">{[...rest].reverse().map((s) => <Row key={s.topic} s={s} onClick={() => ask(practiceQuestion(s.topic))} />)}</ul>
         </Panel>
       )}
       <p className="text-center text-xs text-muted">This is kept in this browser only.</p>

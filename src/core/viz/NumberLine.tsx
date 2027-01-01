@@ -111,8 +111,9 @@ export function NumberLine({ min, max, segments = [], markers = [], dots = [], o
       )}
 
       <AnimatePresence>
-        {markers.map((m) => (
-          <g key={`m-${m.value}`}>
+        {markers.map((m, i) => (
+          // Two can share a value, when a gap has the same point on both sides
+          <g key={`${m.value}-${markers.slice(0, i).filter((o) => o.value === m.value).length}`}>
             <motion.circle
               cx={x(m.value)}
               cy={AXIS_Y}

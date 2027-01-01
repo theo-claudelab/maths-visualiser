@@ -258,7 +258,7 @@ function TreeNode({
   const entry = parseEntry(raw);
   return (
     <motion.div
-      layout
+      layout="position"
       animate={state === 'fill' ? { scale: [1, 1.08, 1] } : { scale: 1 }}
       transition={{ duration: 0.45 }}
       className={cx(
@@ -332,7 +332,7 @@ function Attempt({ answer }: { answer?: Fraction }) {
       inputMode="numeric"
       animate={verdict === 'wrong' ? { x: [0, -5, 5, -3, 3, 0] } : {}}
       className={cx(
-        'h-9 w-full max-w-[6rem] rounded-lg border-2 border-dashed bg-transparent text-center text-lg font-semibold tabular-nums outline-none transition placeholder:text-muted/60',
+        'h-9 w-full max-w-[6rem] rounded-lg border-2 border-dashed bg-transparent text-center text-lg font-semibold tabular-nums outline-none transition-colors placeholder:text-muted/60',
         verdict === 'right' ? 'border-good bg-good-soft text-good' : verdict === 'wrong' ? 'border-bad bg-bad-soft text-bad' : 'border-line focus:border-accent',
       )}
     />

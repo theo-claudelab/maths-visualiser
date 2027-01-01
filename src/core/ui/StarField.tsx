@@ -150,8 +150,41 @@ export function StarField() {
       while (ripples.length && ripples[0].age > RIPPLE_LIFE) ripples.shift();
     };
 
+    // Every so often, a shooting star
+    let meteor: { x: number; y: number; vx: number; vy: number; age: number } | null = null;
+    let wait = 6 + Math.random() * 8;
+    const shoot = (dt: number) => {
+      if (!meteor) {
+        if ((wait -= dt) > 0) return;
+        const way = Math.random() < 0.5 ? 1 : -1;
+        const speed = 420 + Math.random() * 260;
+        const slope = 0.35 + Math.random() * 0.35;
+        meteor = { x: way > 0 ? Math.random() * w * 0.5 : w - Math.random() * w * 0.5, y: Math.random() * h * 0.45, vx: way * speed, vy: speed * slope, age: 0 };
+      }
+      meteor.age += dt / 0.95;
+      meteor.x += meteor.vx * dt;
+      meteor.y += meteor.vy * dt;
+      if (meteor.age >= 1) [meteor, wait] = [null, 9 + Math.random() * 14];
+    };
+    const drawMeteor = () => {
+      if (!meteor) return;
+      const glow = Math.sin(Math.PI * meteor.age) * strength;
+      const [tx, ty] = [meteor.x - meteor.vx * 0.2, meteor.y - meteor.vy * 0.2];
+      const g = ctx.createLinearGradient(meteor.x, meteor.y, tx, ty);
+      g.addColorStop(0, `rgba(${colour},${0.9 * glow})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(meteor.x, meteor.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+    };
+
     const draw = (t: number) => {
       ctx.clearRect(0, 0, w, h);
+      drawMeteor();
       const age = wave ? (t - wave.at) / WAVE.life : 1;
       if (age >= 1) wave = null;
       const front = (1 - (1 - age) ** 2) * (wave ? Math.hypot(Math.max(wave.x, w - wave.x), Math.max(wave.y, h - wave.y)) : 0) * 1.2;
@@ -206,7 +239,10 @@ export function StarField() {
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); // don't jump after a background tab
       last = now;
-      if (!still) step(dt);
+      if (!still) {
+        step(dt);
+        shoot(dt);
+      }
       draw(still ? 0 : now / 1000);
       if (!still) raf = requestAnimationFrame(loop);
     };

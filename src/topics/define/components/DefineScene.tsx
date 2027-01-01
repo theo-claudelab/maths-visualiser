@@ -19,7 +19,7 @@ export function DefineScene({ problem: word }: { problem: string }) {
       )}
       {e.meanings.map((m, i) => (
         <Panel key={i} title={m.part} className={cx(entry.stale && 'opacity-50')}>
-          <ol className="list-decimal space-y-2.5 pl-5 marker:text-muted">
+          <ol className="trickle list-decimal space-y-2.5 pl-5 marker:text-muted">
             {m.definitions.map((d, j) => (
               <li key={j}>
                 {d.text}

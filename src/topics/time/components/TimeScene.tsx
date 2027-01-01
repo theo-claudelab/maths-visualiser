@@ -57,7 +57,7 @@ export function TimeScene({ problem }: { problem: TimeQuery }) {
             <p className="mt-3 text-sm text-muted">{awake(at, from.zone) && awake(at, to.zone) ? `A good time for both: between ${by('8 am and 10 pm', '8:00 and 22:00')} in each place.` : `It's early or late in ${awake(at, from.zone) ? to.name : awake(at, to.zone) ? from.name : 'both places'}.`}</p>
           </Panel>
         )}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="trickle grid grid-cols-2 gap-4">
           {[from, to].map((p, i) => (
             <Panel key={i} title={p.name}>
               <Clock at={at} zone={p.zone} still={problem.kind === 'convert'} />
@@ -94,7 +94,7 @@ export function TimeScene({ problem }: { problem: TimeQuery }) {
 
 function Clock({ at, zone, still }: { at: Date; zone: string; still?: boolean }) {
   const { hour, minute, second } = wallClock(zone, at);
-  const hand = (turn: number, length: number, width: number, colour: string) => <line x1={0} y1={0} x2={0} y2={-length} stroke={colour} strokeWidth={width} strokeLinecap="round" transform={`rotate(${turn * 360})`} />;
+  const hand = (turn: number, length: number, width: number, colour: string) => <line x1={0} y1={0} x2={0} y2={-length} stroke={colour} strokeWidth={width} strokeLinecap="round" className="hand" style={{ transform: `rotate(${turn * 360}deg)` }} />;
   return (
     <svg viewBox="-52 -52 104 104" className="block w-full" role="img" aria-label={`Clock showing ${time(at, zone)}`}>
       <circle r={49} fill="var(--surface-2)" stroke="var(--line)" strokeWidth={1.5} />
@@ -106,9 +106,12 @@ function Clock({ at, zone, still }: { at: Date; zone: string; still?: boolean })
           {n}
         </text>
       ))}
-      {hand((hour % 12) / 12 + minute / 720, 23, 3.4, 'var(--fg)')}
-      {hand(minute / 60 + second / 3600, 35, 2.2, 'var(--fg)')}
-      {!still && hand(second / 60, 39, 1, 'var(--accent)')}
+      {/* Counted from midnight, so no hand ever spins back round to 12 */}
+      <g className="clock-in">
+      {hand(hour / 12 + minute / 720, 23, 3.4, 'var(--fg)')}
+      {hand(hour + minute / 60 + second / 3600, 35, 2.2, 'var(--fg)')}
+      {!still && hand(hour * 60 + minute + second / 60, 39, 1, 'var(--accent)')}
+      </g>
       <circle r={2.4} fill="var(--accent)" />
     </svg>
   );
@@ -119,7 +122,7 @@ function World({ at, home, extra }: { at: Date; home: string; extra: Place[] }) 
   const rows = [...extra, ...CITIES.filter((c) => !extra.some((e) => e.zone === c.zone))].filter((p, i, all) => all.findIndex((q) => q.zone === p.zone) === i).sort((a, b) => zoneOffset(a.zone, at) - zoneOffset(b.zone, at));
   return (
     <Panel title="Around the world">
-      <ul className="space-y-3">
+      <ul className="trickle space-y-3">
         {rows.map((p) => {
           const { hour, minute } = wallClock(p.zone, at);
           const asked = extra.some((e) => e.zone === p.zone);
@@ -134,7 +137,7 @@ function World({ at, home, extra }: { at: Date; home: string; extra: Place[] }) 
               </div>
               {/* Midnight to midnight, light in the middle of the day */}
               <div className="relative mt-1.5 h-1.5 rounded-full bg-[linear-gradient(to_right,var(--line)_20%,color-mix(in_oklab,var(--warn)_65%,transparent)_40%,color-mix(in_oklab,var(--warn)_65%,transparent)_62%,var(--line)_84%)]">
-                <span className={cx('absolute top-1/2 h-3 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full', asked ? 'bg-accent' : 'bg-fg')} style={{ left: `${((hour + minute / 60) / 24) * 100}%` }} />
+                <span className={cx('absolute top-1/2 h-3 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-[left] duration-500', asked ? 'bg-accent' : 'bg-fg')} style={{ left: `${((hour + minute / 60) / 24) * 100}%` }} />
               </div>
             </li>
           );

@@ -19,7 +19,7 @@ export function BillScene({ problem: b }: { problem: Bill }) {
           <NumberField big label="Bill" prefix={b.sign} value={b.amount} min={0} max={1e9} onChange={(amount) => set({ amount })} />
           <div>
             <Slider label="Tip" value={b.tip} min={0} max={30} onChange={(tip) => set({ tip })} show={`${b.tip}%`} />
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="trickle mt-3 flex flex-wrap gap-2">
               {by([0, 15, 18, 20, 25], [0, 10, 12.5, 15, 20]).map((t) => <Chip key={t} active={b.tip === t} onClick={() => set({ tip: t })}>{t ? `${t}%` : 'No tip'}</Chip>)}
             </div>
           </div>

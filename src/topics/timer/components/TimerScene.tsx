@@ -5,6 +5,7 @@ import { useNow } from '@/core/live/useNow';
 import { elapsed, extendTimer, isDone, lapStopwatch, leftOn, removeTimer, renameTimer, resetStopwatch, startTimer, toggleStopwatch, toggleTimer, useClocks } from '@/core/timers';
 import type { Timer } from '@/core/timers';
 import { AnswerLayout } from '@/core/ui/Answer';
+import { Rolling } from '@/core/ui/Rolling';
 import { XIcon } from '@/core/ui/icons';
 import { Button, Chip, Panel, Segmented, cx } from '@/core/ui/primitives';
 import { cleanName, clockText, lengthText, timerQuestion } from '../logic/timer';
@@ -76,12 +77,12 @@ function Countdown({ seconds, name }: { seconds: number; name: string }) {
           {mine && <Button onClick={() => removeTimer(mine.id)}>{done ? 'Stop' : 'Reset'}</Button>}
         </div>
       </Panel>
-      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Set the timer">
+      <div className="trickle flex flex-wrap justify-center gap-2" role="group" aria-label="Set the timer">
         {[60, 180, 300, 600, 900, 1500, 1800, 3600].map((s) => <Chip key={s} active={s === seconds} onClick={() => ask(timerQuestion(s))}>{s === 3600 ? '1 hour' : `${s / 60} min`}</Chip>)}
       </div>
       {others.length > 0 ? (
         <Panel title="Also going">
-          <ul className="space-y-2">
+          <ul className="trickle space-y-2">
             {others.map((t) => (
               <li key={t.id} className={cx('flex items-center gap-2 rounded-2xl border px-3 py-2', isDone(t) ? 'border-good/40 bg-good-soft' : 'border-line')}>
                 <button type="button" onClick={() => ask(asked(t))} className="min-w-0 flex-1 text-left">
@@ -116,7 +117,7 @@ function StopwatchFace() {
         {spent > 0 && <Button onClick={resetStopwatch}>Reset</Button>}
       </div>
       {s.laps.length > 0 && (
-        <ol className="mx-auto mt-5 max-w-72 space-y-1 text-sm">
+        <ol className="trickle mx-auto mt-5 max-w-72 space-y-1 text-sm">
           {s.laps.map((t, i) => (
             <li key={s.laps.length - i} className="flex justify-between border-t border-line pt-1 tabular-nums">
               <span className="text-muted">Lap {s.laps.length - i}</span>
@@ -134,14 +135,15 @@ function Dial({ part, text, tail, done, status }: { part: number; text: string; 
   const R = 90;
   const round = 2 * Math.PI * R;
   return (
-    <div className="relative mx-auto max-w-72">
+    <div className={cx('relative mx-auto max-w-72', done && 'ringing')}>
       <svg viewBox="-100 -100 200 200" className="block w-full" aria-hidden>
         <circle r={R} fill="none" stroke="var(--surface-2)" strokeWidth={9} />
-        <circle r={R} fill="none" stroke={done ? 'var(--good)' : 'var(--accent)'} strokeWidth={9} strokeLinecap="round" strokeDasharray={round} strokeDashoffset={done ? 0 : round * (1 - part)} opacity={!done && part === 0 ? 0 : 1} transform="rotate(-90)" />
+        {done && <circle r={R} fill="none" stroke="var(--good)" strokeWidth={3} className="halo" />}
+        <circle r={R} fill="none" className={tail ? undefined : 'transition-[stroke-dashoffset,stroke] duration-300 ease-linear'} stroke={done ? 'var(--good)' : 'var(--accent)'} strokeWidth={9} strokeLinecap="round" strokeDasharray={round} strokeDashoffset={done ? 0 : round * (1 - part)} opacity={!done && part === 0 ? 0 : 1} transform="rotate(-90)" />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <p role="timer" className={cx('font-semibold tracking-tight tabular-nums', text.length > 5 ? 'text-4xl' : 'text-6xl', done && 'text-good')}>
-          {text}
+          {tail ? text : <Rolling>{text}</Rolling>}
           {tail && <span className="text-2xl text-muted">{tail}</span>}
         </p>
         <p className="mt-1 text-sm text-muted" role="status">{status}</p>

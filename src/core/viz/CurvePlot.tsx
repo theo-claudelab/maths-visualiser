@@ -63,7 +63,7 @@ export function CurvePlot({ title, viewport, curves, shade, points = [], note, a
   return (
     <Panel title={title}>
       {curves.length > 1 && (
-        <ul className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-fg">
+        <ul className="trickle mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-fg">
           {curves.map((c) => (
             <li key={c.name} className="flex items-center gap-2">
               <svg width="20" height="4" aria-hidden>
@@ -76,7 +76,7 @@ export function CurvePlot({ title, viewport, curves, shade, points = [], note, a
       )}
       <Plot viewport={viewport} ariaLabel={ariaLabel} xLabel={xLabel}>
         {(s) => (
-          <>
+          <g className="wipe">
             {shade &&
               (() => {
                 const n = 160;
@@ -102,7 +102,7 @@ export function CurvePlot({ title, viewport, curves, shade, points = [], note, a
                 </g>
               );
             })}
-          </>
+          </g>
         )}
       </Plot>
       {note && <p className="mt-3 text-sm text-muted"><RichText text={note} /></p>}

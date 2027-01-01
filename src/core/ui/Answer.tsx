@@ -3,14 +3,15 @@ import type { ReactNode } from 'react';
 import type { Remote } from '../live/useRemote';
 import { AlertIcon, CheckIcon } from './icons';
 import { Button, cx, Panel } from './primitives';
+import { rolled } from './Rolling';
 import { sayNode } from './say';
 
 /** The main column plus an optional side one, like the worked solutions. */
 export function AnswerLayout({ children, side, wide }: { children: ReactNode; side?: ReactNode; wide?: boolean }) {
   return (
     <div className={cx('grid grid-cols-[minmax(0,1fr)] gap-6', side ? 'lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start' : cx('mx-auto', wide ? 'w-full max-w-5xl' : 'max-w-3xl'))}>
-      <div className="min-w-0 space-y-5">{children}</div>
-      {side && <div className="min-w-0 space-y-5">{side}</div>}
+      <div className="cascade min-w-0 space-y-5">{children}</div>
+      {side && <div className="cascade min-w-0 space-y-5">{side}</div>}
     </div>
   );
 }
@@ -20,7 +21,7 @@ export function Headline({ label, value, note, dim }: { label?: ReactNode; value
   return (
     <div className={cx('py-3 text-center transition-opacity duration-200', dim && 'opacity-50')}>
       {label && <p className="mb-2 text-sm text-muted">{sayNode(label)}</p>}
-      <p className="text-4xl leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-6xl">{value}</p>
+      <p className="text-4xl leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-6xl">{rolled(value)}</p>
       {note && <p className="mt-3 text-sm text-muted">{sayNode(note)}</p>}
     </div>
   );
@@ -29,11 +30,11 @@ export function Headline({ label, value, note, dim }: { label?: ReactNode; value
 /** Small labelled values. Give one `copy` and tapping it copies that. */
 export function Facts({ items }: { items: { label: ReactNode; value: ReactNode; copy?: string; active?: boolean }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <dl className="trickle grid grid-cols-2 gap-2 sm:grid-cols-3">
       {items.map((f, i) => (
         <div key={i} className={cx('min-w-0 rounded-2xl border px-3.5 py-2.5', f.active ? 'border-accent/50 bg-accent-soft' : 'border-line bg-surface-2/60')}>
           <dt className="text-xs text-muted">{sayNode(f.label)}</dt>
-          <dd className="mt-0.5 font-medium break-words tabular-nums">{f.copy ? <Copyable text={f.copy}>{f.value}</Copyable> : f.value}</dd>
+          <dd className="mt-0.5 font-medium break-words tabular-nums">{f.copy ? <Copyable text={f.copy}>{rolled(f.value)}</Copyable> : rolled(f.value)}</dd>
         </div>
       ))}
     </dl>
@@ -56,7 +57,7 @@ export function Copyable({ text, children }: { text: string; children: ReactNode
       onClick={() => navigator.clipboard?.writeText(text).then(() => setDone(true), () => {})}
     >
       <span className="min-w-0 break-words">{children}</span>
-      {done && <CheckIcon size={14} className="shrink-0 text-good" />}
+      {done && <CheckIcon size={14} className="ink shrink-0 text-good" />}
     </button>
   );
 }
@@ -75,9 +76,12 @@ export function Waiting({ remote, what }: { remote: Pick<Remote<unknown>, 'error
           </Button>
         </div>
       ) : (
-        <p role="status" className="animate-pulse text-center text-sm text-muted">
-          Getting {what}…
-        </p>
+        <div role="status">
+          <span aria-hidden className="shimmer mx-auto block h-9 w-2/5" />
+          <span aria-hidden className="shimmer mt-4 block h-4" />
+          <span aria-hidden className="shimmer mt-2 block h-4 w-4/5" />
+          <p className="mt-4 text-center text-sm text-muted">Getting {what}…</p>
+        </div>
       )}
     </Panel>
   );

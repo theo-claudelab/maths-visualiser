@@ -25,7 +25,7 @@ function Tally({ p, at }: { p: BalanceProblem; at: number }) {
     <Panel title="Count the atoms">
       <table className="w-full text-center tabular-nums">
         <thead><tr className="text-xs text-muted"><th className="pb-2 text-left font-normal">Element</th><th className="pb-2 font-normal">Left</th><th className="pb-2 font-normal">Right</th><th className="w-8 pb-2"><span className="sr-only">Balanced</span></th></tr></thead>
-        <tbody>
+        <tbody className="trickle">
           {rows.map((r) => {
             const ok = r.left === r.right;
             return (
@@ -69,7 +69,7 @@ function Masses({ p, at }: { p: MolesProblem; at: number }) {
       <p className="pb-3 text-center text-2xl"><Tex math={formulaTex(p.formula)} /></p>
       <table className="w-full tabular-nums">
         <thead><tr className="text-xs text-muted"><th className="pb-2 text-left font-normal">Atom</th><th className="pb-2 font-normal">How many</th><th className="pb-2 text-right font-normal">Mass each</th><th className="pb-2 text-right font-normal">Together</th></tr></thead>
-        <tbody>
+        <tbody className="trickle">
           {all.map(([e, n]) => (
             <tr key={e} className="border-t border-line">
               <th scope="row" className="py-2 text-left font-semibold">{e}</th>

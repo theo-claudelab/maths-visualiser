@@ -23,11 +23,11 @@ export function FactorsScene({ problem }: { problem: FactorsSolution }) {
   const showTrees = problem.trees.some((t) => t.splits.length);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkFactors(s, problem)} />
       </div>
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         {showTrees && (
           <Panel title={problem.trees.length > 1 ? 'Factor trees' : 'Factor tree'}>
             <div className={cx('grid gap-3', problem.trees.length > 1 && 'grid-cols-2')}>
@@ -161,7 +161,7 @@ function Venn({ sol, at }: { sol: FactorsSolution; at: number }) {
 /** Factor pairs as rectangles of dots: 3 × 8 is 3 rows of 8. */
 function FactorPairs({ pairs, active }: { pairs: [number, number][]; active: boolean }) {
   return (
-    <div className="flex flex-wrap justify-center gap-2">
+    <div className="trickle flex flex-wrap justify-center gap-2">
       {pairs.map(([a, b], i) => (
         <motion.div
           key={a}

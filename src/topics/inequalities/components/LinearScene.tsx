@@ -20,12 +20,12 @@ export function LinearScene({ problem }: { problem: InequalitySolution }) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
-        <CheckBar placeholder={`Got an answer? Type it, e.g. ${v} ${equation ? '=' : '<'} 5`} check={(s) => checkInequalityAnswer(s, problem.set, v)} />
+        <CheckBar placeholder={`Got an answer? Type it, e.g. ${v} ${equation ? '=' : '<'} 5`} check={(s) => checkInequalityAnswer(equation && !/[=<>≤≥]/.test(s) ? `${v} = ${s}` : s, problem.set, v)} />
       </div>
 
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Panel
           title="Number line"
           actions={
@@ -77,13 +77,13 @@ function IntegerPanel({ problem }: { problem: InequalitySolution }) {
             type="button"
             exit={{ opacity: 0 }}
             onClick={() => setOpen(true)}
-            className="w-full rounded-2xl border border-dashed border-line px-4 py-3 text-left text-sm text-muted transition hover:border-accent/50 hover:text-fg"
+            className="w-full rounded-2xl border border-dashed border-line px-4 py-3 text-left text-sm text-muted transition-colors hover:border-accent/50 hover:text-fg"
           >
             "<Tex math={v} /> is an integer. List the possible values…" <span className="text-accent">Show me →</span>
           </motion.button>
         ) : (
           <motion.div key="list" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-3">
-            <ol className="space-y-2.5">
+            <ol className="trickle space-y-2.5">
               {steps.map((s, i) => (
                 <motion.li key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 * i }} className="text-sm">
                   <RichText text={s.title} className={s.tone === 'result' ? 'font-semibold text-good' : 'font-medium'} />

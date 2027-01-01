@@ -26,13 +26,13 @@ export function BookScene({ problem: { id, title, section } }: { problem: BookQu
           {section === 'summary' ? (
             <Panel><p className="text-lg leading-relaxed">{say(b.summary)}</p><p className="mt-4 text-sm text-muted">Spoilers, obviously.</p></Panel>
           ) : section === 'quotes' ? (
-            <ul className="space-y-3">{b.quotes.map(([q, who]) => <li key={q}><Panel><blockquote className="font-serif text-xl leading-relaxed">“{q}”</blockquote><p className="mt-2 text-sm text-muted"><RichText text={who} /></p></Panel></li>)}</ul>
+            <ul className="trickle space-y-3">{b.quotes.map(([q, who]) => <li key={q}><Panel><blockquote className="font-serif text-xl leading-relaxed">“{q}”</blockquote><p className="mt-2 text-sm text-muted"><RichText text={who} /></p></Panel></li>)}</ul>
           ) : (
-            <dl className="grid gap-3 sm:grid-cols-2">{pairs.map(([k, v]) => <div key={k} className="rounded-2xl border border-line bg-surface p-4"><dt className="font-semibold">{say(k)}</dt><dd className="mt-1 text-muted"><RichText text={say(v)} /></dd></div>)}</dl>
+            <dl className="trickle grid gap-3 sm:grid-cols-2">{pairs.map(([k, v]) => <div key={k} className="rounded-2xl border border-line bg-surface p-4"><dt className="font-semibold">{say(k)}</dt><dd className="mt-1 text-muted"><RichText text={say(v)} /></dd></div>)}</dl>
           )}
         </motion.div>
       </AnimatePresence>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="trickle flex flex-wrap justify-center gap-2">
         {Object.entries(TITLES).filter(([k]) => k !== id).map(([k, [t]]) => <Chip key={k} onClick={() => ask(`summary of ${t.replace(/ by .*/, '')}`)}>{t.replace(/ by .*/, '')}</Chip>)}
       </div>
     </AnswerLayout>

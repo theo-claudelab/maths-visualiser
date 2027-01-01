@@ -19,11 +19,11 @@ export function FractionsScene({ problem }: { problem: FractionsSolution }) {
   const showArea = problem.area && at >= problem.area.step;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkFractions(s, problem)} />
       </div>
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         {snapshot && (
           <Panel title="Bar model">
             <div className="space-y-4">
@@ -55,7 +55,7 @@ function BarRow({ bar }: { bar: Bar }) {
   const wholes = Math.max(1, Math.ceil(num / den));
   const many = den > 24;
   return (
-    <motion.div layout transition={SPRING}>
+    <motion.div layout="position" transition={SPRING}>
       <div className="mb-1.5 text-lg" style={{ color: COLOURS[bar.colour] }}>
         <Tex math={bar.label} />
       </div>

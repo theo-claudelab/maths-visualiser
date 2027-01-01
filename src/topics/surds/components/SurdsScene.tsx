@@ -15,11 +15,11 @@ export function SurdsScene({ problem }: { problem: SurdSolution }) {
   const at = stepper.index;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder="Got an answer? e.g. 6√2 (√ is in the symbols)" check={(s) => checkSurds(s, problem)} />
       </div>
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         {problem.squares && (
           <Panel title="Square numbers">
             <Squares sq={problem.squares} on={at >= problem.squares.step} />
@@ -46,7 +46,7 @@ function Squares({ sq, on }: { sq: NonNullable<SurdSolution['squares']>; on: boo
   for (let k = 2n; k * k <= sq.n && list.length < 12; k++) list.push(k * k);
   return (
     <div>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="trickle flex flex-wrap justify-center gap-2">
         {list.map((s, i) => {
           const divides = sq.n % s === 0n;
           const best = s === sq.best;
@@ -94,7 +94,7 @@ function Grid({ grid, on }: { grid: NonNullable<SurdSolution['grid']>; on: boole
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="trickle">
           {grid.rows.map((r, i) => (
             <tr key={i}>
               <th className="h-11 border border-line bg-surface-2 px-3" style={{ color: COLOURS[0] }}>
@@ -118,7 +118,7 @@ function Groups({ groups, on }: { groups: NonNullable<SurdSolution['groups']>; o
   const kinds = [...new Set(groups.map((g) => `${g.radicand}`))];
   return (
     <div>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="trickle flex flex-wrap justify-center gap-2">
         {groups.map((g, i) => (
           <motion.div
             key={i}

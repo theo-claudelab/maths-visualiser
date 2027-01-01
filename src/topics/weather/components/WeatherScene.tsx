@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNow } from '@/core/live/useNow';
 import { useRemote } from '@/core/live/useRemote';
 import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
+import { Rolling } from '@/core/ui/Rolling';
 import { useStoredState } from '@/core/ui/hooks';
 import { SeriesChart } from '@/core/viz/SeriesChart';
 import { Button, Panel, Segmented, cx } from '@/core/ui/primitives';
@@ -26,7 +27,7 @@ export function WeatherScene({ problem }: { problem: WeatherQuery }) {
   };
   const ready = weather.data && !weather.error;
   return (
-    <div className="space-y-5">
+    <div className="cascade space-y-5">
       {ready ? <Forecast key={weather.data!.at.name} w={weather.data!} stale={weather.stale} /> : <AnswerLayout><Waiting remote={weather} what="the weather" /></AnswerLayout>}
       {!problem.place && !here && 'geolocation' in navigator && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
@@ -45,6 +46,9 @@ const uvWord = (uv: number) => (uv < 3 ? 'low' : uv < 6 ? 'moderate' : uv < 8 ? 
 /** "2027-01-04T15:00" → "3:00 PM". The times are already local to the place. */
 const clockTime = (t: string) => new Date(t).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
 const dayName = (d: string, style: 'short' | 'long' = 'short') => new Date(`${d}T12:00`).toLocaleDateString(LOCALE, { weekday: style });
+
+/** How each kind of weather moves. */
+const skyOf = (icon: string) => (/☀/.test(icon) ? 'sky-sun' : /⛈|🌩/u.test(icon) ? 'sky-flash' : /🌧|🌦|🌨|❄/u.test(icon) ? 'sky-fall' : 'sky-drift');
 
 function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
   const clock = useNow();
@@ -71,7 +75,7 @@ function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
                 <span role="img" aria-label={describe(d.code)[1]} className="text-lg">{describe(d.code)[0]}</span>
                 <span className="text-xs text-muted" title="Chance of rain">{d.rain}%</span>
                 <span className="text-right text-muted">{m.deg(d.min)}</span>
-                <span className="relative h-1.5 rounded-full bg-line"><span className="absolute inset-y-0 rounded-full bg-accent" style={{ left: `${at(d.min)}%`, right: `${100 - at(d.max)}%` }} /></span>
+                <span className="relative h-1.5 rounded-full bg-line"><span className="grow-across absolute inset-y-0 rounded-full bg-accent transition-[left,right] duration-500" style={{ left: `${at(d.min)}%`, right: `${100 - at(d.max)}%` }} /></span>
                 <span className="font-semibold">{m.deg(d.max)}</span>
               </button>
             ))}
@@ -83,7 +87,7 @@ function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
       <Headline
         dim={stale}
         label={<>{w.at.name}{w.at.region && `, ${w.at.region}`} · {i === 0 ? `${clock.toLocaleTimeString(LOCALE, { timeZone: w.at.zone, hour: 'numeric', minute: '2-digit' })} there` : dayName(day.date, 'long')}</>}
-        value={<><span aria-hidden>{icon}</span> {m.deg(i === 0 ? w.now.temp : day.max)}{f ? 'F' : 'C'}</>}
+        value={<><span key={icon} aria-hidden className={`sky ${skyOf(icon)}`}>{icon}</span> <Rolling>{`${m.deg(i === 0 ? w.now.temp : day.max)}${f ? 'F' : 'C'}`}</Rolling></>}
         note={i === 0 ? `${text}, feels like ${m.deg(w.now.feels)}. High ${m.deg(day.max)}, low ${m.deg(day.min)}` : `${text}, low ${m.deg(day.min)}`}
       />
       <Panel title={i === 0 ? 'Next 24 hours' : dayName(day.date, 'long')} actions={<Segmented size="sm" label="Units" value={f ? 'F' : 'C'} onChange={(v) => setF(v === 'F')} options={[{ value: 'F', label: '°F' }, { value: 'C', label: '°C' }]} />}>

@@ -135,7 +135,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 /** A quiet surface for side visuals: a title and the content. */
 export function Panel({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <motion.section layout className={cx('rounded-3xl border border-line bg-surface/80 p-4 backdrop-blur sm:p-5', className)}>
+    <motion.section layout="position" className={cx('rounded-3xl border border-line bg-surface/80 p-4 backdrop-blur sm:p-5', className)}>
       {(title || actions) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {/* On a narrow screen the actions drop under the title rather than running off the edge */}

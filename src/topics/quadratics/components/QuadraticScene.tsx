@@ -29,11 +29,11 @@ export function QuadraticScene({ problem }: { problem: QuadraticSolution }) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkQuadraticAnswer(s, problem)} />
       </div>
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <AnimatePresence>{showPairs && <PairPanel search={problem.pairSearch!} />}</AnimatePresence>
         {problem.poly && <ParabolaPanel poly={problem.poly} v={v} roots={problem.kind === 'equation' && atAnswer ? problem.roots.map((r) => ({ x: rootValue(r), tex: rootTex(r) })) : []} vertex={showVertex ? vertexOf(problem) : null} />}
       </div>
@@ -54,7 +54,7 @@ function PairPanel({ search }: { search: PairSearch }) {
             add to <Tex math={`${search.sum}`} className="font-semibold" />
           </div>
         </div>
-        <ul className="grid grid-cols-1 gap-1">
+        <ul className="trickle grid grid-cols-1 gap-1">
           {search.pairs.map(([p, q], i) => {
             const hit = search.found && ((p === search.found[0] && q === search.found[1]) || (p === search.found[1] && q === search.found[0]));
             return (

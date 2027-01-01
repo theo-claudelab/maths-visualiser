@@ -81,7 +81,7 @@ export function CitationsScene({ problem }: { problem: CitationQuery }) {
       </Panel>
       {entries.length > 0 && (
         <Panel title={`My ${listName[style].toLowerCase()} · ${entries.length}`} actions={<Copy items={entries.map((e) => e.full)} label="Copy all" />}>
-          <ol className="space-y-3">
+          <ol className="trickle space-y-3">
             {entries.map((e) => (
               <li key={e.id} className="flex items-start gap-3">
                 <p className="min-w-0 flex-1 pl-8 -indent-8 leading-relaxed break-words"><Shown text={e.full} /></p>

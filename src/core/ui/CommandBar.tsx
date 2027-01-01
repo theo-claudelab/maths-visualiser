@@ -155,10 +155,12 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
       <motion.div
         ref={box}
         layout
+        // (As a style, so it can be kept round while the bar changes size)
+        style={{ borderRadius: 24 }}
         // Gives a little under the finger, and springs back
         animate={{ scale: held ? 0.97 : 1 }}
         className={cx(
-          'relative flex items-center gap-2 rounded-3xl border bg-surface pr-2 pl-4 shadow-xl shadow-black/[0.04] transition-colors focus-within:ring-4 dark:shadow-black/30',
+          'relative flex items-center gap-2 border bg-surface pr-2 pl-4 shadow-xl shadow-black/[0.04] transition-colors focus-within:ring-4 dark:shadow-black/30',
           error ? 'border-bad/50 focus-within:ring-bad/10' : 'border-line focus-within:border-accent/60 focus-within:ring-accent/10',
           big ? 'h-16 sm:h-[4.5rem]' : 'h-14',
         )}
@@ -173,6 +175,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
           {badge && (
             <motion.span
               key={badge}
+              layout="position"
               initial={{ opacity: 0, scale: 0.7, x: -8 }}
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.7 }}
@@ -182,7 +185,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
             </motion.span>
           )}
         </AnimatePresence>
-        <div className="edge-fade relative min-w-0 flex-1" style={maskFor(marquee ? marqueeEdges : fade.edges)}>
+        <motion.div layout="position" className="edge-fade relative min-w-0 flex-1" style={maskFor(marquee ? marqueeEdges : fade.edges)}>
           <input
             ref={ref}
             value={value}
@@ -238,14 +241,15 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
               </motion.div>
             </AnimatePresence>
           )}
-        </div>
+        </motion.div>
         {value && action}
         {value && (
-          <button type="button" onClick={() => (onChange(''), ref.current?.focus())} aria-label="Clear" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-muted transition hover:bg-surface-2 hover:text-fg">
+          <motion.button layout="position" initial={{ opacity: 0, scale: 0.4, rotate: -90 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} type="button" onClick={() => (onChange(''), ref.current?.focus())} aria-label="Clear" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-muted transition-colors hover:bg-surface-2 hover:text-fg">
             <XIcon size={18} />
-          </button>
+          </motion.button>
         )}
-        <button
+        <motion.button
+          layout="position"
           type="button"
           onClick={() => {
             setKeypad((k) => !k);
@@ -254,7 +258,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
           aria-label={keypad ? 'Hide math symbols' : 'Show math symbols'}
           title="Math symbols: < ≥ ( ) x² xⁿ …"
           aria-pressed={keypad}
-          className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition', keypad ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg')}
+          className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors', keypad ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg')}
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -268,7 +272,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
               {keypad ? <XIcon size={18} /> : <SymbolsIcon size={20} />}
             </motion.span>
           </AnimatePresence>
-        </button>
+        </motion.button>
       </motion.div>
 
       <AnimatePresence>
@@ -334,7 +338,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
             transition={{ height: SPRING, opacity: { duration: 0.2 } }}
             className="overflow-hidden"
           >
-            <div className="flex flex-wrap gap-1.5 px-3 pt-3 pb-1" role="group" aria-label="Suggestions">
+            <div className="trickle flex flex-wrap gap-1.5 px-3 pt-3 pb-1" role="group" aria-label="Suggestions">
               {suggestions.map((s) => (
                 <button
                   key={s}

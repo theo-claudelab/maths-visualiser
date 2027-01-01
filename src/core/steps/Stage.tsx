@@ -65,7 +65,7 @@ export function Stage({ stepper, start, compact = false, intro, keyboard = true 
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="block w-full rounded-lg py-1 text-center text-base text-muted transition hover:bg-surface-2 hover:text-fg sm:text-lg"
+                  className="block w-full rounded-lg py-1 text-center text-base text-muted transition-colors hover:bg-surface-2 hover:text-fg sm:text-lg"
                   title="Go back to this line"
                 >
                   <Tex math={h.tex} />
@@ -76,8 +76,9 @@ export function Stage({ stepper, start, compact = false, intro, keyboard = true 
 
           <motion.div
             layout
+            style={{ borderRadius: 24 }}
             className={cx(
-              'relative my-3 flex min-h-36 items-center justify-center rounded-3xl px-4 py-8 transition-colors duration-500 sm:min-h-44 sm:px-8',
+              'relative my-3 flex min-h-36 items-center justify-center px-4 py-8 transition-colors duration-500 sm:min-h-44 sm:px-8',
               tone === 'warning' && 'bg-warn-soft ring-1 ring-warn/30',
               tone === 'result' && 'bg-good-soft ring-1 ring-good/30',
               tone !== 'warning' && tone !== 'result' && 'bg-surface ring-1 ring-line',
@@ -97,6 +98,8 @@ export function Stage({ stepper, start, compact = false, intro, keyboard = true 
               )}
             </AnimatePresence>
             <MathLine line={line} />
+            {/* Its own layer, so the line of math isn't cut off at the edges */}
+            {tone === 'result' && <span aria-hidden className="sheen pointer-events-none absolute! inset-0 rounded-[24px]" />}
           </motion.div>
         </>
       )}
@@ -168,10 +171,10 @@ function Controls({ stepper }: { stepper: Stepper }) {
           onClick={stepper.next}
           disabled={done}
           whileTap={{ scale: 0.96 }}
-          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-accent px-6 whitespace-nowrap text-[15px] font-semibold text-accent-fg shadow-lg shadow-accent/20 transition hover:brightness-110 disabled:opacity-40 disabled:shadow-none sm:flex-none sm:px-10"
+          className="group flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-accent px-6 whitespace-nowrap text-[15px] font-semibold text-accent-fg shadow-lg shadow-accent/20 transition-[filter,opacity,box-shadow] hover:brightness-110 disabled:opacity-40 disabled:shadow-none sm:flex-none sm:px-10"
         >
           {done ? 'Done' : index < 0 ? 'Start' : <>Next<span className="hidden sm:inline"> step</span></>}
-          {!done && <ChevronRightIcon size={18} />}
+          {!done && <ChevronRightIcon size={18} className="transition-transform duration-300 group-hover:translate-x-1" />}
         </motion.button>
         <IconButton label="Hint" onClick={stepper.showHint} disabled={done || !nextHint || stepper.hintShown} accent>
           <LightbulbIcon />

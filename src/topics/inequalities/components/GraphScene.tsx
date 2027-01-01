@@ -59,7 +59,7 @@ export function GraphScene({ problem }: { problem: { hps: HalfPlane[] } }) {
           <Plot viewport={vp} onPick={(x, y) => setTest({ x, y })} ariaLabel="Graph of the inequalities">
             {(s) => <Region hps={hps} visual={visual} s={s} test={test} points={solution.points} />}
           </Plot>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+          <div className="trickle mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
             {hps.map((hp, i) => (
               <span key={i} className={cx('flex items-center gap-2 transition-opacity', i >= visual.lines && 'opacity-35')}>
                 <svg width="22" height="6" aria-hidden>
@@ -170,7 +170,7 @@ function TestPanel({ point, hps, onClose }: { point: { x: number; y: number }; h
           </button>
         }
       >
-        <ul className="space-y-1.5">
+        <ul className="trickle space-y-1.5">
           {hps.map((hp, i) => {
             const ok = satisfies(hp, p);
             return (

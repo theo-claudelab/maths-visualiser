@@ -8,6 +8,7 @@ import type { CheckResult } from '@/core/steps/types';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { Verdict } from '@/core/ui/CheckBar';
 import { CheckIcon, XIcon } from '@/core/ui/icons';
+import { Rolling } from '@/core/ui/Rolling';
 import { Button, Panel, cx } from '@/core/ui/primitives';
 import { nextQuestion, open } from '../logic/bank';
 import { LENGTH, MIXES, SKILLS, bests, finished, nameOf, practiceQuestion, score, secondGo, sessions, weak } from '../logic/practice';
@@ -35,7 +36,7 @@ function Choose() {
       {[...new Set(SKILLS.map((k) => k.subject))].map((subject) => (
         <section key={subject} aria-label={subject}>
           <h3 className="mb-2 text-sm font-medium text-muted">{say(subject)}</h3>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="trickle grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[...MIXES, ...SKILLS].filter((k) => k.subject === subject).map((k) => {
               const b = best.find((x) => x.topic === k.id);
               return (
@@ -138,10 +139,10 @@ function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (
     requestAnimationFrame(() => (el?.focus(), el?.setSelectionRange(a + sym.length, a + sym.length)));
   };
   return (
-    <div className="space-y-5">
+    <div className="cascade space-y-5">
       <AnswerLayout>
         <Progress s={s} />
-        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }}>
+        <motion.div initial={{ opacity: 0, x: 40, rotate: 1 }} animate={{ opacity: 1, x: 0, rotate: 0 }}>
           <Panel>
             <p className="text-sm text-muted">Question {s.asked.length} of {s.length}</p>
             <div className="py-7 text-center">
@@ -165,7 +166,7 @@ function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (
               />
               <Button type="submit" variant={right ? 'secondary' : 'primary'} disabled={!answer.trim() || right}>Check</Button>
             </form>
-            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Symbols">
+            <div className="trickle mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Symbols">
               {(WORDY.includes(asked.topic) ? [] : (LETTERS[asked.topic] ?? SYMBOLS)).map((k) => (
                 <button key={k} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(k)} className="h-8 min-w-8 rounded-lg border border-line bg-surface font-mono text-sm hover:border-accent/50">{k}</button>
               ))}
@@ -210,7 +211,7 @@ function Progress({ s }: { s: Session }) {
     <ol className="flex gap-1.5" aria-label={`${score(s)} right so far`}>
       {Array.from({ length: s.length }, (_, i) => {
         const m = s.asked[i]?.mark;
-        return <li key={i} className={cx('h-2 flex-1 rounded-full', m === 'right' ? 'bg-good' : m === 'wrong' ? 'bg-bad' : i === s.asked.length - 1 ? 'bg-accent' : 'bg-line')} />;
+        return <li key={`${i}${m ?? ''}`} style={s.done ? { animationDelay: `${i * 60}ms` } : undefined} className={cx('h-2 flex-1 rounded-full', s.done ? 'hop' : m && 'pop', m === 'right' ? 'bg-good' : m === 'wrong' ? 'bg-bad' : i === s.asked.length - 1 ? 'bg-accent' : 'bg-line')} />;
       })}
     </ol>
   );
@@ -221,12 +222,16 @@ function Results({ s, start }: { s: Session; start: (next?: Session) => void }) 
   const right = score(s);
   const missed = s.asked.filter((a) => a.mark === 'wrong');
   const best = bests.use().find((b) => b.topic === s.topic);
+  // Every one right is worth some confetti
+  useEffect(() => {
+    if (right === s.length) void import('@/topics/eggs/logic/effects').then(({ play }) => play('party'));
+  }, []);
   return (
     <AnswerLayout>
       <Progress s={s} />
       <Panel className="text-center">
         <p className="mt-2 text-sm text-muted">{s.from ? `Going over ${nameOf(s.topic).toLowerCase()}` : nameOf(s.topic)}</p>
-        <p className="mt-1 text-5xl font-semibold tabular-nums sm:text-6xl" role="status">{right} <span className="text-2xl text-muted">out of {s.length}</span></p>
+        <p className="mt-1 text-5xl font-semibold tabular-nums sm:text-6xl" role="status"><Rolling>{right}</Rolling> <span className="text-2xl text-muted">out of {s.length}</span></p>
         <p className="mt-2 text-sm text-muted">{right === s.length ? 'Every one right.' : missed.length === 1 ? 'Just one to go over.' : `${missed.length} to go over.`}{!s.from && best && best.right > right && ` Your best is ${best.right}.`}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           {missed.length > 0 && <Button variant="primary" onClick={() => start(secondGo(s))}>Practice the ones you missed</Button>}
@@ -235,7 +240,7 @@ function Results({ s, start }: { s: Session; start: (next?: Session) => void }) 
         </div>
       </Panel>
       <Panel title="Your questions">
-        <ol className="space-y-1">
+        <ol className="trickle space-y-1">
           {s.asked.map((a, i) => (
             <li key={i}>
               <button type="button" onClick={() => ask(a.q)} title="Open the full working" className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-surface-2">

@@ -36,7 +36,7 @@ export function KitchenScene({ problem: k }: { problem: Kitchen }) {
       </Panel>
       <Facts items={units.filter((u) => u !== k.from && u !== k.to).map((u) => ({ label: u[0].toUpperCase() + u.slice(1), value: nice(convertKitchen(k, u), u) }))} />
       <p className="text-center text-sm text-muted">Spooned in and leveled off, not packed down. American cups: 237 ml.</p>
-      <div className="flex flex-wrap justify-center gap-2">{['flour', 'sugar', 'brown sugar', 'butter', 'milk', 'honey', 'oats', 'rice'].map((n) => <Chip key={n} active={n === f.name} onClick={() => set({ food: FOODS.findIndex((x) => x.name === n) })}>{n}</Chip>)}</div>
+      <div className="trickle flex flex-wrap justify-center gap-2">{['flour', 'sugar', 'brown sugar', 'butter', 'milk', 'honey', 'oats', 'rice'].map((n) => <Chip key={n} active={n === f.name} onClick={() => set({ food: FOODS.findIndex((x) => x.name === n) })}>{n}</Chip>)}</div>
     </AnswerLayout>
   );
 }

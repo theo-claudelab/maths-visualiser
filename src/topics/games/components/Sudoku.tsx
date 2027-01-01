@@ -69,7 +69,7 @@ export function SudokuGame() {
                 onPointerDown={() => setAt(i)}
                 onClick={() => setAt(i)}
                 className={cx(
-                  'relative flex items-center justify-center border-line text-lg tabular-nums outline-none sm:text-2xl',
+                  'relative flex items-center justify-center border-line text-lg tabular-nums outline-none transition-colors duration-150 sm:text-2xl',
                   x < 8 && (x % 3 === 2 ? 'border-r-2 border-r-muted/70' : 'border-r'),
                   y < 8 && (y % 3 === 2 ? 'border-b-2 border-b-muted/70' : 'border-b'),
                   i === at ? 'bg-accent/35' : alike ? 'bg-accent/20' : isPeer.has(i) ? 'bg-surface-2' : 'bg-surface',
@@ -77,7 +77,7 @@ export function SudokuGame() {
                   (wrong.includes(i) || (bad.has(i) && !puzzle[i])) && 'text-bad!',
                 )}
               >
-                {v || (s.notes[i]?.length ? <span className="grid size-full grid-cols-3 p-0.5 text-[9px] leading-none text-muted sm:text-[11px]">{Array.from({ length: 9 }, (_, k) => <span key={k} className="flex items-center justify-center">{s.notes[i].includes(k + 1) ? k + 1 : ''}</span>)}</span> : '')}
+                {v ? <span key={v} className={cx(!puzzle[i] && 'pop', done && 'hop')} style={done ? { animationDelay: `${(x + y) * 45}ms` } : undefined}>{v}</span> : (s.notes[i]?.length ? <span className="grid size-full grid-cols-3 p-0.5 text-[9px] leading-none text-muted sm:text-[11px]">{Array.from({ length: 9 }, (_, k) => <span key={k} className="flex items-center justify-center">{s.notes[i].includes(k + 1) ? k + 1 : ''}</span>)}</span> : '')}
               </button>
             );
           })}

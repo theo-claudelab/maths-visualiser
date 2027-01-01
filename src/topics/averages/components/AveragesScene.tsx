@@ -12,7 +12,7 @@ export function AveragesScene({ problem }: { problem: AveragesSolution }) {
   const placeholder = problem.kind === 'missing' ? 'Got an answer? e.g. 8' : problem.measures.length === 1 ? 'Got an answer? e.g. 7' : 'e.g. mean 7, median 6, mode 5, range 8';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkAverages(s, problem)} />
       </div>

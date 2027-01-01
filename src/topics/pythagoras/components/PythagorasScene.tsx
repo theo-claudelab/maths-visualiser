@@ -13,7 +13,7 @@ export function PythagorasScene({ problem }: { problem: PythagorasSolution }) {
   const placeholder = problem.kind === 'check' ? 'Right-angled? Type yes or no' : 'Got an answer? e.g. 6.4 or √41';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkPythagoras(s, problem)} />
       </div>

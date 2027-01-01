@@ -21,7 +21,7 @@ export function FormulaScene({ problem }: { problem: FormulaProblem }) {
               <p className="pb-3 text-center text-sm text-muted">{problem.words}</p>
               <table className="w-full text-sm">
                 <thead className="sr-only"><tr><th>Letter</th><th>What it is</th><th>Unit</th></tr></thead>
-                <tbody>
+                <tbody className="trickle">
                   {all.map((k) => (
                     <tr key={k} className={cx('border-t border-line', k === target && 'text-accent')}>
                       <td className="py-2 pr-2"><Tex math={QUANTITIES[k].tex} /></td>

@@ -41,7 +41,7 @@ export function WordsScene({ problem: { text: asked, letters } }: { problem: Wor
       />
       {c.common.length > 0 && (
         <Panel title="Used most">
-          <ul className="flex flex-wrap gap-2 text-sm">
+          <ul className="trickle flex flex-wrap gap-2 text-sm">
             {c.common.map(([w, n]) => (
               <li key={w} className="rounded-full border border-line px-3 py-1">
                 {w} <span className="text-muted tabular-nums">×{n}</span>

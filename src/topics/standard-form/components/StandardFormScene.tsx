@@ -14,7 +14,7 @@ export function StandardFormScene({ problem }: { problem: SFSolution }) {
   const placeholder = problem.wantSF ? 'Got an answer? e.g. 4.5 × 10^4' : 'Got an answer? e.g. 45000';
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="space-y-5">
+      <div className="cascade space-y-5">
         <Stage stepper={stepper} start={problem.start} />
         <CheckBar placeholder={placeholder} check={(s) => checkStandardForm(s, problem)} />
       </div>

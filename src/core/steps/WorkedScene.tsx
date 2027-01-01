@@ -10,11 +10,11 @@ export function WorkedScene({ problem, side, compact, intro }: { problem: Worked
   const stepper = useStepper(problem.steps);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-      <div className="min-w-0 space-y-5">
+      <div className="cascade min-w-0 space-y-5">
         <Stage stepper={stepper} start={problem.start} compact={compact} intro={intro} />
         <CheckBar placeholder={`Got an answer? e.g. ${problem.like}`} check={problem.check} />
       </div>
-      {side && <div className="min-w-0 space-y-5">{side(stepper)}</div>}
+      {side && <div className="cascade min-w-0 space-y-5">{side(stepper)}</div>}
     </div>
   );
 }

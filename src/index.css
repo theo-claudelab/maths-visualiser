@@ -161,7 +161,10 @@ input[type='number']::-webkit-inner-spin-button {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
 
@@ -333,3 +336,163 @@ input[type='number']::-webkit-inner-spin-button {
 @keyframes lab-orbit { to { transform: rotate(360deg); } }
 @keyframes lab-flow { to { stroke-dashoffset: -14; } }
 @media (prefers-reduced-motion: reduce) { .lab-orbit, .lab-flow { animation: none; } }
+
+/*
+ * How things arrive and move. These use the separate `translate`, `scale` and `rotate` properties, so they add to
+ * whatever else is moving something (motion uses `transform`), and only say where things come from: they always end
+ * up wherever they'd be anyway.
+ */
+:root { --spring: cubic-bezier(0.2, 1.35, 0.4, 1); --glide: cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes arrive { from { opacity: 0; translate: 0 18px; } }
+@keyframes pop { from { opacity: 0; scale: 0.7; } }
+@keyframes focus-in { from { opacity: 0; filter: blur(8px); translate: 0 0.12em; } }
+@keyframes roll-in { from { opacity: 0; translate: 0 0.55em; filter: blur(3px); } }
+@keyframes roll-out { from { opacity: 1; } to { opacity: 0; translate: 0 -0.55em; filter: blur(3px); } }
+@keyframes wipe { from { clip-path: inset(-10% 100% -10% -2%); } to { clip-path: inset(-10% -2% -10% -2%); } }
+@keyframes grow-up { from { transform: scaleY(0); } }
+@keyframes grow-across { from { scale: 0 1; } }
+@keyframes ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes shake { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+@keyframes hop { 40% { translate: 0 -14px; } 70% { translate: 0 3px; } }
+@keyframes float { from { translate: 0 -3px; } to { translate: 0 5px; } }
+@keyframes spin { to { rotate: 360deg; } }
+
+/* The blocks of an answer, one after another */
+.cascade > * { --n: 0; animation: arrive 0.55s var(--glide) calc(var(--n) * 55ms) backwards; }
+/* The things in a list, popping in quicker and closer together */
+.trickle > * { --n: 0; animation: pop 0.38s var(--spring) calc(90ms + var(--n) * 24ms) backwards; }
+:is(.cascade, .trickle) > :nth-child(2) { --n: 1; }
+:is(.cascade, .trickle) > :nth-child(3) { --n: 2; }
+:is(.cascade, .trickle) > :nth-child(4) { --n: 3; }
+:is(.cascade, .trickle) > :nth-child(5) { --n: 4; }
+:is(.cascade, .trickle) > :nth-child(6) { --n: 5; }
+:is(.cascade, .trickle) > :nth-child(7) { --n: 6; }
+:is(.cascade, .trickle) > :nth-child(8) { --n: 7; }
+:is(.cascade, .trickle) > :nth-child(9) { --n: 8; }
+:is(.cascade, .trickle) > :nth-child(10) { --n: 9; }
+:is(.cascade, .trickle) > :nth-child(11) { --n: 10; }
+:is(.cascade, .trickle) > :nth-child(12) { --n: 11; }
+:is(.cascade, .trickle) > :nth-child(n + 13) { --n: 12; }
+
+.focus-in { animation: focus-in 0.45s var(--glide); }
+.pop { animation: pop 0.38s var(--spring) backwards; }
+.shake { animation: shake 0.4s ease; }
+.hop { animation: hop 0.5s var(--glide) backwards; }
+.float { animation: float 4.5s ease-in-out infinite alternate; }
+
+/* One digit: the new one rolls up into place as the old one leaves (core/ui/Rolling.tsx) */
+.roll { position: relative; display: inline-block; }
+.roll-in { display: inline-block; animation: roll-in 0.42s var(--spring) backwards; }
+.roll::before { content: attr(data-was); position: absolute; inset: 0; opacity: 0; text-align: center; animation: roll-out 0.25s ease-in; }
+
+/* Graphs are drawn from left to right, and bars grow from the bottom */
+.wipe { animation: wipe 1.1s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+.grow-up { transform-box: fill-box; transform-origin: 50% 100%; animation: grow-up 0.6s var(--spring) backwards; }
+.grow-across { transform-origin: 0 50%; animation: grow-across 0.8s var(--glide) 0.15s backwards; }
+/* Ticks and crosses draw themselves */
+.ink path { stroke-dasharray: 1; animation: ink 0.4s ease-out 0.08s backwards; }
+
+/* A light passing over an answer once it's been worked out */
+.sheen { position: relative; overflow: hidden; }
+.sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in oklab, var(--good) 28%, transparent) 50%, transparent 65%);
+  translate: 100% 0;
+  animation: sheen 1s ease-in-out 0.2s backwards;
+}
+@keyframes sheen { from { translate: -100% 0; } to { translate: 100% 0; } }
+
+/* Where something's on its way: the shape of it, with a light moving across */
+.shimmer {
+  border-radius: 0.6rem;
+  background: linear-gradient(100deg, var(--surface-2) 35%, var(--line) 50%, var(--surface-2) 65%) 100% 0 / 300% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+@keyframes shimmer { to { background-position: 0 0; } }
+
+/* Slow colors drifting behind everything. Only ever moved, never redrawn, so it's easy on a phone */
+.backdrop::before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background:
+    radial-gradient(34% 30% at 28% 30%, color-mix(in oklab, var(--accent) 11%, transparent), transparent 70%),
+    radial-gradient(30% 28% at 74% 66%, color-mix(in oklab, var(--s2) 9%, transparent), transparent 70%);
+  animation: drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes drift { from { transform: translate(-5%, -4%) rotate(-5deg); } to { transform: translate(6%, 5%) rotate(7deg) scale(1.12); } }
+
+/* Sliders swell under a finger */
+.slider::-webkit-slider-thumb { transition: scale 0.25s var(--spring), box-shadow 0.25s; }
+.slider:hover::-webkit-slider-thumb { box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 16%, transparent); }
+.slider:active::-webkit-slider-thumb { scale: 1.25; box-shadow: 0 0 0 9px color-mix(in oklab, var(--accent) 22%, transparent); }
+
+/* Buttons give under a finger too, and spring back. (With a mouse, the rules further up do it) */
+@media (hover: none) {
+  button:not(:disabled):not(.topic-strip button) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale, filter;
+    transition-duration: 0.18s, 0.18s, 0.18s, 0.18s, 0.18s, 0.35s, 0.25s;
+    transition-timing-function: ease, ease, ease, ease, ease, var(--spring), ease;
+  }
+  button:not(:disabled):not(.topic-strip button):active { scale: 0.94; transition-duration: 0.08s; }
+}
+
+/* Clock hands: a tick with a little give in it, and a sweep into place to begin with */
+.hand { transition: transform 0.3s cubic-bezier(0.4, 2.1, 0.5, 0.9); }
+.clock-in { animation: clock-in 1s var(--glide) backwards; }
+@keyframes clock-in { from { rotate: -140deg; opacity: 0; } }
+
+/* The weather in the sky */
+.sky { display: inline-block; }
+.sky-sun { animation: spin 24s linear infinite; }
+.sky-drift { animation: sky-drift 5s ease-in-out infinite alternate; }
+.sky-fall { animation: float 1.6s ease-in-out infinite alternate; }
+.sky-flash { animation: sky-flash 4s linear infinite; }
+@keyframes sky-drift { from { translate: -0.06em 0; } to { translate: 0.08em -0.03em; } }
+@keyframes sky-flash { 0%, 88%, 94%, 100% { filter: none; } 91%, 97% { filter: brightness(1.6); } }
+
+/* A five-letter guess turning over, a letter at a time; the color changes while it's edge on */
+.turn-over { animation: turn-over 0.5s ease-in-out backwards; }
+@keyframes turn-over { 50% { transform: perspective(300px) rotateX(-90deg); } }
+
+/* Tiles being moved about, like icons on a phone */
+.jiggle { animation: jiggle 0.28s ease-in-out infinite alternate; }
+.jiggle:nth-child(even) { animation-delay: -0.14s; animation-duration: 0.31s; }
+.jiggle:focus-within { animation: none; }
+@keyframes jiggle { from { rotate: -0.7deg; } to { rotate: 0.7deg; } }
+
+/* A timer that's finished */
+.ringing { animation: ring 1.4s ease-in-out infinite; }
+@keyframes ring { 0%, 50%, 100% { rotate: 0deg; } 8%, 24%, 40% { rotate: 3deg; } 16%, 32%, 48% { rotate: -3deg; } }
+.halo { transform-box: fill-box; transform-origin: center; animation: halo 1.4s ease-out infinite; }
+@keyframes halo { from { transform: scale(1); opacity: 0.6; } to { transform: scale(1.13); opacity: 0; } }
+
+/* The pictures in science, quietly alive */
+.art-beat, .art-pulse, .art-puff, .art-sway { transform-box: fill-box; transform-origin: center; }
+.art-beat { animation: art-beat 1.1s ease-in-out infinite; }
+.art-pulse { animation: art-pulse 3.2s ease-in-out infinite alternate; }
+.art-sway { animation: art-sway 4.5s ease-in-out infinite alternate; }
+.art-puff { animation: art-puff 5s ease-in-out infinite alternate; }
+.art-drift { animation: art-drift 9s ease-in-out infinite alternate; }
+.art-fall { animation: art-fall 0.9s linear infinite; }
+.art-twinkle { animation: art-twinkle 2.4s ease-in-out infinite alternate; }
+.art-flow { stroke-dasharray: 9 7; animation: art-flow 0.9s linear infinite; }
+.art-meteor { animation: art-meteor 4.5s ease-in infinite; }
+@keyframes art-beat { 0%, 45%, 100% { transform: scale(1); } 12% { transform: scale(1.025); } 22% { transform: scale(0.995); } 30% { transform: scale(1.015); } }
+@keyframes art-pulse { from { transform: scale(0.97); } to { transform: scale(1.03); } }
+@keyframes art-sway { from { transform: rotate(-5deg) translateY(-1.5px); } to { transform: rotate(5deg) translateY(1.5px); } }
+@keyframes art-puff { from { transform: scale(0.94) translateY(3px); opacity: 0.85; } to { transform: scale(1.06) translateY(-4px); } }
+@keyframes art-drift { from { transform: translateX(-4px); } to { transform: translateX(6px); } }
+@keyframes art-fall { from { transform: translate(3px, -8px); opacity: 0; } 35% { opacity: 1; } to { transform: translate(-3px, 9px); opacity: 0; } }
+@keyframes art-twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+@keyframes art-flow { to { stroke-dashoffset: -16; } }
+@keyframes art-meteor { from { transform: translate(-46px, -40px); opacity: 0; } 10% { opacity: 1; } 24%, 100% { transform: translate(34px, 30px); opacity: 0; } }
+
+/* A dot falling into place on its number line */
+.drop { animation: drop-in 0.5s var(--spring) backwards; }
+@keyframes drop-in { from { transform: translateY(-120px); opacity: 0; } }

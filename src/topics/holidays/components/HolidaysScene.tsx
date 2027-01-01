@@ -35,7 +35,7 @@ export function HolidaysScene({ problem: { where, year } }: { problem: HolidayQu
           </>
         }
       >
-        <ol className="space-y-1">
+        <ol className="trickle space-y-1">
           {list.map((h) => (
             <li key={h.name} className={cx('flex items-baseline justify-between gap-4 rounded-xl border px-3 py-2', same(h.date) ? 'border-accent/50 bg-accent-soft' : 'border-transparent', daysBetween(now, h.date) < 0 && 'opacity-50')}>
               <span className="min-w-0">

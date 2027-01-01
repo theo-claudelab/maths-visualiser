@@ -36,7 +36,7 @@ function Throw({ problem }: { problem: Thrown }) {
         <Headline label={label} value={value} />
       </motion.div>
       {(problem.kind === 'coin' || problem.kind === 'dice') && (
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="trickle flex flex-wrap justify-center gap-3">
           {results.map((r, i) => (
             <motion.div key={`${key}:${go}:${i}`} initial={{ rotate: -200, y: -30, opacity: 0 }} animate={{ rotate: 0, y: 0, opacity: 1 }} transition={{ ...SPRING, delay: Math.min(i * 0.04, 0.5) }}>
               {problem.kind === 'dice' ? (
@@ -55,7 +55,7 @@ function Throw({ problem }: { problem: Thrown }) {
       </div>
       <Panel>
         {problem.kind === 'dice' && (
-          <div className="space-y-5">
+          <div className="cascade space-y-5">
             <Slider label="How many dice" value={problem.count} min={1} max={12} onChange={(n) => ask(`roll ${n}d${problem.sides}`)} />
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 text-sm text-muted">Sides</span>
@@ -124,7 +124,7 @@ function Password({ length }: { length: number }) {
         </div>
       </Panel>
       <Panel>
-        <div className="space-y-5">
+        <div className="cascade space-y-5">
           <Slider label="Length" value={length} min={8} max={64} onChange={(n) => ask(`password ${n} characters`)} />
           <div className="flex flex-wrap gap-6">
             <Toggle label="Numbers" checked={use.digits} onChange={(digits) => setUse((u) => ({ ...u, digits }))} />

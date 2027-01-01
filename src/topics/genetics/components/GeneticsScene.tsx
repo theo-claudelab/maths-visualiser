@@ -19,7 +19,7 @@ function Square({ p, at }: { p: CrossProblem; at: number }) {
             {p.top.map((t, i) => <th key={i} scope="col" className="p-1 font-semibold">{at >= 0 ? allele(t) : '?'}</th>)}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="trickle">
           {p.grid.map((row, r) => (
             <tr key={r}>
               <th scope="row" className="p-1 font-semibold">{at >= 0 ? allele(p.side[r]) : '?'}</th>
@@ -42,7 +42,7 @@ function Strand({ p, at }: { p: StrandProblem; at: number }) {
   if (p.kind === 'protein')
     return (
       <Panel title="Codons">
-        <ol className="space-y-2">
+        <ol className="trickle space-y-2">
           {p.made.map((a, i) => (
             <li key={i} className="flex items-center gap-3">
               <span className="flex gap-1">{bases.slice(i * 3, i * 3 + 3).map((b, k) => box(b, k))}</span>
@@ -55,7 +55,7 @@ function Strand({ p, at }: { p: StrandProblem; at: number }) {
     );
   return (
     <Panel title={p.kind === 'rna' ? 'DNA and mRNA' : 'Both strands'}>
-      <div className="flex flex-wrap gap-x-1.5 gap-y-4">
+      <div className="trickle flex flex-wrap gap-x-1.5 gap-y-4">
         {bases.map((b, i) => <span key={i} className="flex flex-col items-center gap-1">{box(b, 0)}<span aria-hidden className="h-2 w-0.5 bg-line" />{box(p.made[i], 1, at >= 1)}</span>)}
       </div>
     </Panel>
