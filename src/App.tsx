@@ -5,6 +5,8 @@ import type { Route } from './core/router';
 import type { TopicModule } from './core/topic';
 import { suggest } from './core/suggest';
 import { AskContext } from './core/ask';
+import { maybeFollowsOn, understand } from './core/understand';
+import { Elsewhere, searchable } from './core/ui/Elsewhere';
 import { remember, settle, useHistory } from './core/history';
 import { preload } from './core/lazyScene';
 import { PracticeContext } from './core/practice';
@@ -38,24 +40,36 @@ function mixed(a: TopicModule[], b: TopicModule[]): string[] {
 export default function App() {
   // A share link's question wins over the one remembered from last time
   const [input, setText] = useStoredState('input', '', sharedQuestion);
+  const typed = useRef(input);
+  const answered = useRef<string | null>(null);
+  const before = useRef<string | null>(null);
   // Whether the last change came from a slider or a button in the answer, rather than the box
   const byControl = useRef(false);
   const setInput = useCallback((q: string) => {
     byControl.current = false;
     if (!q) settle();
+    // "What about tomorrow?" goes with whatever was answered before it was started on
+    if (!q || !maybeFollowsOn(q) || !typed.current || !maybeFollowsOn(typed.current)) before.current = answered.current;
+    typed.current = q;
     setText(q);
   }, []);
   const ask = useCallback((q: string) => {
     byControl.current = true;
+    typed.current = q;
     setText(q);
   }, []);
+  // Once typing pauses, work out what a question with typos, slang or something missing most likely means
+  const paused = useDebounced(input, 320);
+  const [exactly, setExactly] = useState<string | null>(null);
+  const reading = useMemo(() => (paused === input && exactly !== input ? understand(input, before.current, topics) : null), [paused, input, exactly]);
+  const query = reading?.question ?? input;
   // Quick answers follow every keystroke. Worked solutions wait for a short pause, so the animation isn't
   // restarted by every letter.
-  const settled = useDebounced(input, 180);
-  const instant = useMemo(() => route(input, topics), [input]);
+  const settled = useDebounced(query, 180);
+  const instant = useMemo(() => route(query, topics), [query]);
   const live = instant.kind !== 'match' || !!instant.module.live;
-  const debounced = instant.kind === 'empty' || (live && instant.kind === 'match') ? input : settled;
-  const latest = useMemo(() => (debounced === input ? instant : route(debounced, topics)), [debounced, input, instant]);
+  const debounced = instant.kind === 'empty' || (live && instant.kind === 'match') ? query : settled;
+  const latest = useMemo(() => (debounced === query ? instant : route(debounced, topics)), [debounced, query, instant]);
   // Half-typed words often mean nothing for a moment ("5 miles in k…"): keep the last answer up, dimmed,
   // rather than jumping back to the start screen and out again
   const { result, held } = useHeld(latest);
@@ -83,10 +97,16 @@ export default function App() {
   // Questions that stay on screen for a moment go into the history
   const asked = matched && !held && result.module.id !== 'history' ? result.question : null;
   useEffect(() => {
-    if (!asked || asked !== input) return;
+    if (!asked || asked !== query) return;
     const t = setTimeout(() => remember(asked, byControl.current), 1500);
     return () => clearTimeout(t);
-  }, [asked, input]);
+  }, [asked, query]);
+  useEffect(() => {
+    if (!asked || asked !== query || (!reading && maybeFollowsOn(input))) return;
+    const t = setTimeout(() => (answered.current = asked), 500);
+    return () => clearTimeout(t);
+  }, [asked, query, reading, input]);
+  const stuck = result.kind === 'error' && paused === input && searchable(input);
   const past = useHistory();
   const beforeTexts = useMemo(() => past.map((p) => p.q), [past]);
   const pins = usePins();
@@ -134,15 +154,15 @@ export default function App() {
   // and its working is on screen.
   const [startPending, setStartPending] = useState(false);
   useEffect(() => {
-    if (!startPending || input !== debounced || (matched && !held && shown !== sceneKey)) return;
+    if (!startPending || query !== debounced || (matched && !held && shown !== sceneKey)) return;
     setStartPending(false);
     if (matched && !held) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-  }, [startPending, input, debounced, matched, held, shown, sceneKey]);
+  }, [startPending, query, debounced, matched, held, shown, sceneKey]);
 
   return (
     // The page itself never scrolls (so swipes on the topic bar can't move it). The input and
     // topic bar stay pinned at the top; only the solution area below scrolls, inside its own box.
-    <div className="backdrop relative h-dvh overflow-hidden">
+    <div className="backdrop absolute inset-0 overflow-hidden">
       <StarField />
 
       {/* The search bar floats over the top of the answer. When a long answer is scrolled, it slides up out
@@ -152,12 +172,12 @@ export default function App() {
         ref={header}
         animate={{ y: hidden ? -headerHeight - 12 : 0, opacity: hidden ? 0 : 1 }}
         transition={SPRING}
-        className={cx('absolute inset-x-0 top-0 z-10 px-4 sm:px-6', hidden && 'pointer-events-none')}
+        className={cx('safe-x absolute inset-x-0 top-0 z-10 sm:[--pad:1.5rem]', hidden && 'pointer-events-none')}
         aria-hidden={hidden || undefined}
       >
         {/* The pieces inside glide to their new places themselves: moving this as one would stretch everything in it */}
         <div
-          className={big ? 'mx-auto max-w-2xl pt-[14dvh] sm:pt-[20dvh]' : 'mx-auto max-w-3xl pt-4 sm:pt-5'}
+          className={big ? 'mx-auto max-w-2xl pt-[14dvh] sm:pt-[20dvh]' : 'mx-auto max-w-3xl pt-[calc(1rem+env(safe-area-inset-top))] sm:pt-[calc(1.25rem+env(safe-area-inset-top))]'}
         >
           {/* popLayout: it takes up no room while it fades away, so the answer underneath doesn't jump when it's gone */}
           <AnimatePresence mode="popLayout">
@@ -180,14 +200,14 @@ export default function App() {
             value={input}
             onChange={setInput}
             onSubmit={() => {
-              if (asked === input) remember(input, byControl.current);
+              if (asked && asked === query) remember(asked, byControl.current);
               settle();
               setStartPending(true);
               if (matched) burst(innerWidth / 2, 48);
             }}
             badge={matched ? result.badge : undefined}
             // With something to suggest, plain words get suggestions rather than being told off about missing signs
-            error={result.kind === 'error' && input === debounced && !(suggestions.length && /^[\p{L}\s']+$/u.test(input)) ? result.message : undefined}
+            error={result.kind === 'error' && !stuck && query === debounced && !(suggestions.length && /^[\p{L}\s']+$/u.test(input)) ? result.message : undefined}
             suggestions={suggestions}
             // Until it's been done once, the box says it can be held
             placeholders={past.length && !heldBefore ? HINTED : PLACEHOLDERS}
@@ -208,6 +228,16 @@ export default function App() {
           />
           <HistorySheet open={looking} onClose={() => setLooking(false)} onPick={(q) => (setInput(q), setLooking(false))} />
           </div>
+          <AnimatePresence>
+            {reading && matched && !held && (
+              <motion.div key="reading" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={SPRING} className="overflow-hidden">
+                <p role="status" className="flex flex-wrap items-center gap-x-2 px-4 pt-2 text-sm text-muted">
+                  <span className="min-w-0 break-words">{reading.followUp ? 'Following on:' : 'Showing'} <span className="font-medium text-fg">{reading.question}</span></span>
+                  <button type="button" onClick={() => setExactly(input)} className="py-1 underline underline-offset-2 hover:text-fg">Use exactly what I typed</button>
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
           {/* Part of the layout animation too, so it glides when the title, an error or the symbols come and go */}
           <motion.div layout="position" transition={SPRING_SOFT} inert={looking} className={cx('transition-opacity duration-300', looking && 'opacity-20')}>
             <TopicBar groups={groups} activeId={matched ? result.module.id : undefined} onPick={setInput} />
@@ -222,7 +252,7 @@ export default function App() {
         // Where the answer starts fading out under the bar (0 once the bar has slid away)
         style={{ '--head': `${hidden ? 0 : headerHeight}px` } as React.CSSProperties}
       >
-        <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <div className="safe-x mx-auto max-w-6xl pb-[calc(4rem+var(--below)+env(safe-area-inset-bottom))] sm:[--pad:1.5rem]">
         <AnimatePresence mode="wait">
           {result.kind === 'match' && (
             <motion.div
@@ -254,6 +284,14 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        <AnimatePresence>
+          {stuck && (
+            <motion.div key="stuck" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING_SOFT} style={{ paddingTop: headerHeight + 24 }} className="mx-auto max-w-2xl">
+              <p role="status" className="mb-4 text-center text-sm text-muted">{result.message}</p>
+              <Elsewhere q={input} />
+            </motion.div>
+          )}
+        </AnimatePresence>
         {!input && <div style={{ paddingTop: headerHeight + 8 }}><Start onPick={setInput} /></div>}
         </div>
       </main>
@@ -269,7 +307,7 @@ export default function App() {
       </div>
       <AnimatePresence>
         {wink && (
-          <motion.p key={wink} aria-live="polite" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING_SOFT, delay: 0.9 } }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="pointer-events-none absolute inset-x-4 bottom-16 z-20 mx-auto w-fit max-w-sm rounded-2xl border border-line bg-surface/95 px-4 py-2 text-center text-sm shadow-xl shadow-black/20 backdrop-blur">
+          <motion.p key={wink} aria-live="polite" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING_SOFT, delay: 0.9 } }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="pointer-events-none absolute inset-x-4 bottom-[calc(4rem+var(--below)+env(safe-area-inset-bottom))] z-20 mx-auto w-fit max-w-sm rounded-2xl border border-line bg-surface/95 px-4 py-2 text-center text-sm shadow-xl shadow-black/20 backdrop-blur">
             {wink}
           </motion.p>
         )}

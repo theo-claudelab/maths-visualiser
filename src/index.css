@@ -6,6 +6,10 @@
 :root {
   color-scheme: dark;
   --bg: #0d0e12;
+  /* The color at the very top of the page, with the glow. Phones color their own bars with it */
+  --edge: #1c1d2d;
+  /* How much of the page is behind the browser's toolbar */
+  --below: calc(100lvh - 100dvh);
   --surface: #16181e;
   --surface-2: #1d2027;
   --line: #2a2e37;
@@ -41,6 +45,7 @@
 :root.light {
   color-scheme: light;
   --bg: #f4f4fa;
+  --edge: #e4e4f6;
   --surface: #ffffff;
   --surface-2: #eeeef6;
   --line: #d9dae6;
@@ -97,7 +102,7 @@
 }
 
 html {
-  background: var(--bg);
+  background: var(--edge);
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s, color 0.25s;
@@ -106,8 +111,7 @@ html {
 /* Lock the page: no scrolling, no rubber-band bounce, no pull-to-refresh.
    Scrollable areas inside the app (the solution, the examples panel) scroll on their own. */
 html,
-body,
-#root {
+body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
@@ -187,7 +191,11 @@ input[type='number']::-webkit-inner-spin-button {
   background:
     radial-gradient(60rem 30rem at 50% -10%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
     radial-gradient(40rem 24rem at 100% 100%, color-mix(in oklab, var(--s2) 8%, transparent), transparent 70%),
-    var(--bg);
+    linear-gradient(var(--bg), var(--bg)); /* not a plain color, which Safari would paint its bars with */
+}
+/* Clear of a notch when the phone is on its side */
+.safe-x {
+  padding-inline: max(var(--pad, 1rem), env(safe-area-inset-left)) max(var(--pad, 1rem), env(safe-area-inset-right));
 }
 
 /* The topic strip scrolls sideways with soft faded edges and no scrollbar */

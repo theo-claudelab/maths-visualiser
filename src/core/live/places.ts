@@ -84,6 +84,8 @@ for (const zone of Intl.supportedValuesOf('timeZone')) {
 
 const tidy = (s: string) => s.toLowerCase().replace(/[?.!,]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+/** Every place name we know without asking the internet. */
+export const knownPlaces = () => [...PLACES.keys()];
 export const exactPlace = (text: string): Place | null => PLACES.get(tidy(text)) ?? null;
 
 /** What was typed, and our best idea of where it is so far ("tok" is probably Tokyo). */

@@ -2,15 +2,19 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0d0e12" />
+    <!-- The color at the top of the page (--edge in index.css), so the phone's own bars carry on from it -->
+    <meta name="theme-color" content="#1c1d2d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>
       // Before anything is drawn, so a light page never flashes dark
       try {
         if (localStorage.getItem('theme') === 'light') {
           document.documentElement.className = 'light';
-          document.querySelector('meta[name="theme-color"]').content = '#f4f4fa';
+          document.querySelector('meta[name="theme-color"]').content = '#e4e4f6';
+          document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'default';
         }
       } catch {}
       // The opening animation (src/core/ui/intro.ts), or the words turning over to the other spelling, straight after changing the region
@@ -37,8 +41,10 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Asyou" />
     <style>
-      html { background: #0d0e12; }
-      html.light { background: #f4f4fa; }
+      /* The page is drawn behind the phone's status bar and toolbar too (lvh is the height without them), so no plain bar shows there */
+      html { --bg: #0d0e12; --edge: #1c1d2d; --glow: #8b8cf824; background: var(--edge); }
+      html.light { --bg: #f4f4fa; --edge: #e4e4f6; --glow: #5450d624; }
+      #root { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; background: radial-gradient(60rem 30rem at 50% -10%, var(--glow), transparent 70%), linear-gradient(var(--bg), var(--bg)); }
       /* The A draws itself while everything else is still downloading */
       #splash { display: none; }
       :is(.intro, .intro-on) #splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; color: #ecedf3; font: 600 64px/1.2 'Inter Variable', system-ui, sans-serif; letter-spacing: -0.025em; white-space: nowrap; }

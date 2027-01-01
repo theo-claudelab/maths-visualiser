@@ -27,6 +27,10 @@ import { MoonPicture } from '@/topics/moon/components/MoonPicture';
 import { moonAt } from '@/topics/moon/logic/moon';
 import { bests, nameOf } from '@/topics/practice/logic/practice';
 import type { PracticeQuery } from '@/topics/practice/logic/practice';
+import { dayOf } from '@/core/log';
+import { rounds } from '@/topics/practice/logic/practice';
+import { plans, schedule, taskName, title } from '@/topics/plan/logic/plan';
+import type { PlanQuery } from '@/topics/plan/logic/plan';
 import type { TimeQuery } from '@/topics/time/logic/time';
 import { clockText, lengthText } from '@/topics/timer/logic/timer';
 import type { TimerQuery } from '@/topics/timer/logic/timer';
@@ -153,6 +157,15 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     });
   },
   games: ({ problem: p, show }: TileProps<GameQuery>) => show({ label: 'Game', value: <span className="text-base">{p.game === 'menu' ? 'Games' : GAMES[p.game].name}</span>, note: p.game === 'numbers' ? "Today's puzzle" : 'Play' }),
+  plan: ({ problem: p, q, show }: TileProps<PlanQuery>) => {
+    const today = dayOf(useNow(60_000));
+    const done = rounds.use();
+    const mine = plans.use().find((x) => p.kind === 'saved' && x.subject === p.subject);
+    if (!mine) return show({ label: 'Study plan', value: words(q) });
+    const next = schedule(mine, done, today).find((s) => !s.done);
+    const left = mine.test - today;
+    return show({ label: `${title(mine.subject)} ${mine.what} ${left < 0 ? 'is over' : left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`}`, value: left < 0 || !next ? 'Done' : next.day > today ? 'Done for today' : taskName(next.task), note: left >= 0 && next ? (next.day > today ? `Next: ${taskName(next.task)}` : 'Ten questions today') : undefined });
+  },
   practice: ({ problem: p, show }: TileProps<PracticeQuery>) => {
     const b = bests.use().find((x) => x.topic === p.topic);
     return show({ label: 'Practice', value: <span className="text-base">{p.topic ? nameOf(p.topic) : say('Math')}</span>, note: b ? `Best ${b.right} out of ${b.of}` : 'Ten questions' });

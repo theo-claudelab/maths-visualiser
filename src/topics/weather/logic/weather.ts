@@ -7,8 +7,26 @@ export interface WeatherQuery {
   place: string | null;
   /** Where an unfinished name is probably heading ("par" to Paris), if it isn't a place itself. */
   guess?: string;
+  /** A day to open on, counting from today (0). Only for days other than today. */
+  day?: number;
 }
-export function readWeather(input: string): WeatherQuery | null {
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/** Which day is meant, if one is: "tomorrow" is 1. The forecast goes up to 6 days ahead. */
+function dayIn(s: string, now: Date): { day: number; rest: string } {
+  const m = / ?\b(?:on |this |next )?(tomorrow|weekend|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/.exec(s);
+  if (!m) return { day: 0, rest: s };
+  const at = m[1] === 'tomorrow' ? 1 : m[1] === 'weekend' ? (now.getDay() === 0 ? 0 : 6 - now.getDay()) : (DAYS.indexOf(m[1]) - now.getDay() + 7) % 7;
+  return { day: at, rest: (s.slice(0, m.index) + s.slice(m.index + m[0].length)).trim() };
+}
+export function readWeather(input: string, now = new Date()): WeatherQuery | null {
+  const typed = input.trim().toLowerCase().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
+  const whole = readPlace(typed);
+  const { day, rest } = dayIn(typed, now);
+  if (rest === typed) return whole;
+  const without = /weather|forecast|temperature|rain|snow|sunny|cold|hot|sunrise|sunset/.test(rest) ? readPlace(rest) : null;
+  return without && { ...without, ...(day && { day }) };
+}
+function readPlace(input: string): WeatherQuery | null {
   const s = input.trim().toLowerCase().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
   // A city on its own: what it's like there now
   const bare = /^[a-z ]{4,}$/.test(s) ? exactPlace(s) : null;

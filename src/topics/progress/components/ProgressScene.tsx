@@ -48,6 +48,7 @@ export function ProgressScene() {
           <p className="text-sm text-muted">{rest.length ? 'Nothing stands out as weak. Keep going, or try a new topic.' : 'Do a round of practice and your weakest topics will show up here.'}</p>
         )}
       </Panel>
+      <button type="button" onClick={() => ask('my mistakes')} className="w-full rounded-2xl border border-line bg-surface/80 px-4 py-3 text-left text-sm hover:border-accent/50"><span className="font-medium">My mistakes</span> <span className="text-muted">· what keeps going wrong, and how to fix it</span></button>
       <Fortnight days={daily(all, now)} />
       {rest.length > weak.length && (
         <Panel title="Every topic you've tried">

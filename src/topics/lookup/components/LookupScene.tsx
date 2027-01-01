@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRemote } from '@/core/live/useRemote';
 import { AnswerLayout, Waiting } from '@/core/ui/Answer';
+import { Elsewhere } from '@/core/ui/Elsewhere';
 import { Panel, cx } from '@/core/ui/primitives';
 import { fetchArticles } from '../logic/lookup';
 
@@ -9,7 +10,7 @@ export function LookupScene({ problem: text }: { problem: string }) {
   // Which result is open, by title: a new search goes back to the first
   const [chosen, setChosen] = useState<string | null>(null);
   const articles = found.error ? undefined : found.data;
-  if (!articles) return <AnswerLayout><Waiting remote={found} what={`“${text}”`} /></AnswerLayout>;
+  if (!articles) return <AnswerLayout><Waiting remote={found} what={`“${text}”`} />{found.error && <Elsewhere q={text} />}</AnswerLayout>;
   const a = articles.find((x) => x.title === chosen) ?? articles[0];
   const others = articles.filter((x) => x !== a);
   return (
@@ -41,6 +42,7 @@ export function LookupScene({ problem: text }: { problem: string }) {
             Read more on Wikipedia
           </a>
         </article>
+        <Elsewhere q={text} small />
       </Panel>
     </AnswerLayout>
   );

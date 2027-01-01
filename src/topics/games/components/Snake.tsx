@@ -269,7 +269,7 @@ export function SnakeGame() {
   );
   if (full)
     return createPortal(
-      <div data-game role="dialog" aria-label="Snake" onTouchMove={(e) => e.stopPropagation()} className="fixed inset-0 z-50 flex touch-none flex-col justify-center bg-[#0f1512] select-none">{board}</div>,
+      <div data-game role="dialog" aria-label="Snake" onTouchMove={(e) => e.stopPropagation()} className="fixed inset-0 z-50 flex touch-none flex-col pt-[env(safe-area-inset-top)] justify-center bg-[#0f1512] select-none">{board}</div>,
       document.body,
     );
   return (

@@ -1,6 +1,8 @@
 import { say, by } from '@/core/region';
 import { log } from '@/core/log';
 import { storedList } from '@/core/stored';
+import { active, mistakes } from '@/topics/mistakes/logic/mistakes';
+import { SLIPS } from '@/topics/mistakes/logic/slips';
 import { weakest } from '@/topics/progress/logic/progress';
 
 export type Subject = 'Math' | 'Advanced math' | 'Science' | 'Computer science' | 'Languages' | 'English and social studies' | 'Society and arts';
@@ -86,9 +88,14 @@ export const MIXES: Skill[] = [
 ];
 /** Whatever's going worst at the moment, from the progress page. */
 const WEAKEST: Skill = { id: 'weakest', name: 'My weakest topics', also: 'weakest,weakest topics,my weak topics,weak topics,my weakest', subject: 'Math' };
-const ALL = [...MIXES, WEAKEST, ...SKILLS];
+/** Questions like ones that went wrong: all of them, or one kind of slip. */
+const MISSED: Skill[] = [{ id: 'mistakes', name: 'My mistakes', also: 'mistakes,past mistakes', subject: 'Math' }, ...Object.entries(SLIPS).map(([id, s]) => ({ id: `slip-${id}`, name: s.name, subject: 'Math' as const }))];
+/** The kind of slip a round is about: undefined for all of them, null for an ordinary round. */
+export const slipOf = (id: string): string | undefined | null => (id === 'mistakes' ? undefined : id.startsWith('slip-') ? id.slice(5) : null);
+const ALL = [...MIXES, WEAKEST, ...SKILLS, ...MISSED];
 /** The topics a round picks from. */
 export const topicsIn = (id: string) => {
+  if (slipOf(id) !== null) { const mine = SKILLS.filter((s) => active(mistakes.get()).some((m) => m.topic === s.id)); return mine.length ? mine : SKILLS.filter((s) => s.subject === 'Math'); }
   if (id === 'weakest') { const worst = weakest(log.get(), new Date()).map((s) => s.topic); const some = SKILLS.filter((s) => worst.includes(s.id)); return some.length ? some : SKILLS.filter((s) => s.subject === 'Math'); }
   const mix = MIXES.find((m) => m.id === id); return mix ? SKILLS.filter((s) => s.subject === mix.subject) : SKILLS.filter((s) => s.id === id); };
 
@@ -138,6 +145,10 @@ export const bests = storedList<Best>('practice-best', []);
 /** Questions that went wrong and haven't been put right yet, newest first. */
 export interface Weak { topic: string; q: string }
 export const weak = storedList<Weak>('practice-weak', []);
+
+/** Rounds finished, newest first: what a study plan goes by. */
+export interface Finished { topic: string; day: number; right: number; of: number }
+export const rounds = storedList<Finished>('practice-rounds', []);
 
 export const score = (s: Session) => s.asked.filter((a) => a.mark === 'right').length;
 export const finished = (s: Session) => s.asked.length >= s.length && s.asked.every((a) => a.mark);

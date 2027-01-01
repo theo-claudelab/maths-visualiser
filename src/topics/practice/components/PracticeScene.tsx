@@ -2,7 +2,7 @@ import { say } from '@/core/region';
 import { AnimatePresence, motion } from 'motion/react';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useAsk, useToggleKey } from '@/core/ask';
-import { record } from '@/core/log';
+import { dayOf, record } from '@/core/log';
 import { PracticeContext } from '@/core/practice';
 import type { CheckResult } from '@/core/steps/types';
 import { AnswerLayout } from '@/core/ui/Answer';
@@ -10,8 +10,11 @@ import { Verdict } from '@/core/ui/CheckBar';
 import { CheckIcon, XIcon } from '@/core/ui/icons';
 import { Rolling } from '@/core/ui/Rolling';
 import { Button, Panel, cx } from '@/core/ui/primitives';
+import { addMistake, mistakes, putRight, seedsFor } from '@/topics/mistakes/logic/mistakes';
+import { SLIPS, slipIn } from '@/topics/mistakes/logic/slips';
+import type { Slip } from '@/topics/mistakes/logic/slips';
 import { nextQuestion, open } from '../logic/bank';
-import { LENGTH, MIXES, SKILLS, bests, finished, nameOf, practiceQuestion, score, secondGo, sessions, weak } from '../logic/practice';
+import { LENGTH, MIXES, SKILLS, bests, finished, nameOf, practiceQuestion, rounds, score, secondGo, sessions, slipOf, weak } from '../logic/practice';
 import type { Asked, Mark, PracticeQuery, Session } from '../logic/practice';
 
 export function PracticeScene({ problem: { topic } }: { problem: PracticeQuery }) {
@@ -57,14 +60,17 @@ const store = (s: Session) => sessions.set([s, ...sessions.get().filter((x) => x
 
 function Round({ topic }: { topic: string }) {
   const s = sessions.use().find((x) => x.topic === topic);
-  const start = (next: Session = { topic, length: LENGTH, asked: [] }) => store({ ...next, asked: [nextQuestion(next)] });
+  const slip = slipOf(topic);
+  // A round on your mistakes is made from the questions that went wrong
+  const fresh = (): Session => ({ topic, length: LENGTH, asked: [], ...(slip !== null && { from: seedsFor(mistakes.get(), slip) }) });
+  const start = (next: Session = fresh()) => store({ ...next, asked: [nextQuestion(next)] });
   useToggleKey(() => !s && start(), !!s);
   if (!s)
     return (
       <AnswerLayout>
         <Panel className="py-10! text-center">
           <h2 className="text-2xl font-semibold">{nameOf(topic)}</h2>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-muted">Ten questions. Your first answer to each is the one that counts, and anything you got wrong before comes back.</p>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-muted">{slip === null ? 'Ten questions. Your first answer to each is the one that counts, and anything you got wrong before comes back.' : slip ? SLIPS[slip as Slip].tip : 'Ten new questions like the ones that went wrong. Two right answers and each one is sorted.'}</p>
           <Button variant="primary" className="mt-6" onClick={() => start()}>Start</Button>
         </Panel>
       </AnswerLayout>
@@ -76,11 +82,13 @@ function Round({ topic }: { topic: string }) {
       key={`${s.asked.length}:${at.q}`}
       s={s}
       asked={at}
-      onMark={(mark) => {
+      onMark={(mark, wrote, slipped) => {
         record(at.topic, mark === 'right');
         // Right means it can come off the list to go over again; wrong puts it on
         const rest = weak.get().filter((w) => w.q !== at.q && !(mark === 'right' && w.q === at.seed));
         weak.set(mark === 'wrong' ? [{ topic: at.topic, q: at.q }, ...rest].slice(0, 60) : rest);
+        if (mark === 'wrong') mistakes.set(addMistake(mistakes.get(), { q: at.q, topic: at.topic, slip: slipped, wrote }));
+        else if (at.seed) mistakes.set(putRight(mistakes.get(), at.seed));
         store({ ...s, asked: [...s.asked.slice(0, -1), { ...at, mark }] });
       }}
       onNext={() => {
@@ -89,6 +97,7 @@ function Round({ topic }: { topic: string }) {
         const was = bests.get().find((b) => b.topic === topic);
         // A round of only the hard ones isn't a fair score to compare
         if (!s.from && (!was || now.right > was.right)) bests.set([now, ...bests.get().filter((b) => b.topic !== topic)]);
+        rounds.set([{ ...now, day: dayOf(new Date()) }, ...rounds.get()].slice(0, 200));
         store({ ...s, done: true });
       }}
     />
@@ -100,11 +109,12 @@ const LETTERS: Record<string, string[]> = { spanish: ['á', 'é', 'í', 'ó', '�
 const WORDY = ['english', 'us-history', 'geography', 'biology', 'physics-terms', 'chemistry-terms', 'computer-science', 'government', 'economics', 'psychology', 'arts'];
 const SYMBOLS = ['²', '³', '√', 'π', '×', '≤', '≥', '°'];
 
-function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (m: Mark) => void; onNext: () => void }) {
+function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (m: Mark, wrote: string, slip: Slip | null) => void; onNext: () => void }) {
   const question = useMemo(() => open(asked.q, asked.topic), [asked.q, asked.topic]);
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<CheckResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [slip, setSlip] = useState<Slip | null>(null);
   const [working, setWorking] = useState(false);
   const box = useRef<HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
@@ -129,7 +139,9 @@ function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (
     const r = question.check(answer);
     setResult(r);
     setAttempt((a) => a + 1);
-    if (!asked.mark && (r.status === 'correct' || r.status === 'incorrect')) onMark(r.status === 'correct' ? 'right' : 'wrong');
+    const wrong = r.status === 'incorrect' ? slipIn(answer, question.check) : null;
+    setSlip(wrong);
+    if (!asked.mark && (r.status === 'correct' || r.status === 'incorrect')) onMark(r.status === 'correct' ? 'right' : 'wrong', answer.trim(), wrong);
   };
   const insert = (sym: string) => {
     const el = box.current;
@@ -172,11 +184,12 @@ function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (
               ))}
             </div>
             <Verdict result={result} attempt={attempt} />
+            {slip && result?.status === 'incorrect' && <p className="focus-in mt-2 text-sm"><span className="font-medium">{SLIPS[slip].spotted}</span> <span className="text-muted">{SLIPS[slip].tip}</span></p>}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <Button
                 variant="ghost"
                 onClick={() => {
-                  if (!asked.mark) onMark('wrong');
+                  if (!asked.mark) onMark('wrong', '', null);
                   setWorking((w) => !w);
                 }}
               >

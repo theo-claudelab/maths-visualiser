@@ -25,7 +25,7 @@ export function TimerDock({ hidden, onOpen }: { hidden: boolean; onOpen: (questi
     ...(stopwatch.since !== null ? [{ key: 'watch', ask: 'stopwatch', name: 'Stopwatch', text: clockText(elapsed(stopwatch, now) / 1000), done: false, paused: false, close: null }] : []),
   ];
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-wrap justify-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" role="region" aria-label="Timers">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-wrap justify-center gap-2 p-3 pb-[calc(0.75rem+var(--below)+env(safe-area-inset-bottom))]" role="region" aria-label="Timers">
       <AnimatePresence>
         {!hidden &&
           pills.map((p) => (

@@ -28,7 +28,7 @@ export function WeatherScene({ problem }: { problem: WeatherQuery }) {
   const ready = weather.data && !weather.error;
   return (
     <div className="cascade space-y-5">
-      {ready ? <Forecast key={weather.data!.at.name} w={weather.data!} stale={weather.stale} /> : <AnswerLayout><Waiting remote={weather} what="the weather" /></AnswerLayout>}
+      {ready ? <Forecast key={`${weather.data!.at.name}:${problem.day ?? 0}`} w={weather.data!} stale={weather.stale} open={problem.day ?? 0} /> : <AnswerLayout><Waiting remote={weather} what="the weather" /></AnswerLayout>}
       {!problem.place && !here && 'geolocation' in navigator && (
         <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
           {asking === 'refused' ? `Couldn't get your location. Type a place instead, like “weather in ${by('Boston', 'Leeds')}”.` : `Going by your time zone (${homeCity()}).`}
@@ -50,12 +50,12 @@ const dayName = (d: string, style: 'short' | 'long' = 'short') => new Date(`${d}
 /** How each kind of weather moves. */
 const skyOf = (icon: string) => (/☀/.test(icon) ? 'sky-sun' : /⛈|🌩/u.test(icon) ? 'sky-flash' : /🌧|🌦|🌨|❄/u.test(icon) ? 'sky-fall' : 'sky-drift');
 
-function Forecast({ w, stale }: { w: Weather; stale: boolean }) {
+function Forecast({ w, stale, open }: { w: Weather; stale: boolean; open: number }) {
   const clock = useNow();
   const [f, setF] = useStoredState('temp-f', !uk);
   const [show, setShow] = useState<Show>('temp');
   // 0 is the next 24 hours; the other days run midnight to midnight
-  const [chosen, setDay] = useState(0);
+  const [chosen, setDay] = useState(open);
   const i = Math.min(chosen, w.days.length - 1);
   const m = metric(f);
   const day = w.days[i];

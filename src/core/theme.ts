@@ -10,7 +10,7 @@ export const theme = (): Theme => (root().classList.contains('light') ? 'light' 
 export function setTheme(t: Theme) {
   root().classList.toggle('light', t === 'light');
   root().classList.toggle('dark', t === 'dark');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f4f4fa' : '#0d0e12');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#e4e4f6' : '#1c1d2d');
   try {
     localStorage.setItem('theme', t);
   } catch {
