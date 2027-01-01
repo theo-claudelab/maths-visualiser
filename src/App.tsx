@@ -114,10 +114,11 @@ export default function App() {
   const stuck = result.kind === 'error' && paused === input && searchable(input);
   // It would have been answered by something that's been switched off
   const without = useMemo(() => {
-    if (!stuck) return null;
+    // Looking it up picks up whatever's left, so that can be answering in its place
+    if (!stuck && !(matched && !held && result.module.id === 'lookup')) return null;
     const r = route(input, everything);
     return r.kind === 'match' && !topics.includes(r.module) ? r.module : null;
-  }, [stuck, input, topics]);
+  }, [stuck, matched, held, result, input, topics]);
   const past = useHistory();
   const beforeTexts = useMemo(() => past.map((p) => p.q), [past]);
   const pins = usePins();
@@ -240,6 +241,7 @@ export default function App() {
           <HistorySheet open={looking} onClose={() => setLooking(false)} onPick={(q) => (setInput(q), setLooking(false))} />
           </div>
           <AnimatePresence>
+            {without && !stuck && <TurnedOff topic={without} />}
             {reading && matched && !held && (
               <motion.div key="reading" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={SPRING} className="overflow-hidden">
                 <p role="status" className="flex flex-wrap items-center gap-x-2 px-4 pt-2 text-sm text-muted">
@@ -299,7 +301,7 @@ export default function App() {
           {stuck && (
             <motion.div key="stuck" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING_SOFT} style={{ paddingTop: headerHeight + 24 }} className="mx-auto max-w-2xl">
               {without ? (
-                <p role="status" className="mb-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted">{without.name} is turned off. <Button size="sm" onClick={() => setOn(without.id as Feature, true)}>Turn it on</Button></p>
+                <TurnedOff topic={without} />
               ) : (
                 <p role="status" className="mb-4 text-center text-sm text-muted">{result.message}</p>
               )}
@@ -464,4 +466,9 @@ function useScrollKeys(main: React.RefObject<HTMLElement | null>) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [main]);
+}
+
+/** What was asked belongs to something that's been switched off: say so, and offer it back. */
+function TurnedOff({ topic }: { topic: TopicModule }) {
+  return <p role="status" className="my-3 flex flex-wrap items-center justify-center gap-2 text-sm text-muted">{topic.name} is turned off. <Button size="sm" onClick={() => setOn(topic.id as Feature, true)}>Turn it on</Button></p>;
 }
