@@ -186,7 +186,7 @@ function Send({ r, items }: { r: Recipe; items: string[] }) {
           </motion.div>
         )}
       </AnimatePresence>
-      {state === 'failed' && <p role="alert" className="mt-2 text-sm text-warn">That didn't go through. Check your connection and try again.</p>}
+      {state === 'failed' && <p role="alert" className="mt-2 text-sm text-warn">That didn't go through. Check your connection, or try again later if sharing is down.</p>}
     </div>
   );
 }

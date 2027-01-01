@@ -34,10 +34,12 @@ const cache = () => getCache({ namespace: 'alerts' });
 
 // For trying things out on a computer, where there's no store to talk to
 const files = new Map<string, { text: string; tag: string }>();
+/** Read back compressed, a file's tag is marked as weak, and a weak one never matches when saving. */
+const strong = (tag: string) => tag.replace(/^W\//, '');
 async function readFile(path: string): Promise<{ text: string; tag: string } | null> {
   if (!process.env.VERCEL) return files.get(path) ?? null;
   const r = await get(path, { access: 'private', useCache: false });
-  return r?.statusCode === 200 ? { text: await new Response(r.stream).text(), tag: r.blob.etag } : null;
+  return r?.statusCode === 200 ? { text: await new Response(r.stream).text(), tag: strong(r.blob.etag) } : null;
 }
 /** Null if someone else has written it since `tag`, or it's there already and no tag was given. */
 async function writeFile(path: string, text: string, tag: string | null): Promise<string | null> {
@@ -74,7 +76,11 @@ async function change(fn: (b: Book) => boolean): Promise<Book> {
     const next = structuredClone(book);
     if (!fn(next)) return book;
     const saved = await writeFile(BOOK, JSON.stringify(next), tag);
-    if (!saved) continue;
+    if (!saved) {
+      // So that two at once don't keep getting in each other's way
+      await new Promise((ok) => setTimeout(ok, 50 + Math.random() * 250 * (go + 1)));
+      continue;
+    }
     await cache().set('book', { book: next, tag: saved } satisfies Held, { ttl: KEEP });
     return next;
   }
@@ -238,6 +244,17 @@ async function remindAll(sure: boolean): Promise<number> {
 }
 
 const HOP = 12 * 3600_000;
+/** More than it should ever need in a day. However wrong something goes, it stops here. */
+const MOST_WAKES = 250;
+/** Leaves a message for later. `name` is the same for everyone who wants the same one, and the queue keeps only the first. */
+async function leave(at: number, soon: boolean, name: string): Promise<void> {
+  const today = `wakes:${new Date().toISOString().slice(0, 10)}`;
+  const n = Number((await cache().get(today)) ?? 0);
+  if (n >= MOST_WAKES) return void console.error('alerts plan: enough for today');
+  await cache().set(today, n + 1, { ttl: 86_400 });
+  const wait = Math.max(1, Math.ceil((at - Date.now()) / 1000));
+  await enqueue('wake', { soon }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: name });
+}
 /** Leaves a message for the next time there's something to do, unless there's one waiting that'll come sooner. */
 async function plan(book?: Book): Promise<void> {
   const now = Date.now();
@@ -248,22 +265,30 @@ async function plan(book?: Book): Promise<void> {
   if (!times.length || !process.env.VERCEL) return;
   // A far one is reached in hops
   const first = Math.min(now + HOP, times.reduce((a, b) => Math.min(a, b)));
-  // One that should have gone already means something's going wrong, so it's given a while, and everyone who finds it
-  // names the same minute: the queue keeps only one message for each. Without that they'd set each other off for ever.
+  // One that should have gone already is given a while, so a fault can't have messages setting each other off
   const next = first > now + 15_000 ? first : (Math.floor(now / 60_000) + 2) * 60_000;
   const waiting = Number((await cache().get('wake')) ?? 0);
   if (waiting > now && waiting <= next) return;
-  const wait = Math.ceil((next - now) / 1000);
-  await enqueue('wake', { soon: all.some((d) => d.soon?.some((s) => s.at <= next)) }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
-  await cache().set('wake', next, { ttl: wait + 60 });
+  await leave(next, all.some((d) => d.soon?.some((s) => s.at <= next)), `wake-${Math.round(next / 1000)}`);
+  await cache().set('wake', next, { ttl: Math.ceil((next - now) / 1000) + 60 });
 }
-/** Does whatever's due, and sees to it that there's a next time. */
+interface Rest { until: number; times: number }
+/** Does whatever's due, and sees to it that there's a next time. After a fault it leaves the store alone for a while, longer each time. */
 async function wake(sure: boolean) {
+  const rest = (await cache().get('rest')) as Rest | null | undefined;
+  if (rest && rest.until > Date.now()) return { looked: false, resting: true };
   try {
     const reminded = await remindAll(sure);
-    return { ...(await checkAll()), reminded };
-  } finally {
+    const done = { ...(await checkAll()), reminded };
+    if (rest) await cache().set('rest', null, { ttl: 1 });
     await plan().catch((e: unknown) => console.error('alerts plan', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
+    return done;
+  } catch (e) {
+    const times = (rest?.times ?? 0) + 1;
+    const until = Date.now() + Math.min(HOP, 15 * 60_000 * 2 ** (times - 1));
+    await cache().set('rest', { until, times } satisfies Rest, { ttl: 2 * 86_400 });
+    if (process.env.VERCEL) await leave(until + 1000, true, `rest-${Math.ceil(until / 900_000)}`).catch(() => {});
+    throw e;
   }
 }
 function readSoon(x: unknown): Soon[] | null {
@@ -290,7 +315,8 @@ const pass = async () => createHash('sha256').update(`wake ${(await keys()).priv
  */
 export async function rouse(soon: boolean): Promise<void> {
   const r = await fetch(`${SITE}/api/alerts`, { headers: { 'user-agent': 'Asyou/1.0', ...(soon && { 'x-wake': await pass() }) }, signal: AbortSignal.timeout(50_000) });
-  if (!r.ok) throw new Error(`wake ${r.status}`);
+  // A 503 from there has already seen to trying again. Anything else didn't get that far.
+  if (!r.ok && r.status !== 503) throw new Error(`wake ${r.status}`);
 }
 export async function GET(request: Request): Promise<Response> {
   try {

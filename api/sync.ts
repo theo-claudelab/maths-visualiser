@@ -19,7 +19,7 @@ const path = (id: string) => `sync/${id}`;
 const blobs: Store = {
   async read(id) {
     const r = await get(path(id), { access: 'private', useCache: false });
-    return r?.statusCode === 200 ? { data: await new Response(r.stream).text(), tag: r.blob.etag } : null;
+    return r?.statusCode === 200 ? { data: await new Response(r.stream).text(), tag: r.blob.etag.replace(/^W\//, '') } : null; // a weak tag, as it has when it came compressed, never matches when saving
   },
   async write(id, data, tag) {
     try {

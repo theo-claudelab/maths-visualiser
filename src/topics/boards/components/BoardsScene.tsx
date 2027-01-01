@@ -69,7 +69,7 @@ function StartStudy() {
       <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Study with friends</h2>
       <p className="mx-auto mt-2 max-w-sm text-sm text-balance text-muted">{all.length ? 'Choose a set of flashcards. Send the link, and you’ll see each other’s streaks.' : 'Make a set of flashcards first. Then send it with a link, and see each other’s streaks.'}</p>
       <div className="mx-auto mt-5 flex max-w-sm flex-col gap-2">{all.length ? all.slice(0, 12).map((d) => <Button key={d.id} className="h-12! justify-between!" disabled={state === 'busy' || tooLong(d)} onClick={() => void go(d)}><span className="truncate">{d.name}</span><span className="text-xs text-muted">{tooLong(d) ? 'Too long to share' : `${d.cards.length} cards`}</span></Button>) : <Button variant="primary" className="h-12!" onClick={() => ask(deckQuestion(null))}>Make some flashcards</Button>}</div>
-      {state === 'failed' && <p role="alert" className="mt-3 text-sm text-warn">That didn't go through. Check your connection and try again.</p>}
+      {state === 'failed' && <p role="alert" className="mt-3 text-sm text-warn">That didn't go through. Check your connection, or try again later if sharing is down.</p>}
     </Panel>
   );
 }
@@ -105,7 +105,7 @@ function Start({ name: first, what, league }: { name: string; what?: Starter; le
         <input aria-label="Name of the board" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="Family" className={`${BOX} h-12 flex-1`} />
         <Button type="submit" variant="primary" className="h-12!" disabled={!name.trim() || busy}>{busy ? 'Starting…' : 'Start it'}</Button>
       </form>
-      {wrong && <p role="alert" className="mt-3 text-sm text-warn">That didn't go through. Check your connection and try again.</p>}
+      {wrong && <p role="alert" className="mt-3 text-sm text-warn">That didn't go through. Check your connection, or try again later if sharing is down.</p>}
     </Panel>
   );
 }
