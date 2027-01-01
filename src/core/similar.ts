@@ -23,9 +23,12 @@ export function similarQuestion(input: string, topics: TopicModule[], rand: () =
   const steps = stepsOf(original.problem);
   const shape = shapeOf(steps);
   const start = performance.now();
-  for (let attempt = 0; attempt < 600 && performance.now() - start < 400; attempt++) {
+  for (let attempt = 0; attempt < 600; attempt++) {
+    // How much of its tries or its time is used up, whichever is more: a slow phone only gets through a few
+    const used = Math.max(attempt / 600, (performance.now() - start) / 400);
+    if (used >= 1) break;
     // First insist on an answer of the same shape; if that's rare (sin 30 is exact, sin 37 isn't), settle for the same method
-    const strict = attempt < 300;
+    const strict = used < 0.5;
     const written = module.similar?.(original.problem, input, rand);
     const custom = written && sayQuestion(written);
     const candidate = custom ?? nudgeNumbers(input, rand);
@@ -43,8 +46,8 @@ export function similarQuestion(input: string, topics: TopicModule[], rand: () =
       continue;
     }
     const s = stepsOf(r.problem);
-    // Last resort (the last few attempts): the same topic will do, even if the method changes a little
-    if (attempt >= 500 || (s.length === steps.length && (!strict || shapeOf(s) === shape))) {
+    // Last resort (towards the end): the same topic will do, even if the method changes a little
+    if (used >= 0.8 || (s.length === steps.length && (!strict || shapeOf(s) === shape))) {
       if (stillOurs(candidate)) return candidate;
     }
   }

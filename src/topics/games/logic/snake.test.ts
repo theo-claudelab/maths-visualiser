@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, ROWS, newSnake, step, turn } from './snake';
 import { pieces } from './snake-draw';
+import { TALL, WIDE, newSnake, step, turn } from './snake';
+
+const { cols: COLS, rows: ROWS } = WIDE;
 
 describe('snake', () => {
   it('grows and scores when it eats', () => {
@@ -53,5 +55,12 @@ describe('snake', () => {
     s.dir = 'left';
     expect(step(s)).toBe('ate');
     expect(s.over).toBe('won');
+  });
+  it('has an upright board for phones', () => {
+    const s = newSnake(false, TALL);
+    for (let i = 0; i < 4; i++) step(s);
+    expect([s.score, s.cells[0].x]).toEqual([1, 8]);
+    step(s), step(s);
+    expect(step(s)).toBe('waiting');
   });
 });

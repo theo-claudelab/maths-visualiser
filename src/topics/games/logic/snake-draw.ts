@@ -1,5 +1,5 @@
-import { COLS, ROWS, STEP } from './snake';
-import type { Cell, Snake, Way } from './snake';
+import { STEP } from './snake';
+import type { Cell, Size, Snake, Way } from './snake';
 
 /** The look of Snake Plus (github.com/theo-claudelab/snake): its board, its snake and its food, redrawn for the small version. */
 export const COLORS = { blue: '#5b8cff', green: '#4cc35b', purple: '#9b6bff', pink: '#ff6fb1', orange: '#ff9838', yellow: '#f2cd3f', teal: '#27c2b0', red: '#ff4d6d' };
@@ -18,24 +18,24 @@ function mix(hex: string, to: number, f: number): string {
 }
 
 /** The checkerboard, with soft light from the top and darker corners. Everything is in squares, so scale first. */
-export function drawBoard(g: G, wrap: boolean) {
+export function drawBoard(g: G, { cols, rows }: Size, wrap: boolean) {
   g.fillStyle = '#18241d';
-  g.fillRect(0, 0, COLS, ROWS);
+  g.fillRect(0, 0, cols, rows);
   g.fillStyle = '#1f2f26';
-  for (let y = 0; y < ROWS; y++) for (let x = y % 2; x < COLS; x += 2) g.fillRect(x, y, 1, 1);
-  const d = Math.hypot(COLS, ROWS);
+  for (let y = 0; y < rows; y++) for (let x = y % 2; x < cols; x += 2) g.fillRect(x, y, 1, 1);
+  const d = Math.hypot(cols, rows);
   const wash = (x: number, y: number, r0: number, r1: number, from: string, to: string) => {
     const gr = g.createRadialGradient(x, y, r0, x, y, r1);
     gr.addColorStop(0, from);
     gr.addColorStop(1, to);
     g.fillStyle = gr;
-    g.fillRect(0, 0, COLS, ROWS);
+    g.fillRect(0, 0, cols, rows);
   };
-  wash(COLS / 2, ROWS * 0.3, 0, d * 0.55, 'rgba(190,255,215,.09)', 'rgba(190,255,215,0)');
-  wash(COLS / 2, ROWS / 2, d * 0.28, d * 0.62, 'rgba(0,0,0,0)', 'rgba(0,0,0,.34)');
+  wash(cols / 2, rows * 0.3, 0, d * 0.55, 'rgba(190,255,215,.09)', 'rgba(190,255,215,0)');
+  wash(cols / 2, rows / 2, d * 0.28, d * 0.62, 'rgba(0,0,0,0)', 'rgba(0,0,0,.34)');
   if (!wrap) return;
   // Open edges glow
-  for (const [x, y, w, h, x1, y1] of [[0, 0, 1, ROWS, 1, 0], [COLS, 0, -1, ROWS, COLS - 1, 0], [0, 0, COLS, 1, 0, 1], [0, ROWS, COLS, -1, 0, ROWS - 1]]) {
+  for (const [x, y, w, h, x1, y1] of [[0, 0, 1, rows, 1, 0], [cols, 0, -1, rows, cols - 1, 0], [0, 0, cols, 1, 0, 1], [0, rows, cols, -1, 0, rows - 1]]) {
     const gr = g.createLinearGradient(x, y, x1, y1);
     gr.addColorStop(0, 'rgba(91,140,255,.32)');
     gr.addColorStop(1, 'rgba(91,140,255,0)');

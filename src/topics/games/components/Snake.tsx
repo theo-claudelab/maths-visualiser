@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStoredState } from '@/core/ui/hooks';
+import { XIcon } from '@/core/ui/icons';
 import { Segmented, cx } from '@/core/ui/primitives';
-import { COLS, ROWS, newSnake, step, turn } from '../logic/snake';
+import { TALL, WIDE, newSnake, step, turn } from '../logic/snake';
 import type { Way } from '../logic/snake';
 import { COLORS, CRUMBS, FOODS, drawBoard, drawFood, drawSnake, nearFood } from '../logic/snake-draw';
 import type { Color, Food } from '../logic/snake-draw';
@@ -22,22 +24,33 @@ export function SnakeGame() {
   const [phase, setPhase] = useState<Phase>('ready');
   const [score, setScore] = useState(0);
   const [record, setRecord] = useState(false);
-  const key = `${look.speed}-${look.edges}`;
+  // On a touch screen it takes over the whole screen while you play
+  const [touch] = useState(() => matchMedia('(pointer: coarse)').matches);
+  const [size] = useState(() => (touch && innerWidth < 600 && innerWidth < innerHeight ? TALL : WIDE));
+  const [full, setFull] = useState(false);
+  const key = `${look.speed}-${look.edges}${size === TALL ? '-tall' : ''}`;
   const best = bests[key] ?? 0;
   const canvas = useRef<HTMLCanvasElement>(null);
   // What changes every frame stays out of React
-  const game = useRef({ s: newSnake(look.edges === 'open'), was: 'right' as Way, since: 0, crumbs: [] as { x: number; y: number; vx: number; vy: number; age: number }[], mouth: 0, over: 0, born: 0 });
+  const game = useRef({ s: newSnake(look.edges === 'open', size), was: 'right' as Way, since: 0, crumbs: [] as { x: number; y: number; vx: number; vy: number; age: number }[], mouth: 0, over: 0, born: 0 });
   const now = useRef({ look, phase, best, key });
   now.current = { look, phase, best, key };
 
   const reset = (edges = look.edges) => {
-    game.current = { s: newSnake(edges === 'open'), was: 'right', since: 0, crumbs: [], mouth: 0, over: 0, born: performance.now() };
+    game.current = { s: newSnake(edges === 'open', size), was: 'right', since: 0, crumbs: [], mouth: 0, over: 0, born: performance.now() };
     setScore(0);
     setRecord(false);
   };
+  const play = () => {
+    setPhase('playing');
+    if (!touch) return;
+    setFull(true);
+    // Puts the phone's keyboard away
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
   const start = () => {
     if (phase === 'over') reset();
-    setPhase('playing');
+    play();
   };
   const steer = (way: Way) => {
     // A moment to see what happened, so a last-second turn doesn't start another game
@@ -46,7 +59,7 @@ export function SnakeGame() {
       reset();
     }
     // It sets off on the first turn
-    if (phase !== 'playing') setPhase('playing');
+    if (phase !== 'playing') play();
     turn(game.current.s, way);
   };
   const change = (next: Partial<Look>) => {
@@ -104,13 +117,13 @@ export function SnakeGame() {
       at = { ...at, x: t.clientX, y: t.clientY, way };
     };
     const up = (e: TouchEvent) => { if ([...e.changedTouches].some((t) => t.identifier === at?.id)) at = null; };
-    document.addEventListener('touchstart', down, { passive: true });
-    document.addEventListener('touchmove', move, { passive: false });
+    document.addEventListener('touchstart', down, { passive: true, capture: true });
+    document.addEventListener('touchmove', move, { passive: false, capture: true });
     document.addEventListener('touchend', up);
     document.addEventListener('touchcancel', up);
     return () => {
-      document.removeEventListener('touchstart', down);
-      document.removeEventListener('touchmove', move);
+      document.removeEventListener('touchstart', down, true);
+      document.removeEventListener('touchmove', move, true);
       document.removeEventListener('touchend', up);
       document.removeEventListener('touchcancel', up);
     };
@@ -157,15 +170,15 @@ export function SnakeGame() {
       }
       const width = el.clientWidth;
       const dpr = Math.min(3, window.devicePixelRatio || 1);
-      const cell = Math.round((width * dpr) / COLS);
+      const cell = Math.round((width * dpr) / size.cols);
       if (!cell) return;
       const need = `${cell}|${l.edges}`;
       if (drawn !== need) {
         drawn = need;
-        for (const c of [el, board]) [c.width, c.height] = [cell * COLS, cell * ROWS];
+        for (const c of [el, board]) [c.width, c.height] = [cell * size.cols, cell * size.rows];
         const b = board.getContext('2d')!;
         b.scale(cell, cell);
-        drawBoard(b, l.edges === 'open');
+        drawBoard(b, size, l.edges === 'open');
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(board, 0, 0);
@@ -194,43 +207,15 @@ export function SnakeGame() {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, []);
+    // Filling the screen makes a new canvas
+  }, [full]);
 
-  return (
-    <div className="mx-auto w-full" style={{ maxWidth: 'min(42rem, max(20rem, calc((100dvh - 21.5rem) * 1.12)))' }}>
-      <div className="overflow-hidden rounded-3xl border border-line bg-[#16201b] text-[#e6efe9] shadow-xl shadow-black/20">
-        <div className="flex h-12 items-center gap-5 px-4 text-lg font-bold tabular-nums">
-          <span className="flex items-center gap-2" aria-label={`Score ${score}`}><FoodIcon food={look.food} />{score}</span>
-          <span className="flex items-center gap-2" aria-label={`Best ${Math.max(best, score)}`}><Trophy />{Math.max(best, score)}</span>
-          {(phase === 'playing' || phase === 'paused') && (
-            <button type="button" aria-label={phase === 'playing' ? 'Pause' : 'Carry on'} onClick={(e) => { e.currentTarget.blur(); setPhase(phase === 'playing' ? 'paused' : 'playing'); }} className="ml-auto flex size-9 items-center justify-center rounded-xl text-[#8aa094] hover:text-white">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden>{phase === 'playing' ? <path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /> : <path d="M4 2l10 6-10 6z" />}</svg>
-            </button>
-          )}
-        </div>
-        <div data-game className="relative touch-none select-none">
-          <canvas ref={canvas} role="img" aria-label={`Snake board. Score ${score}.`} className="block w-full" style={{ aspectRatio: `${COLS} / ${ROWS}` }} />
-          {phase !== 'playing' && (
-            <div className={cx('absolute inset-0 flex flex-col items-center px-4 text-center', phase === 'ready' ? 'justify-end pb-[9%]' : 'justify-center bg-[#0b100d]/65')}>
-              {phase === 'over' && (
-                <>
-                  <p role="status" className="text-3xl font-bold">{game.current.s.over === 'won' ? 'You filled the board!' : record ? 'New best!' : 'Game over'}</p>
-                  <p className="mt-1 mb-5 text-[#a9bdb1]">You got {score}</p>
-                </>
-              )}
-              {phase === 'paused' && <p className="mb-5 text-3xl font-bold">Paused</p>}
-              <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded-2xl bg-[#4cc35b] px-7 py-2.5 font-bold text-[#0b1a10] shadow-lg shadow-black/30">{phase === 'ready' ? 'Play' : phase === 'paused' ? 'Carry on' : 'Play again'}</button>
-              {phase === 'ready' && <p className="mt-3 text-sm text-[#a9bdb1]"><span className="pointer-coarse:hidden">or press an arrow key</span><span className="hidden pointer-coarse:inline">or swipe to set off</span></p>}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+  const options = (
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
         <div role="radiogroup" aria-label="Snake color" className="flex">
           {(Object.keys(COLORS) as Color[]).map((c) => (
             <button key={c} type="button" role="radio" aria-checked={look.color === c} aria-label={c} title={c} onClick={() => { change({ color: c }); }} className="flex size-9 items-center justify-center rounded-full">
-              <span className={cx('size-6 rounded-full', look.color === c && 'ring-2 ring-fg ring-offset-2 ring-offset-bg')} style={{ background: COLORS[c] }} />
+              <span className={cx('size-6 rounded-full', look.color === c && 'ring-2 ring-current ring-offset-2 ring-offset-transparent')} style={{ background: COLORS[c] }} />
             </button>
           ))}
         </div>
@@ -244,6 +229,53 @@ export function SnakeGame() {
         <Segmented<Speed> size="sm" label="Speed" value={look.speed} onChange={(speed) => change({ speed })} options={[{ value: 'slow', label: 'Slow' }, { value: 'normal', label: 'Normal' }, { value: 'fast', label: 'Fast' }]} />
         <Segmented<Edges> size="sm" label="Edges" value={look.edges} onChange={(edges) => change({ edges })} options={[{ value: 'walls', label: 'Walls' }, { value: 'open', label: 'Open edges' }]} />
       </div>
+  );
+  const board = (
+      <div
+      className={cx('overflow-hidden bg-[#16201b] text-[#e6efe9]', full ? 'mx-auto' : 'rounded-3xl border border-line shadow-xl shadow-black/20')}
+      style={full ? { width: `min(100vw, calc((100dvh - 3rem) * ${size.cols / size.rows}))` } : undefined}
+    >
+        <div className="flex h-12 items-center gap-5 px-4 text-lg font-bold tabular-nums">
+          <span className="flex items-center gap-2" aria-label={`Score ${score}`}><FoodIcon food={look.food} />{score}</span>
+          <span className="flex items-center gap-2" aria-label={`Best ${Math.max(best, score)}`}><Trophy />{Math.max(best, score)}</span>
+          <span className="ml-auto" />
+          {(phase === 'playing' || phase === 'paused') && (
+            <button type="button" aria-label={phase === 'playing' ? 'Pause' : 'Carry on'} onClick={(e) => { e.currentTarget.blur(); setPhase(phase === 'playing' ? 'paused' : 'playing'); }} className="flex size-10 items-center justify-center rounded-xl text-[#8aa094] hover:text-white">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden>{phase === 'playing' ? <path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z" /> : <path d="M4 2l10 6-10 6z" />}</svg>
+            </button>
+          )}
+          {full && phase !== 'playing' && (
+            <button type="button" aria-label="Back to the page" onClick={() => { setFull(false); if (phase === 'over') reset(), setPhase('ready'); }} className="-ml-3 flex size-10 items-center justify-center rounded-xl text-[#8aa094]"><XIcon size={20} /></button>
+          )}
+        </div>
+        <div data-game className="relative touch-none select-none">
+          <canvas ref={canvas} role="img" aria-label={`Snake board. Score ${score}.`} className="block w-full" style={{ aspectRatio: `${size.cols} / ${size.rows}` }} />
+          {phase !== 'playing' && (
+            <div className={cx('absolute inset-0 flex flex-col items-center px-4 text-center', phase !== 'ready' || full ? 'bg-[#0b100d]/65' : '', size === TALL && !full ? 'justify-start pt-[20%]' : phase === 'ready' && !full ? 'justify-end pb-[9%]' : 'justify-center')}>
+              {phase === 'over' && (
+                <>
+                  <p role="status" className="text-3xl font-bold">{game.current.s.over === 'won' ? 'You filled the board!' : record ? 'New best!' : 'Game over'}</p>
+                  <p className="mt-1 mb-5 text-[#a9bdb1]">You got {score}</p>
+                </>
+              )}
+              {phase === 'paused' && <p className="mb-5 text-3xl font-bold">Paused</p>}
+              <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded-2xl bg-[#4cc35b] px-7 py-2.5 font-bold text-[#0b1a10] shadow-lg shadow-black/30">{phase === 'ready' ? 'Play' : phase === 'paused' ? 'Carry on' : 'Play again'}</button>
+              {phase === 'ready' && <p className="mt-3 text-sm text-[#a9bdb1]"><span className="pointer-coarse:hidden">or press an arrow key</span><span className="hidden pointer-coarse:inline">or swipe to set off</span></p>}
+              {full && <div className="mt-8">{options}</div>}
+            </div>
+          )}
+        </div>
+      </div>
+  );
+  if (full)
+    return createPortal(
+      <div data-game role="dialog" aria-label="Snake" onTouchMove={(e) => e.stopPropagation()} className="fixed inset-0 z-50 flex touch-none flex-col justify-center bg-[#0f1512] select-none">{board}</div>,
+      document.body,
+    );
+  return (
+    <div className={size === TALL ? '-mx-2' : 'mx-auto w-full'} style={size === TALL ? undefined : { maxWidth: 'min(42rem, max(20rem, calc((100dvh - 21.5rem) * 1.12)))' }}>
+      {board}
+      <div className="mt-4">{options}</div>
     </div>
   );
 }
