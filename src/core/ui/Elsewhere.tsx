@@ -1,3 +1,4 @@
+import { inTheoWeb } from '@/topics/theoweb/logic/theoweb';
 import { cx } from './primitives';
 
 const on = (where: string) => (q: string) => where + encodeURIComponent(q);
@@ -6,6 +7,7 @@ const MORE: [string, (q: string) => string][] = [
   ['Wikipedia', on('https://en.wikipedia.org/w/index.php?search=')],
   ['Bing', on('https://www.bing.com/search?q=')],
   ['Maps', on('https://www.openstreetmap.org/search?query=')],
+  ['TheoWeb', inTheoWeb],
 ];
 
 /** Whether it's worth searching the web for: words, rather than half a sum. */

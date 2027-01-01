@@ -4,8 +4,12 @@ import { useRemote } from '@/core/live/useRemote';
 import { LOCALE } from '@/core/region';
 import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
 import { Elsewhere } from '@/core/ui/Elsewhere';
+import { useStoredState } from '@/core/ui/hooks';
 import { Button, Panel, Segmented, cx } from '@/core/ui/primitives';
 import { SeriesChart } from '@/core/viz/SeriesChart';
+import { coinSymbol, inTape } from '@/topics/tape/logic/ask';
+import { sums } from '@/topics/tape/logic/portfolio';
+import { useTape } from '@/topics/tape/logic/useTape';
 import { coins, fetchCoin, fetchCoinHistory, fetchCoins, fetchShare, price, shares } from '../logic/stocks';
 import type { Quote, Range, StockQuery } from '../logic/stocks';
 
@@ -37,10 +41,25 @@ function One({ problem: p }: { problem: Exclude<StockQuery, { kind: 'board' }> }
         note={<><Moved from={d.before} to={d.price} currency={index ? undefined : d.currency} /> {d.since}{p.count !== null && `, ${show(d.price)} each`}</>}
       />
       <Facts items={d.facts.filter((f): f is [string, number, ('money' | 'count')?] => f[1] !== null).map(([label, v, as]) => ({ label, value: as === 'count' ? v.toLocaleString(LOCALE, v > 1e6 ? { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 1 } : {}) : show(v) }))} />
+      <InTape symbol={p.kind === 'coin' ? coinSymbol(d.symbol) : d.symbol} />
       <p className="text-center text-xs text-balance text-muted">
         As of {when}, from {p.kind === 'coin' ? 'CoinGecko' : 'Yahoo Finance and up to 15 minutes behind'}. Just information, not advice on what to buy.
       </p>
     </AnswerLayout>
+  );
+}
+
+/** What you have of it in TAPE, if that's linked, and the way to its page there. */
+function InTape({ symbol }: { symbol: string | null }) {
+  const { link, snap } = useTape(60);
+  const [hidden] = useStoredState('tape-hidden', false);
+  if (!symbol) return null;
+  const mine = link && snap ? sums(snap.kept.portfolios, snap.prices).rows.find((r) => r.symbol === symbol) : undefined;
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+      {mine && !hidden && <span>You have <b className="font-semibold tabular-nums">{mine.shares.toLocaleString(LOCALE, { maximumFractionDigits: 4 })}</b>{mine.value !== null && <>, worth <b className="font-semibold tabular-nums">{price(mine.value, 'USD', LOCALE)}</b></>}</span>}
+      <a href={inTape(symbol)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-3.5 font-medium hover:border-accent/50 hover:text-accent">Open in TAPE</a>
+    </div>
   );
 }
 

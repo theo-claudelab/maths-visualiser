@@ -1,0 +1,123 @@
+/* TAPE's own look: a green screen, whatever theme the rest of the page is in */
+.tape {
+  --t-fg: #cfe3d6;
+  --t-dim: #87a294;
+  --t-line: #1b2723;
+  --t-up: #3dff9a;
+  --t-down: #ff6273;
+  --t-amber: #ffb547;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--t-line);
+  border-radius: 1.25rem;
+  background: #070a09;
+  color: var(--t-fg);
+  color-scheme: dark;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+}
+.tape::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 3px);
+}
+.tape-logo {
+  font-family: 'VT323', ui-monospace, monospace;
+  font-size: 2.1rem;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  color: var(--t-up);
+  text-shadow: 0 0 12px rgb(61 255 154 / 0.45);
+}
+.tape-logo i {
+  display: inline-block;
+  width: 0.38em;
+  height: 0.62em;
+  background: currentColor;
+  animation: tape-blink 1.05s steps(1) infinite;
+}
+@keyframes tape-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.tape-big {
+  font-family: 'VT323', ui-monospace, monospace;
+  font-size: clamp(3.25rem, 17vw, 5rem);
+  line-height: 0.95;
+  text-shadow: 0 0 18px rgb(207 227 214 / 0.25);
+}
+.tape .dim { color: var(--t-dim); }
+.tape .up { color: var(--t-up); }
+.tape .down { color: var(--t-down); }
+.tape .head { font-size: 0.75rem; letter-spacing: 0.14em; color: var(--t-dim); }
+.tape-btn {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #2a3b35;
+  padding: 0 0.85rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: var(--t-fg);
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.tape-btn:hover,
+.tape-btn[aria-pressed='true'],
+.tape-btn[aria-selected='true'] {
+  border-color: var(--t-up);
+  color: var(--t-up);
+}
+.tape-btn.solid {
+  border-color: var(--t-up);
+  background: var(--t-up);
+  color: #04140b;
+  font-weight: 600;
+}
+.tape-btn:disabled { opacity: 0.45; }
+.tape input {
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid #2a3b35;
+  background: #0b100e;
+  padding: 0 0.75rem;
+  font-size: 1rem; /* smaller makes iPhones zoom in */
+  color: var(--t-fg);
+  outline: none;
+}
+.tape input:focus { border-color: var(--t-up); }
+.tape-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid var(--t-line);
+  padding: 0.7rem 0;
+  text-align: left;
+}
+.tape-row:hover b { color: var(--t-up); }
+.tape-bar {
+  display: block;
+  height: 2px;
+  margin-top: 0.35rem;
+  background: var(--t-up);
+  opacity: 0.55;
+  transform-origin: left;
+  animation: tape-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes tape-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.tape-up, .tape-down { animation: tape-up 0.9s ease-out; }
+.tape-down { animation-name: tape-down; }
+@keyframes tape-up { from { background: rgb(61 255 154 / 0.28); } }
+@keyframes tape-down { from { background: rgb(255 79 98 / 0.28); } }
+@media (prefers-reduced-motion: reduce) {
+  .tape-logo i, .tape-bar, .tape-up, .tape-down { animation: none; }
+}
