@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AddOnError, fill, fillAddress, match, pack, readAddOn, sites, unpack } from './addons/logic/addon';
-import { READY } from './addons/logic/store';
+import { AddOnError, fill, fillAddress, looksPrivate, match, pack, picture, readAddOn, sites, unpack } from './addons/logic/addon';
+import { READY, check } from './addons/logic/store';
 import { mergeBoards, readBoard, sameBoard, stamp, tally, trim } from './boards/logic/board';
 import type { Board, Item } from './boards/logic/board';
 import { readBoardQuery } from './boards/logic/store';
@@ -153,10 +153,10 @@ describe('add-ons', () => {
     expect(unpack(pack(a))).toEqual(a);
   });
   it('must have a word of its own, so it cannot see everything typed', () => {
-    for (const when of ['{x}', 'a {x}', '{x} {y}', '? {x}']) expect(wrong({ answers: [{ when: [when], value: 'x' }] })).toThrow(AddOnError);
+    for (const when of ['{x}', 'a {x}', '{x} {y}', '? {x}', 'what is {x}', "what's the {x}", 'how many {x}', 'search for {x}', 'who {x}']) expect(wrong({ answers: [{ when: [when], value: 'x' }] })).toThrow(AddOnError);
   });
   it('only goes to fixed https sites', () => {
-    for (const ask of ['http://a.com', 'https://{x}.com/', 'https://a.com{x}', 'https://a.com@b.com/', 'javascript:alert(1)', '//a.com', 'https://']) expect(wrong({ answers: [{ when: ['dogs {x}'], value: 'x', ask }] })).toThrow(AddOnError);
+    for (const ask of ['http://a.com', 'https://{x}.com/', 'https://a.com{x}', 'https://a.com@b.com/', 'javascript:alert(1)', '//a.com', 'https://', 'https://192.168.1.1/', 'https://localhost/', 'https://router.local/', 'https://a.com:8080/', 'https://аpple.com/', 'https://xn--pple-43d.com/']) expect(wrong({ answers: [{ when: ['dogs {x}'], value: 'x', ask }] })).toThrow(AddOnError);
     expect(wrong({ answers: [{ when: ['dogs {x}'], value: 'x', page: 'data:text/html,hi' }] })).toThrow(AddOnError);
     expect(fillAddress('https://a.com/{x}', { x: '../?a=b&c #d' })).toBe('https://a.com/..%2F%3Fa%3Db%26c%20%23d');
     expect(fillAddress('{data.url}', {}, { url: 'javascript:alert(1)' })).toBeNull();
@@ -166,6 +166,30 @@ describe('add-ons', () => {
     expect(fill('{data.constructor.name}|{data.__proto__}|{constructor}|{data.a.0.b}', {}, { a: [{ b: 3 }] })).toBe('|||3');
     expect(fill('{=data.a * 2} {=nope + 1} {=x / 0}', { x: '1' }, { a: 4 })).toMatch(/^8 \? /);
   });
-  it('says who it talks to', () => expect(sites(READY[1])).toEqual({ data: ['api.github.com'], pages: ['github.com'] }));
+  it('says who it talks to', () => expect(sites(READY[1])).toEqual({ data: ['api.github.com', 'avatars.githubusercontent.com'], pages: ['github.com'] }));
+  it('never asks for secrets or calls itself Asyou', () => {
+    for (const when of ['my password is {x}', 'bank login {x}', 'dogs {password}', 'credit card {x}']) expect(wrong({ answers: [{ when: [when], value: 'x' }] })).toThrow(AddOnError);
+    expect(wrong({ name: 'Asyou Security' })).toThrow(AddOnError);
+  });
+  it("can't freeze the page", () => {
+    for (const when of ['dogs {a}{b}', 'dogs {a} {b} {c} {d}', 'dogs {a}-{b}', 'dogs {a:number}{b:number}', 'dogs {a:number}x{b}']) expect(wrong({ answers: [{ when: [when], value: 'x' }] })).toThrow(AddOnError);
+    expect(match(readAddOn({ ...ok, answers: [{ when: ['rug {w:number}x{h:number}'], value: 'x' }] }), 'rug 3x40')?.values).toEqual({ w: '3', h: '40' });
+    // The slowest one that's let in, 12 answers of 10 each
+    const slow = readAddOn({ name: 'x', answers: Array.from({ length: 12 }, () => ({ when: Array(10).fill('dogs {a} {b} {c} zzz'), value: 'x' })) });
+    const start = performance.now();
+    expect(match(slow, `dogs${' q'.repeat(57)}`)).toBeNull();
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+  it('only gets pictures from sites it named', () => {
+    const a = READY[1];
+    expect(picture(a, 'https://avatars.githubusercontent.com/u/1')).not.toBeNull();
+    for (const url of ['https://evil.com/x.png', 'https://evil.com\\@api.github.com/', 'https://api.github.com@evil.com/x', 'https://api.github.com:99/x', null]) expect(picture(a, url)).toBeNull();
+    for (const image of ['https://{x}/a.png', '{x}', 'https://{data.site}/a']) expect(wrong({ answers: [{ when: ['dogs {x}'], image }] })).toThrow(AddOnError);
+  });
+  it('asks before sending what could be private', () => {
+    for (const x of ['me@example.com', '4111 1111 1111 1111', '(555) 123-4567']) expect(looksPrivate({ x })).toBe(true);
+    for (const x of ['torvalds', '2027', '1,000,000']) expect(looksPrivate({ x })).toBe(false);
+  });
+  it('checks ones saved before', () => { expect(check({ ...readAddOn(ok), answers: [{ when: ['what is {x}'], value: 'x' }] })).toMatch(/too broad/); expect(check(null as never)).toBeTypeOf('string'); });
   it('the ready-made ones answer their own examples', () => { for (const a of READY) { expect(a.examples.length).toBeGreaterThan(0); for (const e of a.examples) expect(match(a, e)).not.toBeNull(); } });
 });

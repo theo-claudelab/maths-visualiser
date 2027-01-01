@@ -32,6 +32,7 @@ about      What it does, in a line.
 by         Who made it.
 examples   Up to 6 things to try. Each has to match one of the answers.
 answers    1 to 12 of them. Needed.
+pictures   Other sites your pictures come from, if the data says where they are: ["images.example.com"]. Up to 5.
 
 Each answer has "when" (1 to 10 things to type), and at least one of value, facts, image, open or page:
 
@@ -39,17 +40,20 @@ title      A small line above the answer.
 value      The answer, shown big.
 note       A line underneath.
 facts      [["Label", "Value"], ...], up to 12. Ones that come out empty are left out.
-image      An https address, or one from the data: "{data.photo}".
+image      An https address, or one from the data: "{data.photo}". It has to be on the site you ask, or one in "pictures".
 open       An https page to offer a button for, and "button" for what the button says.
 page       An https page to show inside the answer. It runs in a sealed frame: scripts and forms work, but it can't
-           sign anyone in, keep cookies or see Asyou. The site has to allow being shown in a frame.
+           sign anyone in, keep cookies or see Asyou. The site has to allow being shown in a frame. People tap to
+           show it, under a bar that says whose page it is.
 ask        An https address that answers with JSON, which then fills in {data...}.
 
 
 BLANKS
 
 In "when":   {name} matches anything, {name:word} one word, {name:number} a number.
-             Every line also needs a word of its own, 3 letters or longer, so an add-on can't answer everything.
+             Every line also needs a word of its own, 3 letters or longer. "pizza for {people}" is fine, and
+             "what is {thing}" is too broad.
+             Up to 3 blanks in a line, with a space between them ({w:number}x{h:number} is fine too).
 In the rest: {name}              what was typed
              {data.user.name}    something from the data ({data.items.0.title} for the first in a list)
              {=people * 3 + 1}   a sum, using either
@@ -69,7 +73,15 @@ it by answering with this header:
 
   Access-Control-Allow-Origin: *
 
-Up to 1 MB of JSON.
+Up to 1 MB of JSON, within 12 seconds. It has to answer itself: being sent on to another address isn't followed.
+
+
+WHAT ISN'T ALLOWED
+
+- Asking for passwords, sign-ins or card details.
+- Calling itself Asyou.
+- Addresses that are numbers, have a port, or are on someone's own network.
+If what's typed looks private, like an email address or phone number, people are asked before it's sent to your site.
 
 
 SHARING ONE

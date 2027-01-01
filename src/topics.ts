@@ -167,11 +167,10 @@ if (uk)
   }
 
 /** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
-export const groups: { name: string; topics: TopicModule[]; /** Goes straight to this, rather than showing examples. */ opens?: string }[] = [
+export const groups: { name: string; topics: TopicModule[]; /** Topics that are pages of their own, so they open rather than showing examples. */ opens?: string[] }[] = [
   { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, kitchen, trip, sleep, combine, moon] },
   { name: 'Live', topics: [news, sports, stocks, maps, watch, music] },
-  { name: 'Yours', topics: [alerts, sheetsTopic, mine, shortcutsTopic, boardsTopic, addonsTopic, sync] },
-  { name: 'Integrations', topics: [integrations], opens: 'integrations' },
+  { name: 'Yours', topics: [integrations, addonsTopic, alerts, sheetsTopic, mine, shortcutsTopic, boardsTopic, sync], opens: ['integrations', 'addons'] },
   { name: 'Tools', topics: [compare, rooms, games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
   { name: 'Study', topics: [practice, plan, mistakesTopic, flashcards, progress, grades, citations] },
   { name: 'Math', topics: [linear, algebra, rearranging, quadratics, polynomials, simultaneous, sequences, lines, grapher, graph, numberLine, pythagoras, trigonometry, area, percentages, fractions, ratio, factors, rounding, standardForm, surds, averages, frequencyTables, frequencyTrees, probability] },

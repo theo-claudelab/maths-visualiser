@@ -71,6 +71,7 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Notes and your own stuff | `note bring the blue folder`, `my notes`, `find biology in my notes`, `search my stuff` |
 | Shortcuts | `shortcut gym = 45 minute timer + news`, then just `gym` |
 | Shared boards | `shared boards`, `family board` (lists, countdowns, scores and polls, live for everyone with the link) |
+| Integrations | `integrations` (what's on and off) |
 | Add-ons | `add-ons` ([how to write one](public/add-ons.txt)) |
 
 **Alerts** are checked by `api/alerts.ts`, which has to be asked to look. `.github/workflows/alerts.yml` asks every 10 minutes (GitHub runs it a bit late, and pauses it after 60 days without a commit), anyone with alerts asks while they have the site open, and Vercel asks once a day as a last resort. The keys for sending notifications are made the first time and kept in the private Blob store. **Boards** go through `api/board.ts`, locked in the browser with a key that's only in the link, as sync is.

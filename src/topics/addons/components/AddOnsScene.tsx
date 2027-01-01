@@ -5,19 +5,28 @@ import { sharedAddOn } from '@/core/share';
 import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
 import { useFlash } from '@/core/ui/fields';
 import { Button, Chip, Panel, Segmented } from '@/core/ui/primitives';
-import { AddOnError, fill, fillAddress, pack, readAddOn, siteOf, sites, unpack } from '../logic/addon';
+import { AddOnError, fill, fillAddress, looksPrivate, pack, picture, readAddOn, siteOf, sites, unpack } from '../logic/addon';
 import type { AddOn } from '../logic/addon';
-import { READY, add, addons, remove, turn } from '../logic/store';
+import { READY, add, addons, check, remove, turn } from '../logic/store';
 import type { Added, AddOnQuery } from '../logic/store';
 
 const BOX = 'min-w-0 w-full rounded-xl border border-line bg-surface px-3 text-base text-fg outline-none placeholder:text-muted/60 focus:border-accent/60';
 let shared = sharedAddOn;
 /** Data from somewhere else, without saying who's asking or where from. */
 async function getData(url: string, signal: AbortSignal): Promise<unknown> {
-  const r = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => { throw new RemoteError(`Couldn't get anything from ${siteOf(url)}. It may be down, or not let other sites use it.`); });
+  const stop = AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : signal;
+  // Not followed if it points somewhere else, as only this site was agreed to
+  const r = await fetch(url, { signal: stop, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => { throw new RemoteError(`Couldn't get anything from ${siteOf(url)}. It may be down, or not let other sites use it.`); });
   if (!r.ok) throw new RemoteError(r.status === 404 ? 'Nothing was found.' : `${siteOf(url)} had a problem (${r.status}).`);
-  const text = await r.text();
-  if (text.length > 1_000_000) throw new RemoteError('That was too much data to show.');
+  let [text, size] = ['', 0];
+  const [reader, words] = [r.body?.getReader(), new TextDecoder()];
+  for (let x = await reader?.read(); x && !x.done; x = await reader!.read()) {
+    if ((size += x.value.length) > 1_000_000) {
+      void reader!.cancel();
+      throw new RemoteError('That was too much data to show.');
+    }
+    text += words.decode(x.value, { stream: true });
+  }
   try {
     return JSON.parse(text) as unknown;
   } catch {
@@ -34,19 +43,36 @@ export function AddOnsScene({ problem: p }: { problem: AddOnQuery }) {
 function Use({ p: { addon, answer, values } }: { p: Extract<AddOnQuery, { kind: 'use' }> }) {
   const a = addon.answers[answer];
   const ask = a.ask ? fillAddress(a.ask, values) : null;
-  const got = useRemote(ask && `addon:${ask}`, (s) => getData(ask!, s), 600);
+  const [fine, setFine] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  const hold = !!ask && fine !== ask && looksPrivate(values);
+  const got = useRemote(ask && !hold ? `addon:${ask}` : null, (s) => getData(ask!, s), 600);
   const from = <p className="text-center text-xs text-muted">{addon.icon} From the add-on {addon.name}{addon.by && `, by ${addon.by}`}{ask && `, with data from ${siteOf(ask)}`}</p>;
+  if (hold)
+    return (
+      <AnswerLayout>
+        <Panel className="text-center"><p className="font-medium">Send this to {siteOf(ask)}?</p><p className="mx-auto mt-1 max-w-sm text-sm text-balance text-muted">It looks like it could be private, and this add-on would send it to that site.</p><Button variant="primary" className="mt-4" onClick={() => setFine(ask)}>Send it</Button></Panel>
+        {from}
+      </AnswerLayout>
+    );
   if (ask && (got.data === undefined || got.stale)) return <AnswerLayout><Waiting remote={got} what={addon.name} />{from}</AnswerLayout>;
   const f = (s?: string) => (s ? fill(s, values, got.data).trim() : '');
-  const [image, open, page] = [a.image, a.open, a.page].map((u) => (u ? fillAddress(u, values, got.data) : null));
+  const [found, open, page] = [a.image, a.open, a.page].map((u) => (u ? fillAddress(u, values, got.data) : null));
+  const image = picture(addon, found);
   const facts = (a.facts ?? []).map(([l, v]) => ({ label: f(l), value: f(v) })).filter((x) => x.value);
   return (
     <AnswerLayout>
       {image && <img src={image} alt="" referrerPolicy="no-referrer" className="mx-auto max-h-56 rounded-2xl" />}
       {(a.value || a.title) && <Headline label={a.value ? f(a.title) : undefined} value={<span className="break-words">{f(a.value) || f(a.title)}</span>} note={f(a.note) || undefined} />}
       {facts.length > 0 && <Facts items={facts} />}
-      {page && <iframe key={page} src={page} title={addon.name} sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" loading="lazy" className="h-[70dvh] w-full rounded-3xl border border-line bg-white" />}
-      {open && <div className="flex justify-center"><a href={open} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-2xl bg-accent px-5 font-medium text-white transition active:scale-[0.98]">{f(a.button) || `Open ${siteOf(open)}`}<span aria-hidden>↗</span></a></div>}
+      {page && opened !== page && <Panel className="text-center"><p className="mx-auto max-w-sm text-sm text-balance text-muted">This add-on shows a page from <b className="font-medium text-fg">{siteOf(page)}</b>, which isn't part of Asyou.</p><Button variant="primary" className="mt-4" onClick={() => setOpened(page)}>Show the page</Button></Panel>}
+      {page && opened === page && (
+        <div className="overflow-hidden rounded-3xl border border-line">
+          <div className="flex items-center gap-3 bg-surface-2 px-4 py-2 text-sm"><p className="min-w-0 flex-1"><b className="font-medium break-words">{siteOf(page)}</b> <span className="text-muted">isn't part of Asyou. Don't type passwords or card numbers here.</span></p><Button size="sm" variant="ghost" onClick={() => setOpened(null)}>Close</Button></div>
+          <iframe key={page} src={page} title={addon.name} sandbox="allow-scripts allow-forms" allow="" referrerPolicy="no-referrer" className="block h-[65dvh] w-full bg-white" />
+        </div>
+      )}
+      {open && <div className="flex flex-col items-center gap-2"><a href={open} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-2xl bg-accent px-5 font-medium text-white transition active:scale-[0.98]">{f(a.button) || `Open ${siteOf(open)}`}<span aria-hidden>↗</span></a>{a.button && <span className="text-xs text-muted">Goes to {siteOf(open)}</span>}</div>}
       {from}
     </AnswerLayout>
   );
@@ -66,6 +92,7 @@ function Get({ url }: { url: string }) {
 function Offer({ addon, from, onDone }: { addon: AddOn; from?: string; onDone?: () => void }) {
   const ask = useAsk();
   const s = sites(addon);
+  const whens = addon.answers.flatMap((a) => a.when);
   const had = addons.use().some((a) => a.addon.name.toLowerCase() === addon.name.toLowerCase());
   return (
     <Panel className="py-7! text-center">
@@ -73,7 +100,8 @@ function Offer({ addon, from, onDone }: { addon: AddOn; from?: string; onDone?: 
       <h2 className="mt-3 text-2xl font-semibold tracking-tight break-words">Add “{addon.name}”?</h2>
       <p className="mx-auto mt-1.5 max-w-sm text-sm text-balance text-muted">{addon.about}{addon.by && ` By ${addon.by}.`}</p>
       <div className="mx-auto mt-5 max-w-sm rounded-2xl bg-surface-2/60 px-4 py-3 text-left text-sm">
-        <p>Answers when you type {addon.answers.flatMap((a) => a.when).slice(0, 4).map((w, i) => <span key={w}>{i > 0 && ', '}<b className="font-medium">{w.replace(/\{([^:}]+)[^}]*\}/g, '…')}</b></span>)}.</p>
+        <p>Answers when you type {whens.slice(0, 4).map((w, i) => <span key={w}>{i > 0 && ', '}<b className="font-medium">{w.replace(/\{([^:}]+)[^}]*\}/g, '…')}</b></span>)}.</p>
+        {whens.length > 4 && <details className="mt-1 text-muted"><summary className="cursor-pointer">And {whens.length - 4} more</summary>{whens.slice(4).map((w) => w.replace(/\{([^:}]+)[^}]*\}/g, '…')).join(', ')}</details>}
         <p className="mt-2 text-muted">{s.data.length ? <>It sends what you type there to <b className="font-medium text-fg">{s.data.join(', ')}</b>.</> : "It doesn't get data from anywhere."}{s.pages.length > 0 && ` It can show or link to ${s.pages.join(', ')}.`} It can't see anything else you ask or keep here.</p>
       </div>
       <div className="mt-5 flex justify-center gap-2">
@@ -128,11 +156,13 @@ const Icon = ({ a }: { a: AddOn }) => <span aria-hidden className="grid size-11 
 function One({ a, onEdit }: { a: Added; onEdit: () => void }) {
   const ask = useAsk();
   const [copied, flash] = useFlash();
+  const c = check(a.addon);
   return (
     <li className="py-3">
       <div className="flex items-center gap-3.5"><Icon a={a.addon} /><span className="min-w-0 flex-1"><span className="block font-medium">{a.addon.name}</span><span className="block text-sm text-muted">{a.addon.about}</span></span>{!a.on && <span className="text-sm text-muted">Off</span>}</div>
+      {typeof c === 'string' && <p className="mt-2 pl-14.5 text-sm text-warn">Not working until it's changed. {c}</p>}
       <div className="mt-2 flex flex-wrap gap-1.5 pl-14.5">
-        {a.on && a.addon.examples[0] && <Chip onClick={() => ask(a.addon.examples[0])}>{a.addon.examples[0]}</Chip>}
+        {a.on && typeof c !== 'string' && a.addon.examples[0] && <Chip onClick={() => ask(a.addon.examples[0])}>{a.addon.examples[0]}</Chip>}
         <Button size="sm" variant="ghost" onClick={() => turn(a.id, !a.on)}>{a.on ? 'Turn off' : 'Turn on'}</Button>
         <Button size="sm" variant="ghost" onClick={onEdit}>Change</Button>
         <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard?.writeText(`${window.location.origin}/#addon=${pack(a.addon)}`).then(flash, () => {})}>{copied ? 'Link copied' : 'Share'}</Button>

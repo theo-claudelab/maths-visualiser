@@ -12,8 +12,8 @@ type Open = null | 'all' | string;
 export interface TopicGroup {
   name: string;
   topics: TopicModule[];
-  /** Goes straight to this, rather than showing examples. */
-  opens?: string;
+  /** Topics in it that are pages of their own, so they open when tapped rather than showing examples. */
+  opens?: string[];
 }
 interface Props {
   groups: TopicGroup[];
@@ -279,9 +279,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
   }, [open]);
   const chooseGroup = (name: string) => {
     tour.current.interact();
-    const opens = groups.find((g) => g.name === name)?.opens;
-    if (opens) pick(opens);
-    else if (open === 'all') showGroup(name, 'smooth');
+    if (open === 'all') showGroup(name, 'smooth');
     else setOpen(null);
     const el = strip.current;
     const chips = groups.find((g) => g.name === name)!.topics.map((t) => el?.querySelector<HTMLElement>(`[data-topic="${t.id}"]`));
@@ -469,8 +467,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
                 data-topic={t.id}
                 type="button"
                 onClick={() => {
-                  const opens = groups.find((g) => g.topics.includes(t))?.opens;
-                  if (opens) return pick(opens);
+                  if (groups.some((g) => g.opens?.includes(t.id))) return pick(t.examples[0].input);
                   setOpen(isOpen ? null : t.id);
                   if (!isOpen) centreOn(t.id, 'smooth');
                 }}

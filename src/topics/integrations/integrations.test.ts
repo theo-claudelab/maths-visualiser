@@ -20,7 +20,7 @@ it('leaves out what is off, and only that', () => {
 it('drops a group with nothing left in it, but never the switches', () => {
   const g = activeFor(['news', 'sports', 'stocks', 'maps', 'watch', 'music']).groups.map((x) => x.name);
   expect(g).not.toContain('Live');
-  expect(g).toContain('Integrations');
+  expect(g).toContain('Yours');
 });
 it('goes along with sync, both ways', () => {
   expect(KEYS).toContain('features-off');
