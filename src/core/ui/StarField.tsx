@@ -185,7 +185,7 @@ export function StarField() {
     const draw = (t: number) => {
       ctx.clearRect(0, 0, w, h);
       drawMeteor();
-      const age = wave ? (t - wave.at) / WAVE.life : 1;
+      const age = wave ? Math.max(0, t - wave.at) / WAVE.life : 1;
       if (age >= 1) wave = null;
       const front = (1 - (1 - age) ** 2) * (wave ? Math.hypot(Math.max(wave.x, w - wave.x), Math.max(wave.y, h - wave.y)) : 0) * 1.2;
       for (const star of stars) {
@@ -237,7 +237,7 @@ export function StarField() {
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000); // don't jump after a background tab
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // the first frame can be timed from before this started; and don't jump after a background tab
       last = now;
       if (!still) {
         step(dt);

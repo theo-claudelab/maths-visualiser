@@ -150,7 +150,7 @@ export function Drift({ look, quiet }: { look: Look; quiet: boolean }) {
     addEventListener('resize', resize);
     let [frame, last] = [0, 0];
     const tick = (ms: number) => {
-      const dt = Math.min(0.05, (ms - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (ms - last) / 1000));
       last = ms;
       draw(ms / 1000, dt);
       frame = requestAnimationFrame(tick);

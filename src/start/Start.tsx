@@ -49,7 +49,10 @@ function useTileHold(on: boolean, done: () => void) {
         // Letting go would otherwise press, or start typing in, whatever's just appeared under the finger
         window.addEventListener('touchend', swallow, { capture: true, passive: false, once: true });
         window.addEventListener('click', swallow, true);
+        // Nor should the phone take the hold for its own, and pick a word in there
+        el.setAttribute('data-holding', '');
         const over = () => setTimeout(() => {
+          el.removeAttribute('data-holding');
           window.removeEventListener('click', swallow, true);
           window.removeEventListener('touchend', swallow, true);
         }, 60);

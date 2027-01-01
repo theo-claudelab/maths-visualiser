@@ -163,7 +163,7 @@ export function TopicBar({ groups, all, still, activeId, hints, onPick }: Props)
     let last = 0;
     const accel = TOUR.speed / TOUR.turn;
     const glide = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       const max = el.scrollWidth - el.clientWidth;
       // Something else moved the strip (a resize, say): carry on from there
