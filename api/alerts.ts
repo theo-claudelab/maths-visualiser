@@ -247,7 +247,10 @@ async function plan(book?: Book): Promise<void> {
   if (all.some((d) => d.alerts.some((a) => !a.over))) times.push(Math.ceil((now + 60_000) / LOOK) * LOOK);
   if (!times.length || !process.env.VERCEL) return;
   // A far one is reached in hops
-  const next = Math.max(now + 1000, Math.min(now + HOP, times.reduce((a, b) => Math.min(a, b))));
+  const first = Math.min(now + HOP, times.reduce((a, b) => Math.min(a, b)));
+  // One that should have gone already means something's going wrong, so it's given a while, and everyone who finds it
+  // names the same minute: the queue keeps only one message for each. Without that they'd set each other off for ever.
+  const next = first > now + 15_000 ? first : (Math.floor(now / 60_000) + 2) * 60_000;
   const waiting = Number((await cache().get('wake')) ?? 0);
   if (waiting > now && waiting <= next) return;
   const wait = Math.ceil((next - now) / 1000);
