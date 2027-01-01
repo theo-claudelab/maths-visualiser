@@ -3,7 +3,7 @@ import { log } from '@/core/log';
 import { storedList } from '@/core/stored';
 import { weakest } from '@/topics/progress/logic/progress';
 
-export type Subject = 'Math' | 'Advanced math' | 'Science' | 'Computer science' | 'Languages' | 'English and social studies';
+export type Subject = 'Math' | 'Advanced math' | 'Science' | 'Computer science' | 'Languages' | 'English and social studies' | 'Society and arts';
 export interface Skill { id: string; name: string; also?: string; subject: Subject }
 const of = (subject: Subject, skills: Omit<Skill, 'subject'>[]): Skill[] => skills.map((s) => ({ ...s, subject }));
 /** Topics with one clear answer to mark, by module id. `also` are other words for them. */
@@ -38,15 +38,25 @@ export const SKILLS: Skill[] = [
   ]),
   ...of('Science', [
     { id: 'physics', name: 'Physics', also: 'physics equations,forces,electricity' },
+    { id: 'circuits', name: 'Circuits', also: 'resistors' },
+    { id: 'projectiles', name: 'Projectiles', also: 'projectile motion' },
+    { id: 'half-life', name: 'Half-life', also: 'radioactive decay' },
+    { id: 'physics-terms', name: 'Physics terms' },
+    { id: 'atoms', name: 'Atoms and electrons', also: 'electron configuration,protons neutrons and electrons' },
     { id: 'chemistry', name: 'Chemistry', also: 'balancing equations,moles,stoichiometry' },
     { id: 'chemistry-sums', name: 'Chemistry equations', also: 'concentration' },
+    { id: 'acids', name: 'Acids and pH', also: 'ph' },
+    { id: 'empirical', name: 'Empirical formulas' },
+    { id: 'chemistry-terms', name: 'Chemistry terms' },
     { id: 'biology', name: 'Biology', also: 'biology terms,cells' },
     { id: 'genetics', name: 'Genetics', also: 'punnett squares,dna' },
+    { id: 'populations', name: 'Hardy-Weinberg', also: 'population genetics' },
     { id: 'biology-sums', name: 'Biology equations', also: 'magnification' },
   ]),
   ...of('Computer science', [
     { id: 'computing', name: 'Binary and logic', also: 'binary,hex,truth tables,computer science,computing' },
     { id: 'file-sizes', name: 'File sizes' },
+    { id: 'computer-science', name: 'Computer science terms' },
   ]),
   ...of('Languages', [
     { id: 'spanish', name: 'Spanish verbs', also: 'spanish' },
@@ -58,6 +68,14 @@ export const SKILLS: Skill[] = [
     { id: 'us-history', name: 'History dates', also: 'history,us history,american history,history dates' },
     { id: 'geography', name: 'Geography', also: 'capitals,state capitals' },
     { id: 'geography-sums', name: 'Maps and population', also: 'map scale,population density' },
+  ]),
+  ...of('Society and arts', [
+    { id: 'government', name: 'Government', also: 'civics,politics,us government' },
+    { id: 'economics', name: 'Economics', also: 'economics terms,econ' },
+    { id: 'economics-sums', name: 'Economics equations' },
+    { id: 'markets', name: 'Supply and demand' },
+    { id: 'psychology', name: 'Psychology', also: 'psych' },
+    { id: 'arts', name: 'Art and music', also: 'art,music,art history' },
   ]),
 ];
 /** A mix of one subject's topics. The languages don't get one: hardly anyone takes all three. */

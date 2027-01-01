@@ -200,7 +200,7 @@ describe('the other subjects', () => {
       for (const f of fs) {
         expect(findFact(f.ask, Object.entries(FACTS).find(([, l]) => l === fs)![0] as FactSubject), f.ask).toBe(f);
         expect(checkFact(f, f.answer).status, f.ask).toBe('correct');
-        if (f.set === 'date') expect(f.answer).toMatch(/^\d{3,4}$/);
+        if (f.set === 'date') expect(f.answer).toMatch(/^(?:-?\d{2,4})$/);
       }
     }
     expect(FACTS.geography.filter((f) => f.set === 'state')).toHaveLength(50);

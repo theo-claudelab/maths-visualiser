@@ -326,3 +326,10 @@ input[type='number']::-webkit-inner-spin-button {
 /* Switching between light and dark spreads out from the switch (Switches.tsx) */
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* The science pictures: electrons going round, and current going along */
+.lab-orbit { animation: lab-orbit 20s linear infinite; transform-origin: 0 0; }
+.lab-flow { animation: lab-flow 1s linear infinite; }
+@keyframes lab-orbit { to { transform: rotate(360deg); } }
+@keyframes lab-flow { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .lab-orbit, .lab-flow { animation: none; } }

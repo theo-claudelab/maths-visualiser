@@ -27,11 +27,26 @@ const TABLE: Record<string, string> = {
   flux: 'T|1|tesla',
   percent: '%|1|percent,per cent',
   concentration: 'g/L|1|g/l,g/dm³,g/dm^3,g/dm3,grams per liter',
+  grav: 'N m²/kg²|1',
+  coulombs: 'N m²/C²|1',
+  planck: 'J s|1',
+  gas: 'L kPa/(mol K)|1',
+  impulse: 'N s|1|Ns,newton seconds',
+  capacitance: 'F|1|farad,farads;mF|0.001|millifarads;µF|0.000001|μF,uF,microfarads;nF|0.000000001|nanofarads;pF|0.000000000001|picofarads',
+  amount: 'mol|1|moles,mole;mmol|0.001|millimoles',
+  molarity: 'mol/L|1|mol/l,mol/dm³,mol/dm^3,mol/dm3,M,molar;mmol/L|0.001|mM',
+  kelvin: 'K|1|kelvin,kelvins',
+  turns: 'turns|1|turn,coils',
+  animals: 'animals|1|animal',
+  flow: 'm³/s|1|m^3/s,m3/s,cumecs',
+  dollars: '$|1|dollars,£,€',
+  sold: 'units|1|unit,items',
+  datarate: 'bit/s|1|bps,bits/s;kbit/s|1000|kbps;Mbit/s|1000000|Mbps,megabits per second;Gbit/s|1000000000|Gbps,gigabits per second',
   beats: 'beats/min|1|bpm,beats per minute,beats a minute',
   people: 'people|1|inhabitants,residents,persons',
   crowding: 'people/km²|1|people per km²,people per square kilometre,people per sq km',
   pixels: 'px|1|pixel,pixels',
-  bits: 'bit|1|bits,-bit',
+  bits: 'bit|1|bits,-bit;kB|8000|KB,kilobytes;MB|8000000|megabytes,megabyte;GB|8000000000|gigabytes,gigabyte;TB|8000000000000|terabytes,terabyte',
   scale: '1:|1',
   plain: '|1',
 };
@@ -68,6 +83,7 @@ export const unitOf = (id: string) => UNITS.find((u) => u.id === id)!;
 export function unitTex(id: string): string {
   if (!id) return '';
   if (id === '%') return '\\%';
+  if (id === '$') return '\\text{ \\$}';
   const parts = id.replace('°C', '§').replace('µ', '¶').replace('Ω', '¤');
   return `\\text{ ${parts.replace('%', '\\%')}}`
     .replace('²', '}^2\\text{')

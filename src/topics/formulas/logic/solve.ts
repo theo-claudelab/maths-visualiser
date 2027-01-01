@@ -2,7 +2,7 @@ import { LOCALE, by, say } from '@/core/region';
 import type { CheckResult, Line, Step } from '@/core/steps/types';
 import type { Worked } from '@/core/worked';
 import { leadingNumber, nearly, numberTex, numberText, right, threeFigures, unclear, words, wrong } from '@/core/worked';
-import { EARTH, EQUATIONS, QUANTITIES } from './equations';
+import { CONSTANTS, EQUATIONS, QUANTITIES } from './equations';
 import type { Equation, SubjectId } from './equations';
 import { unitAt, unitOf, unitTex } from './units';
 
@@ -60,7 +60,11 @@ export function read(input: string): { mentions: Mention[]; wanted: string[][]; 
     .replace(/Ω/g, 'Ω')
     .replace(/μ/g, 'µ')
     .replace(/(\d+)\s*[×x]\s*(\d+)\s*(?:pixels?|px)/gi, 'width $1 px, height $2 px')
-    .replace(/(\d)-(bit)\b/gi, '$1 $2');
+    .replace(/(\d)-(bit)\b/gi, '$1 $2')
+    // "$12" and "6 million"
+    .replace(/[$£€]\s?(\d[\d,.]*\d|\d)/g, '$1 dollars')
+    .replace(/(\d+(?:\.\d+)?) (million|billion)\b/gi, (_, n, w) => String(Math.round(Number(n) * (/^m/i.test(w) ? 1e6 : 1e9))))
+    .replace(/(-?\d+(?:\.\d+)?) ?(?:°C|degrees C|celsius)(?=[^a-z]*(?:$|[,.;]|find|and))/gi, (all, n, at: number, whole: string) => (/\b(?:gas|moles)\b/i.test(whole) && !/change|rise|increase|capacity/i.test(whole.slice(0, at)) ? `${Number((Number(n) + 273).toFixed(2))} K` : all));
   const names = [...s.matchAll(NAME)].map((m) => ({ at: m.index, end: m.index + m[0].length, keys: BY_NAME.get(m[1].toLowerCase())!, used: false }));
   const mentions: Mention[] = [];
   let last = 0;
@@ -73,11 +77,12 @@ export function read(input: string): { mentions: Mention[]; wanted: string[][]; 
       continue;
     }
     let end = s.length - n.rest.length;
-    const u = scale ? null : unitAt(n.rest);
+    // "40, second catch 50" isn't 40 seconds
+    const u = scale || s[end - 1] === ',' ? null : unitAt(n.rest);
     if (scale) end = i + scale[0].length;
     if (u) end += u.length;
     const kind = scale ? 'scale' : (u?.unit.kind ?? 'plain');
-    const fits = (keys: string[]) => keys.filter((k) => kindOf(k) === kind || (k === 'g' && kind === 'acceleration') || (kind === 'plain' && ['pixels', 'bits', 'people', 'beats'].includes(kindOf(k))));
+    const fits = (keys: string[]) => keys.filter((k) => kindOf(k) === kind || (k === 'g' && kind === 'acceleration') || (kind === 'plain' && ['pixels', 'bits', 'people', 'beats', 'turns', 'animals', 'sold', 'dollars'].includes(kindOf(k))));
     const before = names.filter((w) => w.at >= last && w.end <= i && !w.used);
     const joined = before.filter((w) => fits(w.keys).length && /^[\s:=]*(?:(?:of|is|was|at|by|to|from|equals)\s+)?(?:an? |the |about )?$/i.test(s.slice(w.end, i))).at(-1);
     const symbol = /(?<![\p{L}])([\p{L}Δ][a-zA-Zθ0₀]?)\s*=\s*$/u.exec(s.slice(last, i));
@@ -134,15 +139,16 @@ export function readFormula(input: string, subject?: SubjectId): FormulaProblem 
       const others = all.filter((k) => k !== t);
       const zero = r.rest && others.includes('u') ? 'u' : r.toRest && others.includes('v') ? 'v' : null;
       const open = others.filter((k) => k !== zero);
-      const g = open.includes('g') && !r.mentions.some((m) => m.kind === 'field');
-      const spaces = open.filter((k) => !(g && k === 'g'));
+      // Constants nobody has to give you, unless they did
+      const fixed = open.filter((k) => k in CONSTANTS && !r.mentions.some((m) => m.names?.includes(k) || (k === 'g' && m.kind === 'field')));
+      const spaces = open.filter((k) => !fixed.includes(k));
       if (spaces.length !== r.mentions.length) continue;
       // Two speeds: the first is the starting one
       const placed = fit(r.mentions, spaces.sort((a, b) => 'uv'.indexOf(a) - 'uv'.indexOf(b)));
       if (!placed) continue;
       const known: Known[] = others.map((k) => {
         if (k === zero) return { key: k, value: 0, unit: 'm/s', base: 0, assumed: 'rest' };
-        if (g && k === 'g') return { key: k, value: EARTH, unit: 'N/kg', base: EARTH, assumed: 'earth' };
+        if (fixed.includes(k)) return { key: k, value: CONSTANTS[k], unit: QUANTITIES[k].unit, base: CONSTANTS[k], assumed: 'earth' };
         const m = placed.get(k)!;
         const unit = m.unit || QUANTITIES[k].unit;
         return { key: k, value: m.value, unit, base: Number((m.value * factorOf(k, unit)).toPrecision(12)) };
@@ -212,6 +218,8 @@ export function nameIn(e: Equation, k: string): string {
 }
 /** Gravity is an acceleration in American classes, and a field strength in British ones. */
 export const shownUnit = (key: string, unit: string) => unitTex(key === 'g' ? by('m/s²', 'N/kg') : unit);
+/** Money goes in front of its number, and everything else after. */
+const withUnit = (v: number, unit: string, key: string) => (unit === '$' ? `${by('\\$', '\\text{£}')}${numberTex(v)}` : `${numberTex(v)}${shownUnit(key, unit)}`);
 const POWERS: Record<string, string> = { '2': ' squared' };
 
 /** The equation in words: "force = mass × acceleration". */
@@ -244,12 +252,12 @@ export function solve(e: Equation, target: string, given: Known[]): FormulaProbl
   const at = (k: string) => known.find((x) => x.key === k)!.base;
   const plainly = work(e, target, (k) => given.find((x) => x.key === k)!.base);
   const exact = work(e, target, at);
-  if (!Number.isFinite(exact) || known.some((k) => k.value < 0 && !['u', 'v', 'a', 'dT'].includes(k.key))) return null;
+  if (!Number.isFinite(exact) || known.some((k) => k.value < 0 && !['u', 'v', 'a', 'dT', 'dQ', 'dP'].includes(k.key))) return null;
   const q = QUANTITIES[target];
   const name = (k: string) => nameIn(e, k);
   const t = sym(target);
   const steps: Step[] = [];
-  const list = (ks: Known[]) => ks.map((k) => `${sym(k.key)} = ${k.key === 'sc' ? numberTex(k.value) : numberTex(k.value)}${k.unit === '1:' ? '' : shownUnit(k.key, k.unit)}`);
+  const list = (ks: Known[]) => ks.map((k) => `${sym(k.key)} = ${withUnit(k.value, k.unit === '1:' ? '' : k.unit, k.key)}`);
   const start: Line = [...list(known).flatMap((tex, i) => [{ id: `k${known[i].key}`, tex: `${tex},` }]), { id: 'ask', tex: `${t} = \\ ?` }];
   const assumed = known.find((k) => k.assumed === 'rest');
 
@@ -307,7 +315,7 @@ export function solve(e: Equation, target: string, given: Known[]): FormulaProbl
   const unitEnd = ['bytes', 'kB', 'MB', 'GB'].includes(unit) ? words(` ${unit}`) : unitTex(unit);
   steps.push({
     title: 'Answer',
-    latex: `${t} ${r.rounded ? '\\approx' : '='} ${numberTex(r.value)}${unitEnd}`,
+    latex: `${t} ${r.rounded ? '\\approx' : '='} ${unit === '$' ? withUnit(r.value, '$', target) : `${numberTex(r.value)}${unitEnd}`}`,
     explanation: exact < 0 && target === 'a' ? 'Negative, because it is slowing down.' : r.rounded ? 'Rounded to 3 significant figures.' : unit ? undefined : `${name(target)[0].toUpperCase()}${name(target).slice(1)} has no unit.`,
     tone: 'result',
   });
@@ -366,7 +374,7 @@ export function similarFormula(p: FormulaProblem, rand: () => number): string | 
       else if (k === 'sc') at[k] = [10000, 25000, 50000, 100000, 200000][Math.floor(rand() * 5)];
       else if (k === 'depth') at[k] = [1, 2, 4, 8, 16, 24][Math.floor(rand() * 6)];
       else if (k === 'res') at[k] = [8, 16, 24][Math.floor(rand() * 3)];
-      else if (k === 'c' || k === 'L' || k === 'g' || base(k) === 3e8 || base(k) === 9.8) at[k] = base(k);
+      else if (k === 'c' || k === 'L' || k in CONSTANTS || base(k) === 3e8 || base(k) === 9.8) at[k] = base(k);
       else if (given && given.unit !== QUANTITIES[k].unit) at[k] = Number((nice(given.value) * factorOf(k, given.unit)).toPrecision(12));
       else at[k] = nice(base(k), kindOf(k) === 'people' || kindOf(k) === 'pixels');
     }

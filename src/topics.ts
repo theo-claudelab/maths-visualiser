@@ -1,5 +1,17 @@
 import { say, sayQuestion, uk } from './core/region';
 import type { TopicModule } from './core/topic';
+import { algorithms } from './topics/algorithms';
+import { books } from './topics/books';
+import { codes } from './topics/codes';
+import { countries } from './topics/countries';
+import { diagrams } from './topics/diagrams';
+import { eggs } from './topics/eggs';
+import { grades } from './topics/grades';
+import { grammar } from './topics/grammar';
+import { kitchen, sleep, trip } from './topics/handy';
+import { acids, atoms, circuits, empirical, halfLife, markets, populations, projectiles } from './topics/lab';
+import { timelines } from './topics/timelines';
+import { vocab } from './topics/vocab';
 import { citations } from './topics/citations';
 import { clocks } from './topics/clocks';
 import { elements } from './topics/elements';
@@ -32,8 +44,8 @@ import { units } from './topics/units';
 import { weather } from './topics/weather';
 import { chemistry } from './topics/chemistry';
 import { computing } from './topics/computing';
-import { biology, english, geography, usHistory } from './topics/facts';
-import { biologySums, chemistrySums, equations, fileSizes, geographySums, physics } from './topics/formulas';
+import { arts, biology, chemistryTerms, computerScience, economics, english, geography, government, physicsTerms, psychology, usHistory } from './topics/facts';
+import { biologySums, chemistrySums, economicsSums, equations, fileSizes, geographySums, physics } from './topics/formulas';
 import { genetics } from './topics/genetics';
 import { french, german, spanish } from './topics/verbs';
 import { derivatives, integrals, limits } from './topics/calculus';
@@ -63,16 +75,22 @@ import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
 /** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
-const everyday: TopicModule[] = [history, progress, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, time, dates, timer, weather, units, currency, colour, chance, moon, define];
+const everyday: TopicModule[] = [history, progress, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, sleep, trip, kitchen, grades, time, dates, timer, weather, units, currency, colour, chance, moon, define];
 
 /** School subjects besides math. They need words or symbols of their own too, so they also go first. */
-export const subjects: TopicModule[] = [chemistry, physics, chemistrySums, biologySums, geographySums, fileSizes, genetics, computing, equations, spanish, french, german, english, usHistory, geography, biology];
+export const subjects: TopicModule[] = [
+  // Pictures and tools, which need more particular wording than the facts after them
+  atoms, acids, empirical, halfLife, circuits, projectiles, populations, markets, diagrams, algorithms, codes, timelines, books, grammar, vocab,
+  chemistry, physics, chemistrySums, biologySums, geographySums, economicsSums, fileSizes, genetics, computing, equations, spanish, french, german,
+  english, usHistory, geography, biology, physicsTerms, chemistryTerms, computerScience, economics, government, psychology, arts, countries,
+];
 
 /**
  * Every kind of problem the box understands, asked in this order whether
  * they recognise the input, so the most specific come first.
  */
 export const topics: TopicModule[] = [
+  eggs,
   ...subjects,
   derivatives,
   integrals,
@@ -119,14 +137,17 @@ if (uk)
 
 /** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
 export const groups: { name: string; topics: TopicModule[] }[] = [
-  { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, moon] },
+  { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, kitchen, trip, sleep, moon] },
   { name: 'Tools', topics: [games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
-  { name: 'Study', topics: [practice, flashcards, progress, citations] },
+  { name: 'Study', topics: [practice, flashcards, progress, grades, citations] },
   { name: 'Math', topics: [linear, algebra, rearranging, quadratics, polynomials, simultaneous, sequences, lines, grapher, graph, numberLine, pythagoras, trigonometry, area, percentages, fractions, ratio, factors, rounding, standardForm, surds, averages, frequencyTables, frequencyTrees, probability] },
   { name: 'Advanced math', topics: [derivatives, integrals, limits, logs, statistics] },
-  { name: 'Science', topics: [equations, physics, chemistry, chemistrySums, elements, biology, genetics, biologySums, computing, fileSizes] },
-  { name: 'Languages', topics: [spanish, french, german] },
-  { name: 'Humanities', topics: [english, usHistory, geography, geographySums] },
+  { name: 'Science', topics: [diagrams, equations, physics, projectiles, circuits, halfLife, physicsTerms, elements, atoms, chemistry, chemistrySums, acids, empirical, chemistryTerms, biology, genetics, populations, biologySums] },
+  { name: 'Computer science', topics: [algorithms, computing, codes, fileSizes, computerScience] },
+  { name: 'English', topics: [grammar, books, english] },
+  { name: 'Languages', topics: [vocab, spanish, french, german] },
+  { name: 'History and geography', topics: [timelines, usHistory, countries, geography, geographySums] },
+  { name: 'Society and arts', topics: [government, economics, economicsSums, markets, psychology, arts] },
 ];
 if (uk) for (const g of groups) g.name = say(g.name);
 /** Every one of those in order. */

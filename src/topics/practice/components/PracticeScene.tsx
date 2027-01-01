@@ -96,7 +96,7 @@ function Round({ topic }: { topic: string }) {
 
 const LETTERS: Record<string, string[]> = { spanish: ['á', 'é', 'í', 'ó', 'ú', 'ñ'], french: ['é', 'è', 'ê', 'à', 'ç', 'û'], german: ['ä', 'ö', 'ü', 'ß'] };
 // Nothing to type but words and years
-const WORDY = ['english', 'us-history', 'geography', 'biology'];
+const WORDY = ['english', 'us-history', 'geography', 'biology', 'physics-terms', 'chemistry-terms', 'computer-science', 'government', 'economics', 'psychology', 'arts'];
 const SYMBOLS = ['²', '³', '√', 'π', '×', '≤', '≥', '°'];
 
 function One({ s, asked, onMark, onNext }: { s: Session; asked: Asked; onMark: (m: Mark) => void; onNext: () => void }) {

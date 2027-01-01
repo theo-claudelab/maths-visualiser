@@ -2,6 +2,25 @@ import { say } from '@/core/region';
 import type { TopicModule } from './topic';
 import { TopicInputError } from './topic';
 
+/** What people add to the name of a thing to ask for more than an article about it. */
+const TAIL = /^ (?:timeline|diagram|quotes|characters|summary|checker|calculator|vs|or|in)\b/i;
+/**
+ * Whether this is on its way to being one of the examples, so there's no point looking it up yet: "phonetic al",
+ * "SOS in". A whole word is fair enough ("heart"), and so is a thing that could be the end of it ("plant cell").
+ */
+const openings = new WeakMap<TopicModule[], string[]>();
+function halfway(input: string, topics: TopicModule[]): boolean {
+  let all = openings.get(topics);
+  if (!all) openings.set(topics, (all = topics.filter((t) => t.id !== 'lookup').flatMap((t) => t.examples.map((e) => e.input.toLowerCase()))));
+  const s = input.trimStart().toLowerCase();
+  return all.some((e) => {
+    if (e.length <= s.length || !e.startsWith(s)) return false;
+    if (/\b(?:in|of|the|an?|for|to|on|vs|at|and|is|are|what|who|when|how)\s*$/.test(s)) return true;
+    const rest = e.slice(s.trimEnd().length);
+    return !(/^s?[^\p{L}\d]/u.test(rest) && /[\p{L}\d]$/u.test(s.trim()) && (!/\s/.test(s.trim()) || TAIL.test(rest)));
+  });
+}
+
 export type Route =
   | { kind: 'empty' }
   | { kind: 'match'; module: TopicModule; problem: unknown; badge: string; question: string }
@@ -14,7 +33,7 @@ export function route(input: string, topics: TopicModule[]): Route {
   for (const module of topics) {
     try {
       const r = module.recognise(input);
-      if (r) return { kind: 'match', module, problem: r.problem, badge: say(r.badge ?? module.name), question: input };
+      if (r && !(module.id === 'lookup' && halfway(input, topics))) return { kind: 'match', module, problem: r.problem, badge: say(r.badge ?? module.name), question: input };
     } catch (e) {
       // Half-typed questions reach odd places ("… ÷ 0" on the way to "÷ 0.48"). A solver that can't cope
       // must never take the page down with it.

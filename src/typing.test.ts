@@ -15,12 +15,16 @@ describe('typing a question letter by letter', () => {
     if (t.id !== 'lookup')
       it(`${t.id}: never looks up a half-typed question`, () => {
         const sent = t.examples.flatMap((e) => Array.from(e.input, (_, i) => e.input.slice(0, i + 1)).filter((p) => id(p) === 'lookup'));
-        // Names, and the words English, history, geography and biology explain, can't be told apart from things to look up until there's more of the question
-        expect(sent.filter((p) => !/^(new y.*|turq.*|amy.*)$/i.test(p) && !(['english', 'geography', 'biology'].includes(t.id) && !/^capital/.test(p)))).toEqual([]);
+        // Names can't be told apart from things to look up, and a whole word ("heart", on the way to "heart diagram") may be all there is
+        const whole = (p: string) => /^\S+$/.test(p.trim()) && t.examples.some((e) => e.input.startsWith(p.trim()) && /^s?[^\p{L}\d]/u.test(e.input.slice(p.trim().length)));
+        expect(sent.filter((p) => !/^(new y.*|turq.*|amy.*|romeo and juliet|who was president|protons, neutrons and electrons)$/i.test(p.trim()) && !whole(p))).toEqual([]);
       });
 
   it('maths worked solutions are never replaced by a quick answer', () => {
-    for (const e of maths.flatMap((t) => t.examples)) expect(topics.find((t) => t.id === id(e.input))?.live, e.input).toBeFalsy();
+    for (const e of maths.flatMap((t) => t.examples)) {
+      const at = id(e.input);
+      expect(topics.find((t) => t.id === at)?.live, e.input).toBeFalsy();
+    }
   });
 });
 

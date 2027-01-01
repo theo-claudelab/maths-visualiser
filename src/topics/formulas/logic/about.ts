@@ -1,4 +1,4 @@
-import { EQUATIONS, QUANTITIES } from './equations';
+import { CONSTANTS, EQUATIONS, QUANTITIES } from './equations';
 import type { Equation } from './equations';
 import { nameIn, read } from './solve';
 
@@ -51,7 +51,7 @@ export function readAbout(input: string): About | null {
 }
 
 /** The quantities to fill in. Gravity is known already. */
-export const fields = (e: Equation) => [e.left, ...e.right.map(([k]) => k)].filter((k) => k !== 'g');
+export const fields = (e: Equation) => [e.left, ...e.right.map(([k]) => k)].filter((k) => !(k in CONSTANTS));
 /** A full question once there's one left blank: "force 50 N, mass 5 kg, find the acceleration". */
 export function questionFrom(e: Equation, values: Record<string, string>): string | null {
   const all = fields(e);

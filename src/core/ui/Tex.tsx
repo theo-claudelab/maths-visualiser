@@ -14,7 +14,7 @@ export const Tex = memo(function Tex({ math, display = false, className }: { mat
 
 /** Plain text with inline maths in $...$ (a \\$ inside is a dollar sign) and **bold**. */
 export function RichText({ text, className }: { text: string; className?: string }) {
-  const parts = say(text).split(/(\$(?:\\.|[^$\\])+\$|\*\*[^*]+\*\*)/g).filter(Boolean);
+  const parts = say(text).split(/(\$(?:\\.|[^$\\])+\$|\*\*[^*]+\*\*|(?<![\w*])\*[a-zà-ÿ¿¡][^*\n]*\*(?![\w*]))/gi).filter(Boolean);
   return (
     <span className={className}>
       {parts.map((p, i) =>
@@ -24,6 +24,8 @@ export function RichText({ text, className }: { text: string; className?: string
           <strong key={i} className="font-semibold text-fg">
             {p.slice(2, -2)}
           </strong>
+        ) : /^\*[^*]+\*$/.test(p) ? (
+          <em key={i}>{p.slice(1, -1)}</em>
         ) : (
           <span key={i}>{p}</span>
         ),

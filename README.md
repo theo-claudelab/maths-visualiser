@@ -11,7 +11,7 @@ npm test         # unit tests for all the math
 npm run build    # typecheck + production build into dist/
 ```
 
-**Other subjects:** physics, chemistry, biology, computer science and languages get worked steps in the same way; English, history and geography get key terms, dates and capitals to look up and be quizzed on.
+**Other subjects:** physics, chemistry, biology, economics, computer science and languages get worked steps in the same way. There are diagrams to explore, algorithms to watch, timelines, book guides, vocabulary read aloud, every country and its flag, and key terms in eleven subjects to look up and be quizzed on.
 
 **Everything else:** the time anywhere, weather, dates, units, currency, sums, graphs, translations, definitions, games, or just a person, place or thing to look up.
 
@@ -55,6 +55,10 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Metronome | `metronome 120 bpm`, `90 bpm 3/4` |
 | Breathing | `breathing exercise`, `box breathing`, `4-7-8 breathing` |
 | Moon | `moon phase`, `next full moon` |
+| Kitchen | `2 cups of flour in grams`, `1/2 cup butter in tablespoons` |
+| Trip cost | `gas cost for 300 miles at 28 mpg` |
+| Sleep | `wake up at 6:30 am`, `sleep calculator` |
+| Grades | `what do I need on my final`, `GPA calculator`, `what grade is 43/50` |
 
 Most of this is worked out in the browser. Five topics ask a free service that needs no key, straight from the browser: weather and place names ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), currency ([Frankfurter](https://frankfurter.dev/), daily European Central Bank rates), definitions ([Free Dictionary](https://dictionaryapi.dev/)), translations ([MyMemory](https://mymemory.translated.net/), with a daily limit for each visitor) and look-ups (Wikipedia). They're only sent text that has been recognised as a question for them. `src/typing.test.ts` types every example a letter at a time to check that half-typed maths isn't.
 
@@ -102,9 +106,23 @@ Most of this is worked out in the browser. Five topics ask a free service that n
 | Computer science | `45 in binary`, `2F in decimal`, `1011 + 110 in binary`, `truth table for A and not B`, `image 800 × 600 pixels, color depth 24 bits, find the file size` | Steps |
 | Spanish, French, German | `conjugate hablar in the present`, `nous form of finir in the present`, `du form of sprechen in the present` | Steps |
 | Geography | `population 9000000 people, area 1500 km², find the population density`, `map distance 4 cm, scale 1:50000, find the real distance` | Steps |
-| Key facts | `what is osmosis`, `what is a metaphor`, `when did the civil war begin`, `capital of Texas` | Quick answer |
+| More physics | `4, 6 and 12 ohm resistors in parallel`, `projectile 20 m/s at 30 degrees`, `half-life 5 days, 80 g, after 20 days` | Steps and a picture |
+| More chemistry | `electron configuration of iron`, `pH of 0.01 M HCl`, `empirical formula of 40% C, 6.7% H, 53.3% O` | Steps and a picture |
+| Hardy-Weinberg | `hardy weinberg q² = 0.16` | Steps and a picture |
+| Economics | `demand 100 - 2P, supply 20 + 2P`, `GDP per person`, `price elasticity of demand` | Steps |
+| Diagrams | `animal cell diagram`, `stages of mitosis`, `water cycle diagram`, `solar system` (11 of them, each with a quiz) | Explore |
+| Sorting and searching | `bubble sort`, `quick sort 9, 4, 7, 1, 8`, `binary search for 42` | Played back |
+| Codes and ciphers | `SOS in morse code`, `decode caesar cipher 3 khoor`, `hello in braille` | Quick answer |
+| Grammar and writing | `affect vs effect`, `past tense of swim`, `plural of octopus`, `haiku checker`, `reading level` | Quick answer |
+| Books | `themes in The Great Gatsby`, `summary of Macbeth`, `1984 quotes` (32 set books) | Quick answer |
+| Vocabulary | `numbers in Spanish`, `ser vs estar`, `1999 in French` (Spanish, French, German, Italian) | Read aloud |
+| Timelines | `world war 2 timeline`, `16th president`, `kings and queens of England` | Quick answer |
+| Countries | `Japan`, `flag of Kenya`, `flag quiz` | Quick answer |
+| Key facts | `what is osmosis`, `what is a metaphor`, `when did the civil war begin`, `capital of Texas`, `opportunity cost`, `first amendment`, `who painted the starry night` | Quick answer |
 
 All of them can be practiced (`practice physics`, `practice Spanish`, `practice mixed science`). Equations live in `topics/formulas/logic/equations.ts`, facts in `topics/facts/logic/data.ts` and verbs in `topics/verbs/logic/data.ts`: adding a line there is enough.
+
+There are also 42 Easter eggs, which aren't in any list. `easter eggs` gives clues. Flags are from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT).
 
 ## Around the box
 

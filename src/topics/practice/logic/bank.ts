@@ -56,6 +56,8 @@ const verbs = (from: string[]): Skill => ({ ...worked, from });
 const BANK: Record<string, Skill> = {
   derivatives: worked, integrals: worked, limits: worked, logs: worked, statistics: worked,
   physics: worked, chemistry: worked, 'chemistry-sums': worked, genetics: worked, 'biology-sums': worked, computing: worked, 'file-sizes': worked, 'geography-sums': worked,
+  atoms: worked, acids: worked, empirical: worked, 'half-life': worked, circuits: worked, projectiles: worked, populations: worked, markets: worked, 'economics-sums': worked,
+  'physics-terms': worked, 'chemistry-terms': worked, 'computer-science': worked, government: worked, economics: worked, psychology: worked, arts: worked,
   english: worked, 'us-history': worked, geography: worked, biology: worked,
   spanish: verbs(['yo form of hablar in the present', 'ellos form of comer in the preterite', 'tú form of vivir in the imperfect', 'nosotros form of tener in the future', 'él form of ser in the conditional', 'tú form of dormir in the present', 'yo form of hacer in the present perfect', 'él form of tener in the subjunctive']),
   french: verbs(['je form of parler in the present in French', 'nous form of finir in the present in French', 'tu form of avoir in the future in French', 'ils form of faire in the imparfait in French', 'il form of aller in the passé composé in French', 'je form of vouloir in the conditional in French', 'nous form of finir in the subjunctive in French']),

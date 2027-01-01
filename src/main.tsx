@@ -20,3 +20,5 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 void playIntro();
+// For anyone curious enough to open this
+console.info('%c^syou', 'font: 600 28px system-ui; color: #06b6d4', '\nYou looked under the hood. Type “easter eggs” in the box: there are more.');

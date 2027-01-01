@@ -21,11 +21,12 @@ import { StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
 import { Start } from './start/Start';
 import { isPinned, togglePin, usePins } from './start/pins';
+import { winkFor } from './topics/eggs/logic/eggs';
 import { TimerDock } from './TimerDock';
 import { groups, showcase, topics } from './topics';
 import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
-const PLACEHOLDERS = mixed(topics.filter((t) => t.live && t.id !== 'history'), topics.filter((t) => !t.live));
+const PLACEHOLDERS = mixed(topics.filter((t) => t.live && t.id !== 'history'), topics.filter((t) => !t.live)).concat('tell me a joke');
 const HINTED = ['hold here for your past questions', ...PLACEHOLDERS];
 /** Two examples from each topic, going back and forth between everyday questions and maths. */
 function mixed(a: TopicModule[], b: TopicModule[]): string[] {
@@ -90,6 +91,13 @@ export default function App() {
   const beforeTexts = useMemo(() => past.map((p) => p.q), [past]);
   const pins = usePins();
   const pinned = !!asked && isPinned(pins, asked);
+  const wink = matched && !held ? winkFor(result.module.id, result.question, result.problem) : null;
+  useSecrets(setInput);
+  const taps = useRef<number[]>([]);
+  const tapLogo = () => {
+    taps.current = [...taps.current.filter((t) => Date.now() - t < 2500), Date.now()];
+    if (taps.current.length >= 5) setInput('as you wish');
+  };
   // The questions asked before, over the top of everything else
   const [looking, setLooking] = useState(false);
   const [heldBefore, setHeldBefore] = useStoredState('history-held', false);
@@ -160,7 +168,7 @@ export default function App() {
                 exit={{ opacity: 0, y: -10, transition: { duration: 0.15 } }}
                 className="mb-6 text-center text-2xl font-semibold tracking-tight [text-shadow:var(--title-glow)] sm:text-4xl"
               >
-                <span className="mb-5 block text-4xl [text-shadow:none] sm:text-5xl">
+                <span onClick={tapLogo} className="mb-5 block text-4xl select-none [text-shadow:none] sm:text-5xl">
                   <Logo />
                 </span>
                 {'What do you want to know?'.split(' ').map((w) => <span key={w}><span data-in="word" className="inline-block">{w}</span> </span>)}
@@ -256,6 +264,13 @@ export default function App() {
         <RegionSwitch />
         <ThemeSwitch />
       </div>
+      <AnimatePresence>
+        {wink && (
+          <motion.p key={wink} aria-live="polite" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { ...SPRING_SOFT, delay: 0.9 } }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="pointer-events-none absolute inset-x-4 bottom-16 z-20 mx-auto w-fit max-w-sm rounded-2xl border border-line bg-surface/95 px-4 py-2 text-center text-sm shadow-xl shadow-black/20 backdrop-blur">
+            {wink}
+          </motion.p>
+        )}
+      </AnimatePresence>
       <TimerDock hidden={matched && result.module.id === 'timer'} onOpen={setInput} />
     </div>
   );
@@ -268,6 +283,22 @@ function OnShow({ tell }: { tell: (on: boolean) => void }) {
     return () => tell(false);
   }, []);
   return null;
+}
+
+/** ↑ ↑ ↓ ↓ ← → ← → B A, anywhere. */
+function useSecrets(go: (q: string) => void) {
+  useEffect(() => {
+    const code = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a';
+    let keys: string[] = [];
+    const onKey = (e: KeyboardEvent) => {
+      keys = [...keys, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
+      if (keys.join(' ') !== code) return;
+      e.preventDefault();
+      go('konami code');
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [go]);
 }
 
 const HOLD = 900; // ms

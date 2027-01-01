@@ -40,3 +40,4 @@ export const equations: TopicModule<About> = {
   },
   Scene: lazyScene(() => import('./components/AboutScene'), 'AboutScene'),
 };
+export const economicsSums = formulas('economics-sums', 'Economics equations', 'economics');

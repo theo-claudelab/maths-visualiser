@@ -6,9 +6,9 @@ import { Button, cx, Panel } from './primitives';
 import { sayNode } from './say';
 
 /** The main column plus an optional side one, like the worked solutions. */
-export function AnswerLayout({ children, side }: { children: ReactNode; side?: ReactNode }) {
+export function AnswerLayout({ children, side, wide }: { children: ReactNode; side?: ReactNode; wide?: boolean }) {
   return (
-    <div className={cx('grid grid-cols-[minmax(0,1fr)] gap-6', side ? 'lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start' : 'mx-auto max-w-3xl')}>
+    <div className={cx('grid grid-cols-[minmax(0,1fr)] gap-6', side ? 'lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start' : cx('mx-auto', wide ? 'w-full max-w-5xl' : 'max-w-3xl'))}>
       <div className="min-w-0 space-y-5">{children}</div>
       {side && <div className="min-w-0 space-y-5">{side}</div>}
     </div>
