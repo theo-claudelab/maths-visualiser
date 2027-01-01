@@ -35,8 +35,7 @@
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
-          "topic": "wake",
-          "retryAfterSeconds": 60
+          "topic": "wake"
         }
       ]
     }

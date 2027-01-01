@@ -1,6 +1,6 @@
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { getCache } from '@vercel/functions';
-import { send as enqueue } from '@vercel/queue';
+import { Queue } from '@vercel/queue';
 import { createHash } from 'node:crypto';
 import { generateVAPIDKeys, sendNotification } from 'web-push';
 import { check, readAlertData } from '../src/topics/alerts/logic/check.js';
@@ -237,6 +237,8 @@ async function remindAll(sure: boolean): Promise<number> {
   return results.filter((r) => r[1] === 'sent').length;
 }
 
+/** Goes to whichever version of the site is live when a message is due, not the one that sent it. */
+export const queue = new Queue();
 const HOP = 12 * 3600_000;
 /** Leaves a message for the next time there's something to do, unless there's one waiting that'll come sooner. */
 async function plan(book?: Book): Promise<void> {
@@ -251,7 +253,7 @@ async function plan(book?: Book): Promise<void> {
   const waiting = Number((await cache().get('wake')) ?? 0);
   if (waiting > now && waiting <= next) return;
   const wait = Math.ceil((next - now) / 1000);
-  await enqueue('wake', { soon: all.some((d) => d.soon?.some((s) => s.at <= next)) }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
+  await queue.send('wake', { soon: all.some((d) => d.soon?.some((s) => s.at <= next)) }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
   await cache().set('wake', next, { ttl: wait + 60 });
 }
 /** Does whatever's due, and sees to it that there's a next time. */
