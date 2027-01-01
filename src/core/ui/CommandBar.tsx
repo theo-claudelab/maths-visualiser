@@ -2,6 +2,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent }
 import { useEffect, useRef, useState } from 'react';
 import { SymbolsIcon, XIcon } from './icons';
 import { cx } from './primitives';
+import { HOLD as HOLD_FOR, useHold } from './useHold';
 import { SPRING, SPRING_SNAPPY } from './motion';
 
 /** The symbols drawer slides open, then its keys pop in one after another; closing folds them away in reverse. */
@@ -35,11 +36,20 @@ interface Props {
   /** An extra button beside the clear one. */
   action?: React.ReactNode;
   big: boolean;
+  /** Held down: shows the questions asked before. */
+  onHold: () => void;
+  holding: boolean;
 }
 
 /** The one input box: type anything, see what it was recognised as. */
-export function CommandBar({ value, onChange, onSubmit, badge, error, suggestions = [], placeholders, before = [], action, big }: Props) {
+export function CommandBar({ value, onChange, onSubmit, badge, error, suggestions = [], placeholders, before = [], action, big, onHold, holding }: Props) {
   const ref = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const held = useHold(box, ref, () => {
+    // On a phone, the keyboard would cover the list
+    if (matchMedia('(pointer: coarse)').matches) ref.current?.blur();
+    onHold();
+  });
   const fade = useOverflowFade(ref, value);
   const [focused, setFocused] = useState(false);
   const [marqueeEdges, setMarqueeEdges] = useState<Edges>({ left: false, right: true });
@@ -143,13 +153,22 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
   return (
     <div>
       <motion.div
+        ref={box}
         layout
+        // Gives a little under the finger, and springs back
+        animate={{ scale: held ? 0.97 : 1 }}
         className={cx(
-          'flex items-center gap-2 rounded-3xl border bg-surface pr-2 pl-4 shadow-xl shadow-black/[0.04] transition-colors focus-within:ring-4 dark:shadow-black/30',
+          'relative flex items-center gap-2 rounded-3xl border bg-surface pr-2 pl-4 shadow-xl shadow-black/[0.04] transition-colors focus-within:ring-4 dark:shadow-black/30',
           error ? 'border-bad/50 focus-within:ring-bad/10' : 'border-line focus-within:border-accent/60 focus-within:ring-accent/10',
           big ? 'h-16 sm:h-[4.5rem]' : 'h-14',
         )}
       >
+        {/* A line runs all the way round while it's held */}
+        {held && (
+          <svg aria-hidden width={held.w} height={held.h} className="pointer-events-none absolute -top-px -left-px overflow-visible drop-shadow-[0_0_7px_var(--cursor)]">
+            <motion.rect x={1} y={1} width={held.w - 2} height={held.h - 2} rx={23} fill="none" stroke="var(--cursor)" strokeWidth={2.5} strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: HOLD_FOR / 1000, ease: 'easeInOut' }} />
+          </svg>
+        )}
         <AnimatePresence mode="popLayout" initial={false}>
           {badge && (
             <motion.span
@@ -188,6 +207,10 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
                 ref.current?.blur();
                 fresh.current = true;
                 onSubmit();
+              } else if (e.key === 'ArrowDown' && !back.current && !holding) {
+                // The same list, for the keyboard
+                e.preventDefault();
+                onHold();
               } else if ((e.key === 'ArrowUp' && before.length) || (e.key === 'ArrowDown' && back.current)) {
                 e.preventDefault();
                 recall(e.key === 'ArrowUp' ? 1 : -1);
@@ -199,6 +222,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
               }
             }}
             aria-label="Ask anything, or type a math problem"
+            aria-description="Hold, or press the down arrow, for the questions you've asked"
             aria-invalid={!!error}
             spellCheck={false}
             autoCapitalize="off"

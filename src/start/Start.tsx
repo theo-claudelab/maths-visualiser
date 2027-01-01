@@ -18,7 +18,7 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
   const pins = usePins();
   const [editing, setEditing] = useState(false);
   // On the first page, the opening animation brings the tiles in
-  const [first] = useState(() => document.documentElement.classList.contains('intro'));
+  const [first] = useState(() => /\b(?:intro|flip)\b/.test(document.documentElement.className));
   return (
     <motion.div initial={first ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING_SOFT, delay: 0.15 }} className="mx-auto mt-4 max-w-2xl">
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -45,9 +45,9 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
                       </div>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => onPick(p.q)} className="block h-full w-full min-w-0 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-left backdrop-blur hover:border-accent/50">
+                    <button type="button" onClick={() => onPick(p.q)} className="block h-full w-full min-w-0 rounded-2xl border border-line bg-surface/80 px-3.5 py-3 text-left backdrop-blur hover:border-accent/50">
                       <span className="block truncate text-xs text-muted">{p.name || f.label}</span>
-                      <span className="mt-0.5 block truncate text-xl font-semibold whitespace-nowrap tabular-nums">{f.value}</span>
+                      <span className="mt-0.5 block truncate text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">{f.value}</span>
                       {f.note && <span className="block truncate text-xs text-muted">{f.note}</span>}
                     </button>
                   )

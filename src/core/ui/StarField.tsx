@@ -20,6 +20,24 @@ const RIPPLE_LIFE = 0.9; // seconds
 let wave: { x: number; y: number; at: number } | null = null;
 const WAVE = { life: 1.7, wide: 110, push: 34 };
 export const burst = (x: number, y: number) => void (wave = { x, y, at: performance.now() / 1000 });
+/** The stars as they were, for when the page starts again and should look like it never stopped. */
+let now: Star[] = [];
+export function keepStars() {
+  try {
+    sessionStorage.setItem('stars', JSON.stringify(now));
+  } catch {
+    /* new ones will do */
+  }
+}
+function keptStars(): Star[] {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('stars') ?? '[]') as Star[];
+    sessionStorage.removeItem('stars');
+    return kept;
+  } catch {
+    return [];
+  }
+}
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -36,7 +54,7 @@ export function StarField() {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    let stars: Star[] = [];
+    let stars: Star[] = now.length ? now : keptStars();
     const ripples: Ripple[] = [];
     let w = 0;
     let h = 0;
@@ -58,7 +76,7 @@ export function StarField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const target = Math.min(140, Math.round((w * h) / 12000));
       while (stars.length < target) stars.push(newStar());
-      stars = stars.slice(0, target);
+      stars = now = stars.slice(0, target);
       // Keep everyone on screen if the window shrinks
       for (const st of stars) {
         st.x = Math.min(Math.max(st.x, st.r), w - st.r);
@@ -136,7 +154,7 @@ export function StarField() {
       ctx.clearRect(0, 0, w, h);
       const age = wave ? (t - wave.at) / WAVE.life : 1;
       if (age >= 1) wave = null;
-      const front = (1 - (1 - age) ** 2) * Math.hypot(w, h) * 0.62;
+      const front = (1 - (1 - age) ** 2) * (wave ? Math.hypot(Math.max(wave.x, w - wave.x), Math.max(wave.y, h - wave.y)) : 0) * 1.2;
       for (const star of stars) {
         const twinkle = 0.55 + 0.45 * Math.sin(t * 1.3 + star.phase);
         let s = star;

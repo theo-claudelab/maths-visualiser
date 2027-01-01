@@ -1,5 +1,5 @@
 import { dealChips } from './curl';
-import { burst } from './StarField';
+import { burst, keepStars } from './StarField';
 
 /**
  * The opening: the A draws itself in the middle of the screen, its bar turns into a typing cursor and types out the
@@ -13,8 +13,44 @@ export const introducing = typeof document !== 'undefined' && document.documentE
 const POP = 'cubic-bezier(.2,1.5,.4,1)';
 const OUT = 'cubic-bezier(.16,1,.3,1)';
 
+/** What turns over when the spelling changes, and how long after the switch is pressed the change gets there. */
+function flipping(x: number, y: number) {
+  return [...document.querySelectorAll<HTMLElement>("[data-in]:not([data-in='bar'], [data-in='stay'])")].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { el, after: Math.min(330, Math.hypot(r.left + r.width / 2 - x, Math.min(r.top + r.height / 2, innerHeight) - y) * 0.3) };
+  });
+}
+/** The strip of topics is drawn from where its chips are on screen, so it can only fade. */
+const turning = (el: HTMLElement, frames: Keyframe[]) => (el.dataset.in === 'chips' ? frames.map(({ opacity }) => ({ opacity })) : frames);
+const AWAY: Keyframe[] = [{ transform: 'perspective(600px) rotateX(0)', opacity: 1 }, { transform: 'perspective(600px) rotateX(88deg)', opacity: 0 }];
+const BACK: Keyframe[] = [{ transform: 'perspective(600px) rotateX(-88deg)', opacity: 0 }, { transform: 'perspective(600px) rotateX(0)', opacity: 1 }];
+/** Turns every piece of the page over, nearest the switch first. The page then starts again and turns them back. */
+export async function flipAway(x: number, y: number) {
+  keepStars();
+  try {
+    sessionStorage.setItem('flip-from', JSON.stringify({ x, y }));
+  } catch {
+    /* they'll come back from the corner */
+  }
+  await Promise.allSettled(flipping(x, y).map(({ el, after }) => el.animate(turning(el, AWAY), { delay: after, duration: 190, easing: 'ease-in', fill: 'both' }).finished));
+  keepStars();
+}
+async function flipBack() {
+  document.getElementById('splash')?.remove();
+  let from = { x: innerWidth, y: 0 };
+  try {
+    from = JSON.parse(sessionStorage.getItem('flip-from') ?? '') as typeof from;
+  } catch {
+    /* from the corner */
+  }
+  await new Promise((r) => setTimeout(r, 60));
+  for (const { el, after } of flipping(from.x, from.y)) el.animate(turning(el, BACK), { delay: after, duration: 420, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
+  document.documentElement.classList.remove('flip');
+}
+
 export async function playIntro() {
   const root = document.documentElement;
+  if (root.classList.contains('flip')) return void flipBack();
   const splash = document.getElementById('splash');
   const all: Animation[] = [];
   let over = false;

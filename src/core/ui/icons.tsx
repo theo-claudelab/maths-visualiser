@@ -10,9 +10,6 @@ function base({ size = 18, ...rest }: IconProps, path: React.ReactNode) {
   );
 }
 
-export const SunIcon = (p: IconProps) =>
-  base(p, <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>);
-export const MoonIcon = (p: IconProps) => base(p, <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />);
 export const LightbulbIcon = (p: IconProps) =>
   base(p, <><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3Z" /></>);
 export const ChevronRightIcon = (p: IconProps) => base(p, <path d="m9 6 6 6-6 6" />);
@@ -46,6 +43,5 @@ export const SymbolsIcon = (p: IconProps) =>
 export const SlidersIcon = (p: IconProps) =>
   base(p, <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>);
 export const MenuIcon = (p: IconProps) => base(p, <path d="M4 7h16M4 12h16M4 17h16" />);
-export const HistoryIcon = (p: IconProps) => base(p, <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>);
 export const PinIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) => base(p, <><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6Z" fill={filled ? 'currentColor' : 'none'} /><path d="M12 15v6" /></>);
 export const DownloadIcon = (p: IconProps) => base(p, <path d="M12 3v12M7 11l5 5 5-5M5 21h14" />);

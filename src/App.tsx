@@ -13,10 +13,10 @@ import { canMakeSimilar, similarQuestion } from './core/similar';
 import { Logo } from './core/ui/Logo';
 import { CommandBar } from './core/ui/CommandBar';
 import { useDebounced, useStoredState } from './core/ui/hooks';
-import { HistoryIcon, MoonIcon, PinIcon, SunIcon } from './core/ui/icons';
+import { PinIcon } from './core/ui/icons';
 import { Button, cx } from './core/ui/primitives';
-import { region, setRegion } from './core/region';
-import { setTheme, useTheme } from './core/theme';
+import { RegionSwitch, ThemeSwitch } from './core/ui/Switches';
+import { HistorySheet } from './core/ui/HistorySheet';
 import { StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
 import { Start } from './start/Start';
@@ -26,6 +26,7 @@ import { groups, showcase, topics } from './topics';
 import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
 const PLACEHOLDERS = mixed(topics.filter((t) => t.live && t.id !== 'history'), topics.filter((t) => !t.live));
+const HINTED = ['hold here for your past questions', ...PLACEHOLDERS];
 /** Two examples from each topic, going back and forth between everyday questions and maths. */
 function mixed(a: TopicModule[], b: TopicModule[]): string[] {
   const [x, y] = [a, b].map((ts) => [0, 1].flatMap((i) => ts.flatMap((t) => t.examples[i]?.input ?? [])).filter((p) => p.length < 32));
@@ -89,9 +90,28 @@ export default function App() {
   const beforeTexts = useMemo(() => past.map((p) => p.q), [past]);
   const pins = usePins();
   const pinned = !!asked && isPinned(pins, asked);
-  const theme = useTheme();
+  // The questions asked before, over the top of everything else
+  const [looking, setLooking] = useState(false);
+  const [heldBefore, setHeldBefore] = useStoredState('history-held', false);
+  useEffect(() => setLooking(false), [input]);
+  useEffect(() => {
+    if (!looking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLooking(false);
+    };
+    const onDown = (e: PointerEvent) => !(e.target as Element).closest('[data-in=bar]') && setLooking(false);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [looking]);
   // The opening animation brings in the first page. After that, things bring themselves in
-  const first = document.documentElement.classList.contains('intro');
+  const first = /\b(?:intro|flip)\b/.test(document.documentElement.className);
 
   // What the answer on screen is for. Answers are downloaded the first time they're needed, so it can lag behind.
   const sceneKey = matched ? (result.module.live ? result.module.id : `${result.module.id}:${result.question}`) : '';
@@ -147,7 +167,7 @@ export default function App() {
               </motion.h1>
             )}
           </AnimatePresence>
-          <div data-in="bar">
+          <div data-in="bar" className="relative z-20">
           <CommandBar
             value={input}
             onChange={setInput}
@@ -160,7 +180,13 @@ export default function App() {
             // With something to suggest, plain words get suggestions rather than being told off about missing signs
             error={result.kind === 'error' && input === debounced && !(suggestions.length && /^[\p{L}\s']+$/u.test(input)) ? result.message : undefined}
             suggestions={suggestions}
-            placeholders={PLACEHOLDERS}
+            // Until it's been done once, the box says it can be held
+            placeholders={past.length && !heldBefore ? HINTED : PLACEHOLDERS}
+            onHold={() => {
+              setLooking(true);
+              setHeldBefore(true);
+            }}
+            holding={looking}
             before={beforeTexts}
             action={
               asked && (
@@ -171,9 +197,10 @@ export default function App() {
             }
             big={big}
           />
+          <HistorySheet open={looking} onClose={() => setLooking(false)} onPick={(q) => (setInput(q), setLooking(false))} />
           </div>
           {/* Part of the layout animation too, so it glides when the title, an error or the symbols come and go */}
-          <motion.div layout="position" transition={SPRING_SOFT}>
+          <motion.div layout="position" transition={SPRING_SOFT} inert={looking} className={cx('transition-opacity duration-300', looking && 'opacity-20')}>
             <TopicBar groups={groups} activeId={matched ? result.module.id : undefined} onPick={setInput} />
           </motion.div>
         </motion.div>
@@ -220,30 +247,18 @@ export default function App() {
         </div>
       </main>
 
+      <AnimatePresence>
+        {looking && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="absolute inset-0 z-[5] bg-bg/60 backdrop-blur-sm" />}
+      </AnimatePresence>
+
       {/* In the corner on the start page, and anywhere there's room beside the search bar */}
-      <div className={cx('absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-20 gap-1', big ? 'flex' : 'hidden xl:flex')}>
-        <button
-          data-in
-          type="button"
-          onClick={() => setRegion(region === 'us' ? 'uk' : 'us')}
-          aria-label={region === 'us' ? 'American. Switch to British units and spelling' : 'British. Switch to American units and spelling'}
-          title={region === 'us' ? 'Switch to British units and spelling' : 'Switch to American units and spelling'}
-          className="mr-1 flex h-10 items-center gap-0.5 rounded-2xl text-xs font-semibold"
-        >
-          {(['us', 'uk'] as const).map((r) => (
-            <span key={r} className={cx('rounded-lg px-2 py-1', r === region ? 'bg-accent-soft text-accent' : 'text-muted')}>{r.toUpperCase()}</span>
-          ))}
-        </button>
-        <Corner label="Your history" onClick={() => setInput('history')}><HistoryIcon size={18} /></Corner>
-        <Corner label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}</Corner>
+      <div className={cx('absolute top-[max(0.75rem,env(safe-area-inset-top))] right-2 z-20', big ? 'flex' : 'hidden xl:flex')}>
+        <RegionSwitch />
+        <ThemeSwitch />
       </div>
       <TimerDock hidden={matched && result.module.id === 'timer'} onOpen={setInput} />
     </div>
   );
-}
-
-function Corner({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button data-in type="button" aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-2xl text-muted hover:bg-surface-2 hover:text-fg" {...rest} />;
 }
 
 /** Says when the Scene beside it is on screen: neither appears until it has downloaded. */

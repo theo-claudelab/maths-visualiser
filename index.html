@@ -13,10 +13,11 @@
           document.querySelector('meta[name="theme-color"]').content = '#f4f4fa';
         }
       } catch {}
-      // The opening animation (src/core/ui/intro.ts), except straight after changing the region, which reloads the page
+      // The opening animation (src/core/ui/intro.ts), or the words turning over to the other spelling, straight after changing the region
       try {
-        if (sessionStorage.getItem('no-intro')) sessionStorage.removeItem('no-intro');
-        else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro');
+        const flip = sessionStorage.getItem('flip');
+        sessionStorage.removeItem('flip');
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add(flip ? 'flip' : 'intro');
       } catch {}
     </script>
     <title>Asyou: answers as you type</title>

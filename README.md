@@ -51,7 +51,7 @@ These update on every keystroke, and most are tools as well as answers: change a
 | QR code | `qr code for bbc.co.uk` |
 | Word count | `word count: …`, `how many letters in banana` |
 | Roman numerals | `2027 in roman numerals`, `MCMLXVI` |
-| History | `history` (kept on the device; can be searched, cleared or turned off) |
+| History | hold down on the box, or `history` (kept on the device; can be searched, cleared or turned off) |
 | Metronome | `metronome 120 bpm`, `90 bpm 3/4` |
 | Breathing | `breathing exercise`, `box breathing`, `4-7-8 breathing` |
 | Moon | `moon phase`, `next full moon` |
