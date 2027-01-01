@@ -55,7 +55,7 @@ export function ProgressScene() {
           <ul className="trickle space-y-3">{[...rest].reverse().map((s) => <Row key={s.topic} s={s} onClick={() => ask(practiceQuestion(s.topic))} />)}</ul>
         </Panel>
       )}
-      <p className="text-center text-xs text-muted">This is kept in this browser only.</p>
+      <p className="text-center text-xs text-muted">This is kept in this browser only, unless you turn on sync.</p>
     </AnswerLayout>
   );
 }

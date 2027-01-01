@@ -33,7 +33,9 @@ export interface Story { title: string; text: string; link: string; at: number |
 async function fetchSection(t: Section, signal: AbortSignal): Promise<Story[]> {
   const r = await fetch(`/api/news?t=${t}`, { signal });
   if (!r.ok) throw new RemoteError("The news isn't available right now. Try again in a minute.");
-  return (await r.json()) as Story[];
+  const list = (await r.json()) as Story[];
+  // The feeds sometimes list a story twice
+  return [...new Map(list.map((s) => [s.link, s])).values()];
 }
 /** A section, or what there is about something across all of them. */
 export async function fetchNews({ section, about }: NewsQuery, signal: AbortSignal): Promise<Story[]> {

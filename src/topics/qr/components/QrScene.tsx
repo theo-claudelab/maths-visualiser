@@ -1,36 +1,12 @@
-import qrcode from 'qrcode-generator';
 import { useMemo } from 'react';
 import { useAsk } from '@/core/ask';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { useFlash } from '@/core/ui/fields';
 import { Button, Panel } from '@/core/ui/primitives';
+import { draw } from '@/core/ui/qr';
 import { contents, qrQuestion } from '../logic/qr';
 import type { QrQuery } from '../logic/qr';
 
-// Accents and emoji, not just the Latin alphabet
-qrcode.stringToBytes = (s: string) => [...new TextEncoder().encode(s)];
-const QUIET = 4; // the blank edge scanners need
-
-function draw(text: string): { size: number; path: string } | null {
-  try {
-    const qr = qrcode(0, 'M');
-    qr.addData(text);
-    qr.make();
-    const n = qr.getModuleCount();
-    let path = '';
-    for (let y = 0; y < n; y++)
-      for (let x = 0; x < n; x++) {
-        if (!qr.isDark(y, x)) continue;
-        let w = 1;
-        while (x + w < n && qr.isDark(y, x + w)) w++;
-        path += `M${x + QUIET} ${y + QUIET}h${w}v1h-${w}z`;
-        x += w;
-      }
-    return { size: n + 2 * QUIET, path };
-  } catch {
-    return null; // too long
-  }
-}
 const markup = (c: { size: number; path: string }) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${c.size} ${c.size}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${c.size}v${c.size}H0z"/><path d="${c.path}"/></svg>`;
 
 function png({ size, path }: { size: number; path: string }): Promise<Blob | null> {

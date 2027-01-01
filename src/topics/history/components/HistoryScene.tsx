@@ -72,7 +72,7 @@ export function HistoryScene() {
       </Panel>
       <div className="flex flex-wrap items-center justify-between gap-3 px-2 text-xs text-muted">
         <Toggle checked={!historyOff()} onChange={(v) => setHistoryOff(!v)} label="Remember my questions" />
-        <span>Kept on this device only. Press ↑ in the box to go back through them.</span>
+        <span>Kept on this device only, unless you turn on sync. Press ↑ in the box to go back through them.</span>
       </div>
     </AnswerLayout>
   );

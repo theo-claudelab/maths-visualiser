@@ -89,7 +89,7 @@ export function CitationsScene({ problem }: { problem: CitationQuery }) {
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-sm text-muted">In alphabetical order, as it should be. It's kept in this browser.</p>
+          <p className="mt-4 text-sm text-muted">In alphabetical order, as it should be. It's kept in this browser, and on your other devices if you turn on sync.</p>
         </Panel>
       )}
     </AnswerLayout>

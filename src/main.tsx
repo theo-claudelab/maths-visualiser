@@ -20,5 +20,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 void playIntro();
+// Only for people who've turned it on, and out of the way of the page loading
+if (localStorage.getItem('sync')) setTimeout(() => void import('./core/sync/sync').then((m) => m.startSync()), 1500);
 // For anyone curious enough to open this
 console.info('%c^syou', 'font: 600 28px system-ui; color: #06b6d4', '\nYou looked under the hood. Type “easter eggs” in the box: there are more.');

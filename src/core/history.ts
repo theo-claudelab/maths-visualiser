@@ -1,6 +1,6 @@
 import { storedList } from './stored';
 
-/** Questions you've asked, newest first. Only ever kept on this device. */
+/** Questions you've asked, newest first. Kept on this device, unless sync is on. */
 export interface Asked {
   q: string;
   at: number;

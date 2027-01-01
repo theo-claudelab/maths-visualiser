@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { onTakeIn, saved } from '../stored';
 
 /** The current location hash split into path segments, e.g. "#/inequalities/solve" → ["inequalities", "solve"]. */
 export function useHashRoute(): [string[], (path: string) => void] {
@@ -28,11 +29,25 @@ export function useStoredState<T>(key: string, initial: T, override?: T | null):
   });
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const next = JSON.stringify(value);
+      if (localStorage.getItem(key) === next) return;
+      localStorage.setItem(key, next);
+      saved(key);
     } catch {
       /* storage unavailable: keep working in memory */
     }
   }, [key, value]);
+  useEffect(
+    () =>
+      onTakeIn(key, () => {
+        try {
+          setValue(JSON.parse(localStorage.getItem(key) ?? 'null') as T);
+        } catch {
+          /* not readable: keep what's here */
+        }
+      }),
+    [key],
+  );
   return [value, setValue];
 }
 
