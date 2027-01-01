@@ -31,7 +31,11 @@ export function setRegion(r: Region) {
     return; // it couldn't be remembered past the restart
   }
   sessionStorage.setItem('flip', '1');
-  location.reload();
+  // The copy of the page that's kept here will do (src/sw.js), so there's no waiting for the internet
+  const url = new URL(location.href);
+  url.hash = '';
+  url.searchParams.set('again', '1');
+  location.replace(url);
 }
 
 /** `was` with the capitals of `like`: Color → Colour, GCF → HCF. */

@@ -21,7 +21,12 @@
       try {
         const flip = sessionStorage.getItem('flip');
         sessionStorage.removeItem('flip');
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add(flip ? 'flip' : 'intro');
+        const here = new URL(location.href);
+        if (here.searchParams.has('again')) {
+          here.searchParams.delete('again');
+          history.replaceState(null, '', here);
+        }
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add(...(flip ? ['flip', 'again'] : ['intro']));
       } catch {}
     </script>
     <title>Asyou: answers as you type</title>
@@ -45,6 +50,11 @@
       html { --bg: #0d0e12; --edge: #1c1d2d; --glow: #8b8cf824; background: var(--edge); }
       html.light { --bg: #f4f4fa; --edge: #e4e4f6; --glow: #5450d624; }
       #root { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; background: radial-gradient(60rem 30rem at 50% -10%, var(--glow), transparent 70%), linear-gradient(var(--bg), var(--bg)); }
+      /* Starting again after changing the region: a still of the page (keepStill in intro.ts) stays up until the real one is ready */
+      .flip #root > * { visibility: hidden; }
+      #still { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; pointer-events: none; }
+      #still *, #still *::before, #still *::after { animation: none !important; transition: none !important; }
+      [data-gone] { opacity: 0 !important; }
       /* The A draws itself while everything else is still downloading */
       #splash { display: none; }
       :is(.intro, .intro-on) #splash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; color: #ecedf3; font: 600 64px/1.2 'Inter Variable', system-ui, sans-serif; letter-spacing: -0.025em; white-space: nowrap; }
@@ -64,6 +74,20 @@
   <body>
     <div id="splash" aria-hidden="true"><b><svg viewBox="10 11.5 44 41.5"><path d="M14 49 32 15.5 50 49" pathLength="1" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="24.5" y="41.5" width="15" height="7.5" rx="3.75" /></svg><i>s</i><i>y</i><i>o</i><i>u</i></b></div>
     <div id="root"></div>
+    <script>
+      try {
+        const still = JSON.parse(sessionStorage.getItem('still'));
+        sessionStorage.removeItem('still');
+        if (still && document.documentElement.classList.contains('flip')) {
+          const el = document.createElement('div');
+          el.id = 'still';
+          el.inert = true;
+          el.innerHTML = still.html;
+          document.documentElement.style.cssText = still.style;
+          document.body.append(el);
+        }
+      } catch {}
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

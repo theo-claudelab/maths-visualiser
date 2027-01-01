@@ -532,6 +532,9 @@ input[type='number']::-webkit-inner-spin-button {
   & .doodled { opacity: 1; }
   & [data-logo] [data-letter] { color: inherit !important; }
 }
+/* Just started again with the other spelling: it's had these on all along */
+.again :is(.hat, .doodle > g, .drift-in) { animation-delay: -5s !important; }
+.again :is(.doodled, [data-letter]) { transition: none; }
 /* How the pieces move */
 .doodle [class^='d-'] { transform-box: fill-box; transform-origin: center; }
 .doodle .d-spin { animation: d-spin 16s linear infinite; }

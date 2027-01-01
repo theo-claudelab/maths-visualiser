@@ -58,7 +58,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (request.mode === 'navigate') {
-    if (url.pathname === '/') event.respondWith(page(request));
+    // Only starting again (core/region.ts): what's here already is what was on screen a moment ago
+    const again = url.searchParams.has('again');
+    if (url.pathname === '/') event.respondWith(again ? caches.open(CACHE).then((c) => c.match('/', ANY)).then((kept) => kept ?? fetch(request)) : page(request));
     return;
   }
   event.respondWith(caches.match(request, ANY).then((hit) => (hit && url.pathname.startsWith('/assets/') ? hit : fetch(request).catch(() => hit ?? Response.error()))));

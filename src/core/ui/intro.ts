@@ -32,8 +32,36 @@ export async function flipAway(x: number, y: number) {
   } catch {
     /* they'll come back from the corner */
   }
-  await Promise.allSettled(flipping(x, y).map(({ el, after }) => el.animate(turning(el, AWAY), { delay: after, duration: 190, easing: 'ease-in', fill: 'both' }).finished));
+  const all = flipping(x, y);
+  await Promise.allSettled(all.map(({ el, after }) => el.animate(turning(el, AWAY), { delay: after, duration: 190, easing: 'ease-in', fill: 'both' }).finished));
   keepStars();
+  for (const { el } of all) el.toggleAttribute('data-gone', true);
+  keepStill();
+}
+/**
+ * A still of what's left on screen (the search bar, the switches, the stars). index.html puts it up before anything
+ * else has loaded, so starting the page again never shows an empty one.
+ */
+function keepStill() {
+  const root = document.getElementById('root');
+  if (!root) return;
+  try {
+    const still = root.cloneNode(true) as HTMLElement;
+    const drawn = [...root.querySelectorAll('canvas')];
+    still.querySelectorAll('canvas').forEach((c, i) => {
+      if (c.closest('[data-gone]') || !drawn[i].width || !drawn[i].height) return;
+      const img = new Image();
+      img.src = drawn[i].toDataURL();
+      img.className = c.className;
+      img.style.cssText = c.style.cssText;
+      c.replaceWith(img);
+    });
+    const typed = root.querySelectorAll('input');
+    still.querySelectorAll('input').forEach((x, i) => x.setAttribute('value', typed[i].value));
+    sessionStorage.setItem('still', JSON.stringify({ html: still.innerHTML, style: document.documentElement.style.cssText }));
+  } catch {
+    /* too big to keep: it starts again without one */
+  }
 }
 async function flipBack() {
   document.getElementById('splash')?.remove();
@@ -43,9 +71,17 @@ async function flipBack() {
   } catch {
     /* from the corner */
   }
-  await new Promise((r) => setTimeout(r, 60));
+  // Until the page is really there: its pieces are up, and have been drawn
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  for (let i = 0; i < 120 && !document.querySelector("[data-in='bar'] input"); i++) await frame();
+  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]);
+  await frame();
+  await frame();
   for (const { el, after } of flipping(from.x, from.y)) el.animate(turning(el, BACK), { delay: after, duration: 420, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
+  // The still comes down in the same frame as the real thing shows
   document.documentElement.classList.remove('flip');
+  document.getElementById('still')?.remove();
+  setTimeout(() => document.documentElement.classList.remove('again'), 3000);
 }
 
 export async function playIntro() {
