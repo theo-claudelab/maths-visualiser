@@ -1,6 +1,6 @@
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { getCache } from '@vercel/functions';
-import { Queue } from '@vercel/queue';
+import { send as enqueue } from '@vercel/queue';
 import { createHash } from 'node:crypto';
 import { generateVAPIDKeys, sendNotification } from 'web-push';
 import { check, readAlertData } from '../src/topics/alerts/logic/check.js';
@@ -237,8 +237,6 @@ async function remindAll(sure: boolean): Promise<number> {
   return results.filter((r) => r[1] === 'sent').length;
 }
 
-/** Goes to whichever version of the site is live when a message is due, not the one that sent it. */
-export const queue = new Queue();
 const HOP = 12 * 3600_000;
 /** Leaves a message for the next time there's something to do, unless there's one waiting that'll come sooner. */
 async function plan(book?: Book): Promise<void> {
@@ -253,11 +251,11 @@ async function plan(book?: Book): Promise<void> {
   const waiting = Number((await cache().get('wake')) ?? 0);
   if (waiting > now && waiting <= next) return;
   const wait = Math.ceil((next - now) / 1000);
-  await queue.send('wake', { soon: all.some((d) => d.soon?.some((s) => s.at <= next)) }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
+  await enqueue('wake', { soon: all.some((d) => d.soon?.some((s) => s.at <= next)) }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
   await cache().set('wake', next, { ttl: wait + 60 });
 }
 /** Does whatever's due, and sees to it that there's a next time. */
-export async function wake(sure = false) {
+async function wake(sure: boolean) {
   try {
     const reminded = await remindAll(sure);
     return { ...(await checkAll()), reminded };
@@ -281,9 +279,20 @@ async function tooMany(request: Request): Promise<boolean> {
   return n > 40;
 }
 
-export async function GET(): Promise<Response> {
+/** Shows a call is from the queue's side of things, which only something that can read the store could make. */
+const pass = async () => createHash('sha256').update(`wake ${(await keys()).privateKey}`).digest('hex');
+/**
+ * What a message from the queue does. They come back to the version of the site that sent them, however old, so all
+ * it does is ask the live one. That one then sends the next message, and the old one's done.
+ */
+export async function rouse(soon: boolean): Promise<void> {
+  const r = await fetch(`${SITE}/api/alerts`, { headers: { 'user-agent': 'Asyou/1.0', ...(soon && { 'x-wake': await pass() }) }, signal: AbortSignal.timeout(50_000) });
+  if (!r.ok) throw new Error(`wake ${r.status}`);
+}
+export async function GET(request: Request): Promise<Response> {
   try {
-    return answer(await wake());
+    const sent = request.headers.get('x-wake');
+    return answer(await wake(!!sent && sent === (await pass())));
   } catch (e) {
     console.error('alerts check', e instanceof Error ? e.message.slice(0, 100) : 'failed');
     return answer({ error: 'busy' }, 503);
