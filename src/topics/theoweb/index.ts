@@ -3,12 +3,12 @@ import type { TopicModule } from '@/core/topic';
 import { readTheo } from './logic/theoweb';
 import type { TheoQuery } from './logic/theoweb';
 
-/** .theo sites, and a way into TheoWeb for anything else. */
+/** Takes you to .theo sites. Left out of the topic bar on purpose: picking it there would leave the page. */
 export const theoweb: TopicModule<TheoQuery> = {
   id: 'theoweb',
   name: 'TheoWeb',
   live: true,
-  examples: [{ label: 'TheoWeb', input: 'open TheoWeb' }, { input: 'welcome.theo' }, { input: 'games on TheoWeb' }],
+  examples: [{ input: 'welcome.theo' }],
   recognise(input) {
     const problem = readTheo(input);
     return problem && { problem };

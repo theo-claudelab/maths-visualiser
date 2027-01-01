@@ -1,3 +1,4 @@
+import { asksTape } from '../tape/ask';
 import { RemoteError, getJson } from '@/core/live/useRemote';
 
 export type Range = '1D' | '1W' | '1M' | '1Y' | '5Y';
@@ -6,7 +7,8 @@ export type StockQuery =
   /** A company whose symbol still has to be looked up. */
   | { kind: 'find'; text: string; count: number | null }
   | { kind: 'coin'; id: string; symbol: string; name: string; count: number | null }
-  | { kind: 'board' };
+  /** `mine`: starting with your own, out of TAPE. */
+  | { kind: 'board'; mine?: true };
 
 /** Symbol|name|other names. */
 const SHARES = `AAPL|Apple
@@ -135,6 +137,7 @@ export function readStocks(input: string): StockQuery | null {
   const s = input.trim().toLowerCase().replace(/[?!.]+$/, '').replace(/[’]/g, "'").replace(/\s+/g, ' ');
   if (!s || s.length > 60) return null;
   if (/^(?:the )?(?:stocks?|stock market|crypto|cryptocurrenc(?:y|ies)|crypto prices|stock prices|markets? today|how(?:'s| is| are) the (?:stock )?markets?(?: doing)?(?: today)?|(?:stock )?market today)$/.test(s)) return { kind: 'board' };
+  if (asksTape(s)) return { kind: 'board', mine: true };
   let asked = false;
   let t = s.replace(/^(?:what(?:'s| is)|how much (?:is|are)|show(?: me)?|check)(?: the)? /, () => ((asked = true), ''));
   let count: number | null = null;

@@ -33,8 +33,9 @@ import { plans, schedule, taskName, title } from '@/topics/plan/logic/plan';
 import type { PlanQuery } from '@/topics/plan/logic/plan';
 import { fetchCoin, fetchShare, price } from '@/topics/stocks/logic/stocks';
 import type { StockQuery } from '@/topics/stocks/logic/stocks';
-import { sums } from '@/topics/tape/logic/portfolio';
-import { useTape } from '@/topics/tape/logic/useTape';
+import { coinSymbol } from '@/topics/stocks/tape/ask';
+import { heldOf, sums, tradedOn } from '@/topics/stocks/tape/portfolio';
+import { useTape } from '@/topics/stocks/tape/useTape';
 import { fetchTeam } from '@/topics/sports/logic/sports';
 import type { SportsQuery } from '@/topics/sports/logic/sports';
 import { fetchNews } from '@/topics/news/logic/news';
@@ -112,21 +113,23 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     const key = p.kind === 'board' ? null : `${p.kind === 'coin' ? `coin:${p.id}` : `share:${p.kind === 'share' ? p.symbol : p.text}`}:1D`;
     const d = useRemote(key, (s) => (p.kind === 'coin' ? fetchCoin(p.id, s) : fetchShare(p.kind === 'share' ? { symbol: p.symbol } : { text: p.kind === 'find' ? p.text : '' }, '1D', s)), 0);
     useRefresh(d.retry, 10);
-    if (p.kind === 'board') return show({ label: 'Stocks', value: words(q) });
+    const { link, snap, trouble } = useTape(60);
+    const [hidden] = useStoredState('tape-hidden', false);
+    const signed = (v: number) => `${v < 0 ? '−' : '+'}${price(Math.round(Math.abs(v) * 100) / 100, 'USD', LOCALE)}`;
+    if (p.kind === 'board') {
+      if (!link) return show({ label: 'Stocks', value: words(q) });
+      if (!snap) return show({ label: 'My stocks today', value: trouble ? '–' : '…', note: trouble ? "Can't get it now" : 'Getting your stocks' });
+      const s = sums(snap.kept.portfolios, snap.prices);
+      const color = s.day > 0 ? 'text-good' : s.day < 0 ? 'text-bad' : undefined;
+      const percent = `${s.moved > 0 ? '▲' : s.moved < 0 ? '▼' : ''} ${Math.abs(s.moved).toFixed(2)}%`;
+      return show({ label: `My stocks ${tradedOn(snap.prices)}`, value: <span className={color}>{hidden ? percent : signed(s.day)}</span>, note: hidden ? undefined : <><span className={color}>{percent}</span> of {price(s.value, 'USD', LOCALE)}</> });
+    }
+    const held = snap && d.data && !hidden && p.count === null ? heldOf(snap, p.kind === 'coin' ? coinSymbol(p.symbol) : d.data.symbol) : undefined;
     const name = p.kind === 'find' ? p.text : p.name;
     if (!d.data) return show({ label: name, value: d.error ? '–' : '…', note: d.error ? "Can't get it now" : 'Getting the price' });
     const moved = d.data.before ? (d.data.price / d.data.before - 1) * 100 : 0;
     const index = p.kind === 'share' && p.symbol.startsWith('^');
-    return show({ label: p.count !== null ? `${p.count} ${name}` : name, value: index ? d.data.price.toLocaleString(LOCALE, { maximumFractionDigits: 0 }) : price(d.data.price * (p.count ?? 1), d.data.currency, LOCALE), note: <span className={moved > 0 ? 'text-good' : moved < 0 ? 'text-bad' : ''}>{moved >= 0 ? '▲' : '▼'} {Math.abs(moved).toFixed(2)}%</span> });
-  },
-  tape: ({ show }: TileProps<object>) => {
-    const { link, snap, trouble } = useTape(60);
-    const [hidden] = useStoredState('tape-hidden', false);
-    if (!link) return show({ label: 'My stocks', value: <span className="text-base">Link TAPE</span>, note: 'Tap to set up' });
-    if (!snap) return show({ label: 'My stocks', value: trouble ? '–' : '…', note: trouble ? "Can't get it now" : 'Getting your stocks' });
-    const s = sums(snap.kept.portfolios, snap.prices);
-    const moved = <span className={s.moved > 0 ? 'text-good' : s.moved < 0 ? 'text-bad' : undefined}>{s.moved > 0 ? '▲' : s.moved < 0 ? '▼' : ''} {Math.abs(s.moved).toFixed(2)}%</span>;
-    return show({ label: 'My stocks', value: hidden ? moved : price(s.value, 'USD', LOCALE), note: hidden ? 'TAPE' : moved });
+    return show({ label: p.count !== null ? `${p.count} ${name}` : name, value: index ? d.data.price.toLocaleString(LOCALE, { maximumFractionDigits: 0 }) : price(d.data.price * (p.count ?? 1), d.data.currency, LOCALE), note: <span className={moved > 0 ? 'text-good' : moved < 0 ? 'text-bad' : ''}>{moved >= 0 ? '▲' : '▼'} {Math.abs(moved).toFixed(2)}%{held?.day != null && ` · you ${signed(held.day)}`}</span> });
   },
   sports: ({ problem: p, q, show }: TileProps<SportsQuery>) => {
     const t = p.kind === 'team' ? p.teams[0] : null;

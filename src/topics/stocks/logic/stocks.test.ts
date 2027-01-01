@@ -5,6 +5,10 @@ describe('reading', () => {
   it.each([
     ['Apple stock', 'AAPL'], ['aapl', 'AAPL'], ['$tsla', 'TSLA'], ['stock price of home depot', 'HD'], ['what is the price of google stock', 'GOOGL'], ['disney share price today', 'DIS'], ['S&P 500', '^GSPC'], ['the dow', '^DJI'], ['gold price', 'GC=F'], ['price of oil', 'CL=F'],
   ])('%s', (q, symbol) => expect(readStocks(q)).toMatchObject({ kind: 'share', symbol, count: null }));
+  it('knows when yours are meant', () => {
+    expect(readStocks('my stocks')).toEqual({ kind: 'board', mine: true });
+    expect(readStocks('stocks')).toEqual({ kind: 'board' });
+  });
   it('counts', () => {
     expect(readStocks('10 shares of Tesla')).toMatchObject({ symbol: 'TSLA', count: 10 });
     expect(readStocks('0.5 bitcoin')).toMatchObject({ id: 'bitcoin', count: 0.5 });

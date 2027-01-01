@@ -9,7 +9,7 @@ import type { Price } from './portfolio';
 const at = (price: number, before: number, currency = 'USD'): Price => ({ name: 'X', currency, price, before, at: 1, market: 'OPEN' });
 const pf = (id: string, ...holdings: [string, number, number | null][]) => ({ id, name: id, holdings: holdings.map(([symbol, shares, cost]) => ({ symbol, shares, cost })) });
 
-it('knows when it is being asked for', () => {
+it('knows when yours are being asked about', () => {
   for (const s of ['tape', 'TAPE', 'my stocks', 'my portfolio', 'How are my stocks doing?', 'my watchlist', 'open tape', "how's my portfolio"]) expect(asksTape(s), s).toBe(true);
   for (const s of ['tape measure', 'stocks', 'my', 'apple stock', 'duct tape', 'red tape', 'stock market']) expect(asksTape(s), s).toBe(false);
   expect(coinSymbol('btc')).toBe('BTC-USD');

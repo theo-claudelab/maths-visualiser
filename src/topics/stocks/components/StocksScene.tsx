@@ -4,17 +4,16 @@ import { useRemote } from '@/core/live/useRemote';
 import { LOCALE } from '@/core/region';
 import { AnswerLayout, Facts, Headline, Waiting } from '@/core/ui/Answer';
 import { Elsewhere } from '@/core/ui/Elsewhere';
-import { useStoredState } from '@/core/ui/hooks';
 import { Button, Panel, Segmented, cx } from '@/core/ui/primitives';
 import { SeriesChart } from '@/core/viz/SeriesChart';
-import { coinSymbol, inTape } from '@/topics/tape/logic/ask';
-import { sums } from '@/topics/tape/logic/portfolio';
-import { useTape } from '@/topics/tape/logic/useTape';
 import { coins, fetchCoin, fetchCoinHistory, fetchCoins, fetchShare, price, shares } from '../logic/stocks';
+import { coinSymbol } from '../tape/ask';
+import { useLinked } from '../tape/link';
+import { Held, Mine } from './Mine';
 import type { Quote, Range, StockQuery } from '../logic/stocks';
 
 export function StocksScene({ problem }: { problem: StockQuery }) {
-  return problem.kind === 'board' ? <Board /> : <One problem={problem} />;
+  return problem.kind === 'board' ? <Board mine={!!problem.mine} /> : <One problem={problem} />;
 }
 
 /** How far it's moved, with an arrow as well as a color. */
@@ -40,26 +39,12 @@ function One({ problem: p }: { problem: Exclude<StockQuery, { kind: 'board' }> }
         value={show(d.price * (p.count ?? 1))}
         note={<><Moved from={d.before} to={d.price} currency={index ? undefined : d.currency} /> {d.since}{p.count !== null && `, ${show(d.price)} each`}</>}
       />
+      <Held symbol={p.kind === 'coin' ? coinSymbol(d.symbol) : d.symbol} />
       <Facts items={d.facts.filter((f): f is [string, number, ('money' | 'count')?] => f[1] !== null).map(([label, v, as]) => ({ label, value: as === 'count' ? v.toLocaleString(LOCALE, v > 1e6 ? { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 1 } : {}) : show(v) }))} />
-      <InTape symbol={p.kind === 'coin' ? coinSymbol(d.symbol) : d.symbol} />
       <p className="text-center text-xs text-balance text-muted">
         As of {when}, from {p.kind === 'coin' ? 'CoinGecko' : 'Yahoo Finance and up to 15 minutes behind'}. Just information, not advice on what to buy.
       </p>
     </AnswerLayout>
-  );
-}
-
-/** What you have of it in TAPE, if that's linked, and the way to its page there. */
-function InTape({ symbol }: { symbol: string | null }) {
-  const { link, snap } = useTape(60);
-  const [hidden] = useStoredState('tape-hidden', false);
-  if (!symbol) return null;
-  const mine = link && snap ? sums(snap.kept.portfolios, snap.prices).rows.find((r) => r.symbol === symbol) : undefined;
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
-      {mine && !hidden && <span>You have <b className="font-semibold tabular-nums">{mine.shares.toLocaleString(LOCALE, { maximumFractionDigits: 4 })}</b>{mine.value !== null && <>, worth <b className="font-semibold tabular-nums">{price(mine.value, 'USD', LOCALE)}</b></>}</span>}
-      <a href={inTape(symbol)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-3.5 font-medium hover:border-accent/50 hover:text-accent">Open in TAPE</a>
-    </div>
   );
 }
 
@@ -91,13 +76,15 @@ function History({ p, quote, show }: { p: Exclude<StockQuery, { kind: 'board' }>
 }
 
 const ROWS = ['^GSPC', '^DJI', '^IXIC', 'GC=F', 'CL=F', 'AAPL', 'NVDA', 'TSLA'];
-function Board() {
+function Board({ mine }: { mine: boolean }) {
+  const linked = !!useLinked();
   const ask = useAsk();
   const some = ['bitcoin', 'ethereum', 'solana', 'ripple', 'dogecoin'];
   const crypto = useRemote('coins', (s) => fetchCoins(some, s), 0);
   const row = 'flex w-full items-baseline justify-between gap-3 py-3 text-left hover:text-accent';
   return (
     <AnswerLayout>
+      {(mine || linked) && <Mine first={mine} />}
       <Panel title="Stock market">
         <ul className="trickle divide-y divide-line">{ROWS.map((s) => <Share key={s} symbol={s} className={row} />)}</ul>
       </Panel>
@@ -110,6 +97,7 @@ function Board() {
           </ul>
         ) : <p role="status" className="py-4 text-sm text-muted">{crypto.error ?? 'Getting prices…'}</p>}
       </Panel>
+      {!mine && !linked && <Mine first={false} />}
       <p className="text-center text-xs text-muted">From Yahoo Finance and CoinGecko, up to 15 minutes behind. Type any company, like “Nike stock”.</p>
     </AnswerLayout>
   );

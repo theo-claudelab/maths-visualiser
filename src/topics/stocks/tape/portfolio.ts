@@ -1,3 +1,5 @@
+import { LOCALE } from '@/core/region';
+
 export interface Holding { symbol: string; shares: number; cost: number | null }
 export interface Portfolio { id: string; name: string; holdings: Holding[] }
 export interface Kept { portfolios: Portfolio[]; watch: string[] }
@@ -57,4 +59,13 @@ export function sums(portfolios: Portfolio[], prices: Prices): Sums {
   const [value, day, paid] = [total((r) => r.value), total((r) => r.day), total((r) => r.paid)];
   const gain = all.some((r) => r.gain !== null) ? total((r) => r.gain) : null;
   return { rows: all, value, day, moved: value - day ? (day / (value - day)) * 100 : 0, gain, gained: gain !== null && paid ? (gain / paid) * 100 : null, missing: all.filter((r) => r.value === null).length };
+}
+
+/** What you have of one share or coin, across all your portfolios. */
+export const heldOf = (s: { kept: Kept; prices: Prices }, symbol: string | null): Row | undefined => (symbol ? sums(s.kept.portfolios, s.prices).rows.find((r) => r.symbol === symbol) : undefined);
+/** Which day "today's" change is from: on a weekend it's Friday's. The S&P 500 goes by the market's days. */
+export function tradedOn(prices: Prices, now = new Date()): string {
+  const at = prices['^GSPC']?.at;
+  const day = at ? new Date(at * 1000) : now;
+  return day.toDateString() === now.toDateString() ? 'today' : `on ${day.toLocaleDateString(LOCALE, { weekday: 'long' })}`;
 }
