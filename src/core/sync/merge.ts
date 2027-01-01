@@ -37,6 +37,7 @@ const LISTS: Record<string, Listed> = {
   habits: { id: (x) => x.id, both: (a, b, was) => ({ ...a, done: mergeList(a.done.map((d: number) => ({ d })), b.done.map((d: number) => ({ d })), was?.done.map((d: number) => ({ d })), { id: (x) => String(x.d) }).map((x) => x.d).sort((x, y) => x - y) }) },
   spending: { id: (x) => x.id, order: (a, b) => b.day - a.day || b.at - a.at, most: 3000 },
   recipes: { id: (x) => x.id, most: 200 },
+  'topic-use': { id: (x) => x.id, both: (a, b) => (b.n > a.n ? b : a) },
   teams: { id: (x) => String(x), most: 12 },
 };
 const better = (pick: (...n: number[]) => number) => (a: Item, b: Item) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, k in a && k in b ? pick(a[k], b[k]) : (a[k] ?? b[k])]));

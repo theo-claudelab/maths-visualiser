@@ -7,7 +7,8 @@ import { suggest } from './core/suggest';
 import { AskContext } from './core/ask';
 import { maybeFollowsOn, understand } from './core/understand';
 import { Elsewhere, searchable } from './core/ui/Elsewhere';
-import { remember, settle, useHistory } from './core/history';
+import { history, remember, settle, useHistory } from './core/history';
+import { arrange, countUse, counted, ranked, uses } from './core/uses';
 import { preload } from './core/lazyScene';
 import { PracticeContext } from './core/practice';
 import { sayQuestion } from './core/region';
@@ -21,7 +22,7 @@ import { RegionSwitch, ThemeSwitch } from './core/ui/Switches';
 import { HistorySheet } from './core/ui/HistorySheet';
 import { burst, StarField } from './core/ui/StarField';
 import { TopicBar } from './core/ui/TopicBar';
-import { Start } from './start/Start';
+import { Start, editTiles } from './start/Start';
 import { isPinned, togglePin, usePins } from './start/pins';
 import { winkFor } from './topics/eggs/logic/eggs';
 import { YourStuff } from './topics/mine/YourStuff';
@@ -121,6 +122,27 @@ export default function App() {
     const t = setTimeout(() => remember(asked, byControl.current), 1500);
     return () => clearTimeout(t);
   }, [asked, query]);
+  // Staying on a topic counts as using it: once, however much the question's changed while there
+  const using = asked && asked === query && result.kind === 'match' ? result.module.id : null;
+  const used = useRef<string | null>(null);
+  useEffect(() => {
+    if (!input) used.current = null;
+    if (!using || using === used.current) return;
+    const t = setTimeout(() => (countUse(using), (used.current = using)), 1500);
+    return () => clearTimeout(t);
+  }, [using, !input]);
+  // The bar's order only changes on the start page, so nothing moves from under a finger
+  const order = useRef<string[]>([]);
+  const bar = useMemo(() => {
+    if (!input || !order.current.length) order.current = ranked(uses.get(), Date.now());
+    return arrange(groups, order.current);
+  }, [groups, !input]);
+  // For anyone who was here before this was counted, go by what they've asked
+  useEffect(() => {
+    if (uses.get().length || !history().length) return;
+    const t = setTimeout(() => uses.set(history().slice(0, 80).reverse().reduce((all, h) => { const r = route(h.q, everything); return r.kind === 'match' ? counted(all, r.module.id, h.at) : all; }, uses.get())), 3000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     if (!asked || asked !== query || (!reading && maybeFollowsOn(input))) return;
     const t = setTimeout(() => (answered.current = asked), 500);
@@ -140,10 +162,18 @@ export default function App() {
   const pinned = !!asked && isPinned(pins, asked);
   const wink = matched && !held ? winkFor(result.module.id, result.question, result.problem) : null;
   useSecrets(setInput);
+  // Two quick taps on the logo open what's coming up, and five do something else
   const taps = useRef<number[]>([]);
+  const twice = useRef(0);
+  useEffect(() => () => clearTimeout(twice.current), [input]);
+  const soon = () => setInput("what's coming up");
   const tapLogo = () => {
-    taps.current = [...taps.current.filter((t) => Date.now() - t < 2500), Date.now()];
-    if (taps.current.length >= 5) setInput('as you wish');
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 2500), now];
+    clearTimeout(twice.current);
+    if (taps.current.length >= 5) return setInput('as you wish');
+    const [last, before, third] = [...taps.current].reverse();
+    if (last - before < DOUBLE && !(before - third < DOUBLE)) twice.current = window.setTimeout(soon, DOUBLE);
   };
   // The questions asked before, over the top of everything else
   const [looking, setLooking] = useState(false);
@@ -165,6 +195,15 @@ export default function App() {
       window.removeEventListener('pointerdown', onDown, true);
     };
   }, [looking]);
+  // Things to try, under the topics. They're about the start page, so they're only there
+  const hints = useMemo(
+    () => (input ? [] : [
+      { touch: "Double tap the logo for what's coming up", mouse: "Double-click the logo for what's coming up", go: soon },
+      { touch: 'Hold down on a tile to change them', mouse: 'Hold down on a tile to change them', go: editTiles },
+      ...(past.length ? [{ touch: 'Hold down on the box for your past questions', mouse: 'Hold down on the box for your past questions', go: () => setLooking(true) }] : []),
+    ]),
+    [!input, !past.length],
+  );
   // The opening animation brings in the first page. After that, things bring themselves in
   const first = /\b(?:intro|flip)\b/.test(document.documentElement.className);
 
@@ -278,7 +317,7 @@ export default function App() {
           </AnimatePresence>
           {/* Part of the layout animation too, so it glides when the title, an error or the symbols come and go */}
           <motion.div layout="position" transition={SPRING_SOFT} inert={looking} className={cx('transition-opacity duration-300', looking && 'opacity-20')}>
-            <TopicBar groups={groups} activeId={matched ? result.module.id : undefined} onPick={setInput} />
+            <TopicBar groups={bar} all={groups} still={bar !== groups} activeId={matched ? result.module.id : undefined} hints={hints} onPick={setInput} />
           </motion.div>
         </div>
       </motion.div>
@@ -384,6 +423,7 @@ function useSecrets(go: (q: string) => void) {
   }, [go]);
 }
 
+const DOUBLE = 350; // ms between two taps that go together
 const HOLD = 900; // ms
 
 /** The latest result, except that an answer outlives an unrecognised question for a moment (`held`). */

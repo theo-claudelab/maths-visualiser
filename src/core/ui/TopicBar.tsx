@@ -17,7 +17,13 @@ export interface TopicGroup {
 }
 interface Props {
   groups: TopicGroup[];
+  /** The same in their usual places, for the list of every example. */
+  all: TopicGroup[];
+  /** The ones used most are at the front, so it starts there and stays put rather than touring. */
+  still?: boolean;
   activeId?: string;
+  /** Other things to try, which take turns with how to see every example. Pressing one does it. */
+  hints: { touch: string; mouse: string; go: () => void }[];
   onPick: (input: string) => void;
 }
 
@@ -39,7 +45,7 @@ const TOUR = { delay: introducing ? 3600 : 1200, speed: 26, turn: 1.2, idle: 100
  * - Swipe down on the strip, or hover it and press Enter: show every topic's examples.
  * - Swipe up (or tap ×) to close.
  */
-export function TopicBar({ groups, activeId, onPick }: Props) {
+export function TopicBar({ groups, all, still, activeId, hints, onPick }: Props) {
   const topics = groups.flatMap((g) => g.topics);
   // The group the strip has got to
   const [group, setGroup] = useState(groups[0].name);
@@ -56,7 +62,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
   const hovered = useRef(false);
   const drag = useRef<{ x: number; y: number; done: boolean } | null>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const tour = useRef({ pause: () => {}, idle: () => {}, interact: () => {} });
+  const tour = useRef<Record<'pause' | 'idle' | 'interact', () => void>>({ pause: () => {}, idle: () => {}, interact: () => void (chosen.current = null) });
   const openRef = useRef<Open>(null);
   openRef.current = open;
 
@@ -102,6 +108,11 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
   // The strip is a dial: its view bends smoothly round a drum (see curl.ts)
   useCurl(strip);
 
+  // In a new order: work out again which group it's at
+  useEffect(() => {
+    strip.current?.dispatchEvent(new Event('scroll'));
+  }, [groups]);
+
   // Fade an edge only while there are more topics hidden past it
   useEffect(() => {
     const el = strip.current;
@@ -139,7 +150,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
   // Touching, clicking, scrolling, hovering or typing pauses it; after a while left alone it carries on.
   useEffect(() => {
     const el = strip.current;
-    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || still || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let raf = 0;
     let timer = 0;
     let resume = 0;
@@ -202,8 +213,9 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
     return () => {
       pause();
       for (const ev of ['wheel', 'touchstart', 'pointerdown'] as const) el.removeEventListener(ev, interact);
+      tour.current = { pause: () => {}, idle: () => {}, interact: () => void (chosen.current = null) };
     };
-  }, []);
+  }, [still]);
 
   // While an examples list is open the strip stays put; closing it starts the idle countdown again
   const firstOpen = useRef(true);
@@ -408,7 +420,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
     onPick(input);
     setOpen(null);
   };
-  const shown = open === 'all' ? groups : [{ name: '', topics: topics.filter((t) => t.id === open) }];
+  const shown = open === 'all' ? all : [{ name: '', topics: topics.filter((t) => t.id === open) }];
 
   return (
     <div className="mt-4">
@@ -501,6 +513,8 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
                 }}
                 aria-expanded={isOpen}
                 className={cx(
+                  // In from where the strip curls away, so what's used most is the easiest to see
+                  n === 0 && still && 'ml-9',
                   // A wider gap where the next group starts
                   n > 0 && groups.some((g) => g.topics[0] === t) && 'ml-5',
                   'relative shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition data-[hover]:scale-105',
@@ -528,20 +542,7 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
             <ChevronRightIcon size={16} />
           </button>
         ))}
-        <button
-          data-in
-          type="button"
-          onClick={() => setOpen((o) => (o === 'all' ? null : 'all'))}
-          aria-label={open === 'all' ? 'Hide all examples' : 'Show every example'}
-          className="relative z-10 mx-auto mt-1 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-muted transition hover:text-fg"
-        >
-          <motion.span animate={{ rotate: open === 'all' ? -90 : 90 }} className="inline-flex">
-            <ChevronRightIcon size={12} />
-          </motion.span>
-          {/* Swiping is for fingers; with a mouse, this is just a button */}
-          <span className="pointer-coarse:hidden">{open === 'all' ? 'Hide the examples' : 'See every example'}</span>
-          <span className="hidden pointer-coarse:inline">{open === 'all' ? 'Swipe up to close' : 'Swipe down for every example'}</span>
-        </button>
+        <Hint all={open === 'all'} hints={hints} toggle={() => setOpen((o) => (o === 'all' ? null : 'all'))} />
       </div>
 
       <AnimatePresence initial={false}>
@@ -607,5 +608,31 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+const TURN = 4500; // ms
+/** The line under the strip: how to see every example, taking turns with whatever else there is to try. */
+function Hint({ all, hints, toggle }: { all: boolean; hints: Props['hints']; toggle: () => void }) {
+  const [at, setAt] = useState(0);
+  const many = hints.length + 1;
+  useEffect(() => {
+    setAt(0);
+    if (all || many < 2) return;
+    const t = setInterval(() => !document.hidden && setAt((n) => (n + 1) % many), TURN);
+    return () => clearInterval(t);
+  }, [all, many]);
+  const hint = at ? hints[at - 1] : null;
+  return (
+    <button data-in type="button" onClick={hint ? hint.go : toggle} className="relative z-10 mx-auto mt-1 block max-w-full overflow-hidden rounded-full px-3 py-1 text-[11px] text-muted transition-colors hover:text-fg">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span key={all ? 'all' : at} initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -9 }} transition={{ duration: 0.22 }} className="flex items-center justify-center gap-1.5 whitespace-nowrap">
+          {!hint && <motion.span animate={{ rotate: all ? -90 : 90 }} className="inline-flex"><ChevronRightIcon size={12} /></motion.span>}
+          {/* Swiping is for fingers; with a mouse, this is just a button */}
+          <span className="pointer-coarse:hidden">{hint ? hint.mouse : all ? 'Hide the examples' : 'See every example'}</span>
+          <span className="hidden pointer-coarse:inline">{hint ? hint.touch : all ? 'Swipe up to close' : 'Swipe down for every example'}</span>
+        </motion.span>
+      </AnimatePresence>
+    </button>
   );
 }

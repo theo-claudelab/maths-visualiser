@@ -1,9 +1,9 @@
-import { sayQuestion, uk } from '@/core/region';
+import { by, sayQuestion, uk } from '@/core/region';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { install, useInstall } from '@/core/install';
 import { route } from '@/core/router';
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, SlidersIcon, XIcon } from '@/core/ui/icons';
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, XIcon } from '@/core/ui/icons';
 import { SPRING_SOFT } from '@/core/ui/motion';
 import { rolled } from '@/core/ui/Rolling';
 import { Button, Chip, cx } from '@/core/ui/primitives';
@@ -13,20 +13,86 @@ import type { TopicModule } from '@/core/topic';
 import { topics as everything } from '@/topics';
 import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
 import { Tile } from './tiles';
-import { SeasonCard } from '@/topics/season/components/SeasonCard';
 
 const IDEAS = ['my day', `weather in ${homeCity()}`, 'news', 'S&P 500', 'my stocks', 'bitcoin price', uk ? 'Arsenal score' : 'Lakers score', '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', "what's next", 'my habits', 'daily review', 'my spending', 'what should I wear', 'air quality', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
+
+/** Opens the tiles for editing from elsewhere on the page. */
+export const editTiles = () => window.dispatchEvent(new Event('edit-tiles'));
+
+const HOLD = 480; // ms
+const SLIP = 10; // px it can move and still be a hold
+/** Holding down on a tile, like on a phone's home screen. The tap that would follow is swallowed. */
+function useTileHold(on: boolean, done: () => void) {
+  const box = useRef<HTMLUListElement>(null);
+  const then = useRef(done);
+  then.current = done;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !on) return;
+    let timer = 0;
+    let from = { x: 0, y: 0 };
+    const stop = () => {
+      clearTimeout(timer);
+      timer = 0;
+      el.querySelector('[data-held]')?.removeAttribute('data-held');
+    };
+    const swallow = (e: Event) => (e.preventDefault(), e.stopPropagation());
+    const down = (e: PointerEvent) => {
+      const tile = (e.target as Element).closest('li');
+      stop();
+      if (!tile || e.button !== 0 || !e.isPrimary) return;
+      from = { x: e.clientX, y: e.clientY };
+      tile.setAttribute('data-held', '');
+      timer = window.setTimeout(() => {
+        stop();
+        navigator.vibrate?.(12);
+        // Letting go would otherwise press, or start typing in, whatever's just appeared under the finger
+        window.addEventListener('touchend', swallow, { capture: true, passive: false, once: true });
+        window.addEventListener('click', swallow, true);
+        const over = () => setTimeout(() => {
+          window.removeEventListener('click', swallow, true);
+          window.removeEventListener('touchend', swallow, true);
+        }, 60);
+        window.addEventListener('pointerup', over, { once: true });
+        window.addEventListener('pointercancel', over, { once: true });
+        then.current();
+      }, HOLD);
+    };
+    const move = (e: PointerEvent) => timer && Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLIP && stop();
+    // Or Android's own menu comes up over it
+    const menu = (e: Event) => timer && e.preventDefault();
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('contextmenu', menu);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    return () => {
+      stop();
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('contextmenu', menu);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+  }, [on]);
+  return box;
+}
 
 /** The start page: whatever you've pinned, up to date. Each tile opens the full answer. */
 export function Start({ onPick }: { onPick: (input: string) => void }) {
   const pins = usePins();
   const [editing, setEditing] = useState(false);
+  const tiles = useTileHold(!editing, () => setEditing(true));
+  useEffect(() => {
+    const open = () => setEditing(true);
+    window.addEventListener('edit-tiles', open);
+    return () => window.removeEventListener('edit-tiles', open);
+  }, []);
   // On the first page, the opening animation brings the tiles in
   const [first] = useState(() => /\b(?:intro|flip)\b/.test(document.documentElement.className));
   return (
     <motion.div initial={first ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING_SOFT, delay: 0.15 }} className="mx-auto mt-4 max-w-2xl">
-      <SeasonCard onPick={onPick} />
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <ul ref={tiles} className="tiles grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <AnimatePresence initial={false} mode="popLayout">
           {pins.map((p, i) => (
             <motion.li key={p.q} data-in="tile" layout="position" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} className={cx('min-w-0', editing && 'jiggle')}>
@@ -64,8 +130,8 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
       </ul>
       {editing && <Add changed={JSON.stringify(pins) !== JSON.stringify(DEFAULT)} />}
       <div data-in className="mt-3 flex flex-wrap items-center justify-center gap-1">
-        <Button size="sm" variant={editing ? 'primary' : 'ghost'} onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : pins.length ? 'Edit tiles' : <><PlusIcon size={14} /> Add tiles</>}</Button>
-        {!editing && <Button size="sm" variant="ghost" onClick={() => onPick('integrations')}><SlidersIcon size={14} /> Integrations</Button>}
+        {/* With tiles there, holding one does this. The button's still here for keyboards and screen readers */}
+        <Button size="sm" variant={editing ? 'primary' : 'ghost'} className={cx(!editing && pins.length > 0 && 'sr-only focus-visible:not-sr-only')} onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : pins.length ? 'Edit tiles' : <><PlusIcon size={14} /> Add tiles</>}</Button>
         {!editing && <Install />}
       </div>
     </motion.div>
@@ -102,7 +168,7 @@ function Add({ changed }: { changed: boolean }) {
           aria-label="Question to pin"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Any question, like “days until 14 June”"
+          placeholder={`Any question, like “days until ${by('June 14', '14 June')}”`}
           autoCapitalize="off"
           autoComplete="off"
           className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-surface-2/60 px-3 text-sm outline-none placeholder:text-muted focus:border-accent/60"

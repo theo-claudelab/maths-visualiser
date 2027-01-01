@@ -22,7 +22,7 @@ export function SeasonLogo({ id, onTap }: { id?: LookId; onTap: () => void }) {
     sparkle(o, 14);
   };
   return (
-    <span ref={ref} onClick={play} title={id && LOOKS[id].name} className={`block select-none [text-shadow:none] ${doodle ? 'mb-7 text-[3.75rem] leading-none sm:text-7xl' : 'mb-5 text-4xl sm:text-5xl'}`}>
+    <span ref={ref} onClick={play} title={id && LOOKS[id].name} className={`block touch-manipulation select-none [text-shadow:none] ${doodle ? 'mb-7 text-[3.75rem] leading-none sm:text-7xl' : 'mb-5 text-4xl sm:text-5xl'}`}>
       <Logo
         key={id}
         ink={doodle?.ink}

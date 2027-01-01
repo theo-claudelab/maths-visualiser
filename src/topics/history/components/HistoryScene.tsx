@@ -2,6 +2,7 @@ import { LOCALE } from '@/core/region';
 import { useState } from 'react';
 import { useAsk } from '@/core/ask';
 import { forget, forgetAll, historyOff, setHistoryOff, useHistory } from '@/core/history';
+import { uses } from '@/core/uses';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { XIcon } from '@/core/ui/icons';
 import { Button, Panel, Toggle } from '@/core/ui/primitives';
@@ -31,7 +32,7 @@ export function HistoryScene() {
           (sure ? (
             <>
               <Button size="sm" variant="ghost" onClick={() => setSure(false)}>Keep</Button>
-              <Button size="sm" className="text-bad" onClick={() => (forgetAll(), setSure(false))}>Clear all {all.length}</Button>
+              <Button size="sm" className="text-bad" onClick={() => (forgetAll(), uses.set([]), setSure(false))}>Clear all {all.length}</Button>
             </>
           ) : (
             <Button size="sm" variant="ghost" onClick={() => setSure(true)}>Clear</Button>

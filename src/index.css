@@ -477,6 +477,10 @@ input[type='number']::-webkit-inner-spin-button {
 .turn-over { animation: turn-over 0.5s ease-in-out backwards; }
 @keyframes turn-over { 50% { transform: perspective(300px) rotateX(-90deg); } }
 
+/* Holding one down opens them for editing, so the phone's own holding (picking out the words) is off */
+.tiles :is(li, button) { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.tiles li > button { transition: scale 0.15s; }
+.tiles [data-held] > button { scale: 0.93; transition: scale 0.48s ease-in 0.1s; }
 /* Tiles being moved about, like icons on a phone */
 .jiggle { animation: jiggle 0.28s ease-in-out infinite alternate; }
 .jiggle:nth-child(even) { animation-delay: -0.14s; animation-duration: 0.31s; }
