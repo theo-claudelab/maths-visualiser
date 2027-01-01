@@ -1,4 +1,5 @@
 import { inTheoWeb } from '@/topics/theoweb/logic/theoweb';
+import { useOff } from '../features';
 import { cx } from './primitives';
 
 const on = (where: string) => (q: string) => where + encodeURIComponent(q);
@@ -16,6 +17,8 @@ export const searchable = (q: string) => /\p{L}{3,}/u.test(q) && !/[=<>≤≥^�
 /** Somewhere else to ask, for what isn't answered here. Opens in a new tab, and nothing is sent until it's tapped. */
 export function Elsewhere({ q, small }: { q: string; small?: boolean }) {
   const text = q.trim();
+  const off = useOff();
+  if (off.includes('elsewhere')) return null;
   return (
     <div className={cx('flex flex-wrap items-center gap-2 text-sm', small ? 'mt-4 border-t border-line pt-3' : 'justify-center')}>
       <a href={WEB(text)} target="_blank" rel="noreferrer" className={cx('inline-flex h-10 max-w-full min-w-0 items-center gap-2 rounded-xl px-4 font-medium transition active:scale-[0.97]', small ? 'bg-accent-soft text-accent hover:brightness-95 dark:hover:brightness-125' : 'bg-accent text-accent-fg hover:brightness-110')}>
@@ -23,7 +26,7 @@ export function Elsewhere({ q, small }: { q: string; small?: boolean }) {
         <span className="truncate">{small ? 'Search the web' : `Search the web for “${text}”`}</span>
       </a>
       <span className="flex items-center">
-        {MORE.map(([name, link]) => (
+        {MORE.filter(([name]) => name !== 'TheoWeb' || !off.includes('theoweb')).map(([name, link]) => (
           <a key={name} href={link(text)} target="_blank" rel="noreferrer" className="flex h-10 items-center rounded-xl px-2.5 text-muted hover:bg-surface-2 hover:text-fg">{name}</a>
         ))}
       </span>

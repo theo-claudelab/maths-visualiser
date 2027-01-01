@@ -1,3 +1,4 @@
+import { useIsOff } from '@/core/features';
 import { storedList } from '@/core/stored';
 import { readKept } from './portfolio';
 import type { Kept } from './portfolio';
@@ -9,7 +10,11 @@ import type { Kept } from './portfolio';
  */
 interface Link { space: string; device: string; token: string; key: string }
 const kept = storedList<Link>('tape-link', []);
-export const useLinked = () => kept.use()[0] ?? null;
+/** Nothing while TAPE is switched off, but the link is kept for when it's back on. */
+export function useLinked(): Link | null {
+  const link = kept.use()[0] ?? null;
+  return useIsOff('tape') ? null : link;
+}
 export type { Link };
 
 const LETTERS = /^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{20}$/;

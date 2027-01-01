@@ -12,6 +12,8 @@ type Open = null | 'all' | string;
 export interface TopicGroup {
   name: string;
   topics: TopicModule[];
+  /** Goes straight to this, rather than showing examples. */
+  opens?: string;
 }
 interface Props {
   groups: TopicGroup[];
@@ -46,7 +48,10 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
   const tabs = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const groupOf = (id: string | undefined) => groups.find((g) => g.topics.some((t) => t.id === id))?.name;
+  // Groups come and go as features are switched, while some of what's below is only set up once
+  const now = useRef(groups);
+  now.current = groups;
+  const groupOf = (id: string | undefined) => now.current.find((g) => g.topics.some((t) => t.id === id))?.name;
   const [open, setOpen] = useState<Open>(null);
   const hovered = useRef(false);
   const drag = useRef<{ x: number; y: number; done: boolean } | null>(null);
@@ -274,7 +279,9 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
   }, [open]);
   const chooseGroup = (name: string) => {
     tour.current.interact();
-    if (open === 'all') showGroup(name, 'smooth');
+    const opens = groups.find((g) => g.name === name)?.opens;
+    if (opens) pick(opens);
+    else if (open === 'all') showGroup(name, 'smooth');
     else setOpen(null);
     const el = strip.current;
     const chips = groups.find((g) => g.name === name)!.topics.map((t) => el?.querySelector<HTMLElement>(`[data-topic="${t.id}"]`));
@@ -462,6 +469,8 @@ export function TopicBar({ groups, activeId, onPick }: Props) {
                 data-topic={t.id}
                 type="button"
                 onClick={() => {
+                  const opens = groups.find((g) => g.topics.includes(t))?.opens;
+                  if (opens) return pick(opens);
                   setOpen(isOpen ? null : t.id);
                   if (!isOpen) centreOn(t.id, 'smooth');
                 }}

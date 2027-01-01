@@ -26,6 +26,7 @@ const LISTS: Record<string, Listed> = {
   'practice-rounds': { id: (x) => JSON.stringify([x.day, x.topic, x.right, x.of]), order: (a, b) => b.day - a.day, most: 200 },
   'study-plans': { id: (x) => x.id, both: (a, b) => ({ ...a, ticked: { ...b.ticked, ...a.ticked } }) },
   eggs: { id: (x) => String(x) },
+  'features-off': { id: (x) => String(x) },
 };
 const better = (pick: (...n: number[]) => number) => (a: Item, b: Item) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, k in a && k in b ? pick(a[k], b[k]) : (a[k] ?? b[k])]));
 const RECORDS: Record<string, (a: Item, b: Item) => Item> = { 'snake-best': better(Math.max), 'mines-best': better(Math.min) };

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useIsOff } from '@/core/features';
 import { useAsk } from '@/core/ask';
 import { useRemote } from '@/core/live/useRemote';
 import { LOCALE } from '@/core/region';
@@ -78,13 +79,14 @@ function History({ p, quote, show }: { p: Exclude<StockQuery, { kind: 'board' }>
 const ROWS = ['^GSPC', '^DJI', '^IXIC', 'GC=F', 'CL=F', 'AAPL', 'NVDA', 'TSLA'];
 function Board({ mine }: { mine: boolean }) {
   const linked = !!useLinked();
+  const without = useIsOff('tape');
   const ask = useAsk();
   const some = ['bitcoin', 'ethereum', 'solana', 'ripple', 'dogecoin'];
   const crypto = useRemote('coins', (s) => fetchCoins(some, s), 0);
   const row = 'flex w-full items-baseline justify-between gap-3 py-3 text-left hover:text-accent';
   return (
     <AnswerLayout>
-      {(mine || linked) && <Mine first={mine} />}
+      {(mine || linked) && !without && <Mine first={mine} />}
       <Panel title="Stock market">
         <ul className="trickle divide-y divide-line">{ROWS.map((s) => <Share key={s} symbol={s} className={row} />)}</ul>
       </Panel>
@@ -97,7 +99,7 @@ function Board({ mine }: { mine: boolean }) {
           </ul>
         ) : <p role="status" className="py-4 text-sm text-muted">{crypto.error ?? 'Getting prices…'}</p>}
       </Panel>
-      {!mine && !linked && <Mine first={false} />}
+      {!mine && !linked && !without && <Mine first={false} />}
       <p className="text-center text-xs text-muted">From Yahoo Finance and CoinGecko, up to 15 minutes behind. Type any company, like “Nike stock”.</p>
     </AnswerLayout>
   );

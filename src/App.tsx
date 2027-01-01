@@ -25,11 +25,13 @@ import { Start } from './start/Start';
 import { isPinned, togglePin, usePins } from './start/pins';
 import { winkFor } from './topics/eggs/logic/eggs';
 import { TimerDock } from './TimerDock';
-import { groups, showcase, topics } from './topics';
+import { useActive } from './active';
+import { setOn } from './core/features';
+import type { Feature } from './core/features';
+import { topics as everything } from './topics';
 import { SPRING, SPRING_SOFT } from './core/ui/motion';
 
-const PLACEHOLDERS = mixed(topics.filter((t) => t.live && t.id !== 'history'), topics.filter((t) => !t.live)).concat('tell me a joke');
-const HINTED = ['hold here for your past questions', ...PLACEHOLDERS];
+const placeholdersFor = (topics: TopicModule[]) => mixed(topics.filter((t) => t.live && !['history', 'integrations', 'theoweb'].includes(t.id)), topics.filter((t) => !t.live)).concat('tell me a joke');
 /** Two examples from each topic, going back and forth between everyday questions and maths. */
 function mixed(a: TopicModule[], b: TopicModule[]): string[] {
   const [x, y] = [a, b].map((ts) => [0, 1].flatMap((i) => ts.flatMap((t) => t.examples[i]?.input ?? [])).filter((p) => p.length < 32));
@@ -38,6 +40,9 @@ function mixed(a: TopicModule[], b: TopicModule[]): string[] {
 
 /** The whole app: one box, and whatever it recognises plays out underneath. */
 export default function App() {
+  const { topics, groups, showcase } = useActive();
+  const placeholders = useMemo(() => placeholdersFor(topics), [topics]);
+  const hinted = useMemo(() => ['hold here for your past questions', ...placeholders], [placeholders]);
   // A share link's question wins over the one remembered from last time
   const [input, setText] = useStoredState('input', '', sharedQuestion);
   const typed = useRef(input);
@@ -61,21 +66,21 @@ export default function App() {
   // Once typing pauses, work out what a question with typos, slang or something missing most likely means
   const paused = useDebounced(input, 320);
   const [exactly, setExactly] = useState<string | null>(null);
-  const reading = useMemo(() => (paused === input && exactly !== input ? understand(input, before.current, topics) : null), [paused, input, exactly]);
+  const reading = useMemo(() => (paused === input && exactly !== input ? understand(input, before.current, topics) : null), [paused, input, exactly, topics]);
   const query = reading?.question ?? input;
   // Quick answers follow every keystroke. Worked solutions wait for a short pause, so the animation isn't
   // restarted by every letter.
   const settled = useDebounced(query, 180);
-  const instant = useMemo(() => route(query, topics), [query]);
+  const instant = useMemo(() => route(query, topics), [query, topics]);
   const live = instant.kind !== 'match' || !!instant.module.live;
   const debounced = instant.kind === 'empty' || (live && instant.kind === 'match') ? query : settled;
-  const latest = useMemo(() => (debounced === query ? instant : route(debounced, topics)), [debounced, query, instant]);
+  const latest = useMemo(() => (debounced === query ? instant : route(debounced, topics)), [debounced, query, instant, topics]);
   // Half-typed words often mean nothing for a moment ("5 miles in k…"): keep the last answer up, dimmed,
   // rather than jumping back to the start screen and out again
   const { result, held } = useHeld(latest);
   const matched = result.kind === 'match';
   const big = !matched;
-  const suggestions = useMemo(() => (result.kind === 'error' || held ? suggest(input, showcase) : []), [result, held, input]);
+  const suggestions = useMemo(() => (result.kind === 'error' || held ? suggest(input, showcase) : []), [result, held, input, showcase]);
   const { header, headerHeight, hidden, handlers } = useHideOnScroll(matched, input);
   const main = useRef<HTMLElement>(null);
   useScrollKeys(main);
@@ -92,7 +97,7 @@ export default function App() {
         return true;
       },
     }),
-    [matched, debounced, result, setInput],
+    [matched, debounced, result, setInput, topics],
   );
   // Questions that stay on screen for a moment go into the history
   const asked = matched && !held && result.module.id !== 'history' ? result.question : null;
@@ -107,6 +112,12 @@ export default function App() {
     return () => clearTimeout(t);
   }, [asked, query, reading, input]);
   const stuck = result.kind === 'error' && paused === input && searchable(input);
+  // It would have been answered by something that's been switched off
+  const without = useMemo(() => {
+    if (!stuck) return null;
+    const r = route(input, everything);
+    return r.kind === 'match' && !topics.includes(r.module) ? r.module : null;
+  }, [stuck, input, topics]);
   const past = useHistory();
   const beforeTexts = useMemo(() => past.map((p) => p.q), [past]);
   const pins = usePins();
@@ -146,7 +157,7 @@ export default function App() {
   const [shown, setShown] = useState('');
   // Once the page is up and quiet, get the most used ones ready
   useEffect(() => {
-    const t = setTimeout(() => topics.filter((m) => ['calculator', 'weather', 'quadratics', 'timer'].includes(m.id)).forEach((m) => preload(m.Scene)), 2500);
+    const t = setTimeout(() => everything.filter((m) => ['calculator', 'weather', 'quadratics', 'timer'].includes(m.id)).forEach((m) => preload(m.Scene)), 2500);
     return () => clearTimeout(t);
   }, []);
 
@@ -210,7 +221,7 @@ export default function App() {
             error={result.kind === 'error' && !stuck && query === debounced && !(suggestions.length && /^[\p{L}\s']+$/u.test(input)) ? result.message : undefined}
             suggestions={suggestions}
             // Until it's been done once, the box says it can be held
-            placeholders={past.length && !heldBefore ? HINTED : PLACEHOLDERS}
+            placeholders={past.length && !heldBefore ? hinted : placeholders}
             onHold={() => {
               setLooking(true);
               setHeldBefore(true);
@@ -287,7 +298,11 @@ export default function App() {
         <AnimatePresence>
           {stuck && (
             <motion.div key="stuck" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={SPRING_SOFT} style={{ paddingTop: headerHeight + 24 }} className="mx-auto max-w-2xl">
-              <p role="status" className="mb-4 text-center text-sm text-muted">{result.message}</p>
+              {without ? (
+                <p role="status" className="mb-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted">{without.name} is turned off. <Button size="sm" onClick={() => setOn(without.id as Feature, true)}>Turn it on</Button></p>
+              ) : (
+                <p role="status" className="mb-4 text-center text-sm text-muted">{result.message}</p>
+              )}
               <Elsewhere q={input} />
             </motion.div>
           )}

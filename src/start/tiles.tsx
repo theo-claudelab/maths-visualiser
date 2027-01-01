@@ -7,6 +7,7 @@ import { useRemote } from '@/core/live/useRemote';
 import { route } from '@/core/router';
 import { leftOn, useClocks } from '@/core/timers';
 import { useStoredState } from '@/core/ui/hooks';
+import { useActive } from '@/active';
 import { topics } from '@/topics';
 import type { Desk } from '@/topics/calculator/logic/calculate';
 import { changes } from '@/topics/clocks/logic/clocks';
@@ -229,7 +230,10 @@ function useRefresh(retry: () => void, minutes: number) {
 
 /** Works out what a pinned question is, and draws its answer with `show`. */
 export function Tile({ q, show }: { q: string; show: (f: Face) => ReactNode }) {
-  const r = route(q, topics);
+  const r = route(q, useActive().topics);
+  const full = route(q, topics);
+  // Its feature is switched off, so it would be something else or nothing at all
+  if (full.kind === 'match' && !(r.kind === 'match' && r.module === full.module)) return show({ label: full.module.name, value: <span className="text-base text-muted">Turned off</span>, note: q });
   if (r.kind !== 'match') return show({ label: 'Not readable', value: words(q) });
   const Kind = TILES[r.module.id];
   return Kind ? <Kind problem={r.problem} q={q} show={show} /> : show({ label: r.badge, value: words(q) });

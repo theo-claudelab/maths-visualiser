@@ -24,6 +24,7 @@ import { plan } from './topics/plan';
 import { news } from './topics/news';
 import { rooms } from './topics/rooms';
 import { sync } from './topics/sync';
+import { integrations } from './topics/integrations';
 import { theoweb } from './topics/theoweb';
 import { maps } from './topics/maps';
 import { watch } from './topics/watch';
@@ -86,7 +87,7 @@ import { surds } from './topics/surds';
 import { trigonometry } from './topics/trigonometry';
 
 /** Everyday questions. Each only takes wording that's clearly its own, so they're asked before the maths. */
-const everyday: TopicModule[] = [rooms, sync, theoweb, news, sports, stocks, watch, music, maps, history, progress, mistakesTopic, plan, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, sleep, trip, kitchen, grades, time, dates, timer, weather, units, currency, colour, chance, moon, define];
+const everyday: TopicModule[] = [rooms, sync, theoweb, integrations, news, sports, stocks, watch, music, maps, history, progress, mistakesTopic, plan, flashcards, practice, citations, games, qr, words, roman, elements, holidays, clocks, translate, bill, loan, metronome, breathe, sleep, trip, kitchen, grades, time, dates, timer, weather, units, currency, colour, chance, moon, define];
 
 /** School subjects besides math. They need words or symbols of their own too, so they also go first. */
 export const subjects: TopicModule[] = [
@@ -147,9 +148,10 @@ if (uk)
   }
 
 /** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
-export const groups: { name: string; topics: TopicModule[] }[] = [
+export const groups: { name: string; topics: TopicModule[]; /** Goes straight to this, rather than showing examples. */ opens?: string }[] = [
   { name: 'Everyday', topics: [time, weather, calculator, currency, units, dates, timer, translate, holidays, clocks, bill, loan, kitchen, trip, sleep, moon] },
   { name: 'Live', topics: [news, sports, stocks, maps, watch, music] },
+  { name: 'Integrations', topics: [integrations], opens: 'integrations' },
   { name: 'Tools', topics: [rooms, sync, games, lookup, define, words, qr, roman, colour, chance, metronome, breathe] },
   { name: 'Study', topics: [practice, plan, mistakesTopic, flashcards, progress, grades, citations] },
   { name: 'Math', topics: [linear, algebra, rearranging, quadratics, polynomials, simultaneous, sequences, lines, grapher, graph, numberLine, pythagoras, trigonometry, area, percentages, fractions, ratio, factors, rounding, standardForm, surds, averages, frequencyTables, frequencyTrees, probability] },

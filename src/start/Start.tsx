@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { install, useInstall } from '@/core/install';
 import { route } from '@/core/router';
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, XIcon } from '@/core/ui/icons';
+import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, SlidersIcon, XIcon } from '@/core/ui/icons';
 import { SPRING_SOFT } from '@/core/ui/motion';
 import { rolled } from '@/core/ui/Rolling';
 import { Button, Chip, cx } from '@/core/ui/primitives';
 import { homeCity } from '@/topics/weather/logic/weather';
-import { topics } from '@/topics';
+import { useActive } from '@/active';
+import type { TopicModule } from '@/core/topic';
+import { topics as everything } from '@/topics';
 import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
 import { Tile } from './tiles';
 
@@ -61,6 +63,7 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
       {editing && <Add changed={JSON.stringify(pins) !== JSON.stringify(DEFAULT)} />}
       <div data-in className="mt-3 flex flex-wrap items-center justify-center gap-1">
         <Button size="sm" variant={editing ? 'primary' : 'ghost'} onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : pins.length ? 'Edit tiles' : <><PlusIcon size={14} /> Add tiles</>}</Button>
+        {!editing && <Button size="sm" variant="ghost" onClick={() => onPick('integrations')}><SlidersIcon size={14} /> Integrations</Button>}
         {!editing && <Install />}
       </div>
     </motion.div>
@@ -71,10 +74,16 @@ function Mini({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes
   return <button type="button" aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" {...rest} />;
 }
 
+/** Nothing that belongs to a feature that's been switched off. */
+const activeMatch = (q: string, on: TopicModule[]) => {
+  const r = route(q, everything);
+  return r.kind !== 'match' || on.includes(r.module);
+};
 /** Type any question to pin it, or pick from a few ideas. */
 function Add({ changed }: { changed: boolean }) {
   const pins = usePins();
   const [text, setText] = useState('');
+  const { topics } = useActive();
   const r = route(text, topics);
   const ready = r.kind === 'match' && !isPinned(pins, text);
   return (
@@ -99,7 +108,7 @@ function Add({ changed }: { changed: boolean }) {
         <Button type="submit" variant="primary" disabled={!ready}>Add</Button>
       </form>
       <div className="trickle mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Ideas">
-        {IDEAS.filter((q) => !isPinned(pins, q)).map((q) => <Chip key={q} onClick={() => togglePin(q)}>+ {q}</Chip>)}
+        {IDEAS.filter((q) => !isPinned(pins, q) && activeMatch(q, topics)).map((q) => <Chip key={q} onClick={() => togglePin(q)}>+ {q}</Chip>)}
       </div>
       <p className="mt-3 text-xs text-muted">
         You can also pin any answer while you're looking at it. Type over a tile's name to call it something else.
