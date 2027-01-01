@@ -29,5 +29,16 @@
       "path": "/api/alerts",
       "schedule": "0 12 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/wake.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "wake",
+          "retryAfterSeconds": 60
+        }
+      ]
+    }
+  }
 }

@@ -8,6 +8,8 @@ import { AskContext } from './core/ask';
 import { maybeFollowsOn, understand } from './core/understand';
 import { Elsewhere, searchable } from './core/ui/Elsewhere';
 import { history, remember, settle, useHistory } from './core/history';
+import { useStudyTime } from './core/studied';
+import { SAVED } from './core/stored';
 import { arrange, countUse, counted, ranked, uses } from './core/uses';
 import { preload } from './core/lazyScene';
 import { PracticeContext } from './core/practice';
@@ -124,6 +126,7 @@ export default function App() {
   }, [asked, query]);
   // Staying on a topic counts as using it: once, however much the question's changed while there
   const using = asked && asked === query && result.kind === 'match' ? result.module.id : null;
+  useStudyTime(result.kind === 'match' ? result.module.id : undefined);
   const used = useRef<string | null>(null);
   useEffect(() => {
     if (!input) used.current = null;
@@ -223,6 +226,25 @@ export default function App() {
     const first = setTimeout(look, 4000);
     const again = setInterval(look, 5 * 60_000);
     return () => (clearTimeout(first), clearInterval(again));
+  }, []);
+
+  // The times for reminders go to the server as things change, once there are any
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    const begin = () => {
+      if (stop || !/\[\{/.test(localStorage.getItem('reminders') ?? '')) return;
+      void import('./topics/reminders/logic/device').then((d) => gone || (stop ??= d.watch()));
+    };
+    const heard = (e: Event) => (e as CustomEvent<string>).detail === 'reminders' && begin();
+    const first = setTimeout(begin, 3000);
+    window.addEventListener(SAVED, heard);
+    return () => {
+      gone = true;
+      clearTimeout(first);
+      window.removeEventListener(SAVED, heard);
+      stop?.();
+    };
   }, []);
 
   // Enter shows the first step. If it's pressed straight after typing, wait until the question has been read

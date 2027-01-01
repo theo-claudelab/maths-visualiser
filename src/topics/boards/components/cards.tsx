@@ -7,11 +7,14 @@ import { Button, cx } from '@/core/ui/primitives';
 import { inside, tally } from '../logic/board';
 import type { Board, Card } from '../logic/board';
 import type { Me, Put } from '../logic/live';
+import { AddLine, BOX } from './bits';
+import type { Of } from './bits';
+import { SharedCards } from './Deck';
+import { League } from './League';
+import { Split } from './Split';
 
-export const BOX = 'min-w-0 rounded-xl border border-line bg-surface px-3 text-base outline-none placeholder:text-muted/60 focus:border-accent/60';
-type Of<K extends Card['kind']> = { card: Extract<Card, { kind: K }>; board: Board; put: Put; me: Me };
 
-export function CardView(p: { card: Card; board: Board; put: Put; me: Me }) {
+export function CardView(p: { card: Card; board: Board; put: Put; me: Me; code: string }) {
   const { card, put } = p;
   const [sure, setSure] = useState(false);
   return (
@@ -20,7 +23,7 @@ export function CardView(p: { card: Card; board: Board; put: Put; me: Me }) {
         {card.kind === 'note' ? <span className="flex-1 text-sm text-muted">Note</span> : <Text label="Title" value={card.title} most={80} onSave={(title) => title && put({ ...card, title })} className="flex-1 text-lg font-semibold tracking-tight" />}
         <Button size="sm" variant="ghost" aria-label="Remove this card" onBlur={() => setSure(false)} onClick={() => (sure ? put({ ...card, gone: true }) : setSure(true))}>{sure ? 'Remove?' : '✕'}</Button>
       </div>
-      {card.kind === 'list' ? <List {...p} card={card} /> : card.kind === 'count' ? <Count {...p} card={card} /> : card.kind === 'scores' ? <Scores {...p} card={card} /> : card.kind === 'poll' ? <Poll {...p} card={card} /> : <Text label="Note" lines value={card.text} most={1000} placeholder="Write something for everyone" onSave={(text) => put({ ...card, text })} className="w-full" />}
+      {card.kind === 'list' ? <List {...p} card={card} /> : card.kind === 'count' ? <Count {...p} card={card} /> : card.kind === 'scores' ? <Scores {...p} card={card} /> : card.kind === 'poll' ? <Poll {...p} card={card} /> : card.kind === 'split' ? <Split {...p} card={card} /> : card.kind === 'league' ? <League {...p} card={card} /> : card.kind === 'deck' ? <SharedCards {...p} card={card} /> : <Text label="Note" lines value={card.text} most={1000} placeholder="Write something for everyone" onSave={(text) => put({ ...card, text })} className="w-full" />}
     </section>
   );
 }
@@ -34,10 +37,6 @@ function Text({ value, onSave, label, most, className, placeholder, lines }: { v
     className: cx('min-w-0 resize-none rounded-lg bg-transparent outline-none focus:text-accent placeholder:text-muted/60', className),
   };
   return lines ? <textarea {...shared} rows={Math.max(3, (draft ?? value).split('\n').length)} onChange={(e) => setDraft(e.target.value)} /> : <input {...shared} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />;
-}
-function AddLine({ label, onAdd, most = 200 }: { label: string; onAdd: (t: string) => void; most?: number }) {
-  const [v, setV] = useState('');
-  return <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (v.trim()) onAdd(v.trim()); setV(''); }}><input aria-label={label} placeholder={label} maxLength={most} value={v} onChange={(e) => setV(e.target.value)} className={`${BOX} h-11 flex-1`} /><Button type="submit" className="h-11!" disabled={!v.trim()}>Add</Button></form>;
 }
 
 function List({ card, board, put, me }: Of<'list'>) {

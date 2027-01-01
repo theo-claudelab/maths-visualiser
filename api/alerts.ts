@@ -1,5 +1,6 @@
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { getCache } from '@vercel/functions';
+import { send as enqueue } from '@vercel/queue';
 import { createHash } from 'node:crypto';
 import { generateVAPIDKeys, sendNotification } from 'web-push';
 import { check, readAlertData } from '../src/topics/alerts/logic/check.js';
@@ -7,17 +8,23 @@ import type { Alert, Day, Match, Outcome, Price, Seen } from '../src/topics/aler
 
 /**
  * Alerts. Each device's are kept with the address its browser gave for reaching it, and nothing about who it is.
- * Something has to ask for a check every so often (GET /api/alerts): .github/workflows/alerts.yml does, and so does
- * the page while it's open. However often it's asked, it only looks every few minutes.
+ * Something has to ask for a check every so often (GET /api/alerts). The queue does: each look leaves a message for
+ * when the next one's due, which comes back to api/wake.ts. In case one goes missing, so do a daily cron,
+ * .github/workflows/alerts.yml, and the page while it's open. However often it's asked, it only looks every few minutes.
+ *
+ * Reminders are only times here. What they say stays on the device, which looks it up when it's woken.
  *
  * Everything's in one file, because listing files is what the store's free plan runs out of first.
  */
 const EVERY = 4 * 60_000;
+const LOOK = 10 * 60_000;
+const MOST_SOON = 80;
 const MOST_DEVICES = 2000;
 const MOST_ALERTS = 20;
 const SITE = 'https://asyou.vercel.app';
 interface Sub { endpoint: string; keys: { p256dh: string; auth: string } }
-interface Device { sub: Sub; alerts: Alert[]; at: number }
+interface Soon { id: string; at: number; until: number }
+interface Device { sub: Sub; alerts: Alert[]; at: number; soon?: Soon[] }
 interface Book { devices: Record<string, Device> }
 interface Held { book: Book; tag: string | null }
 
@@ -98,11 +105,11 @@ function readSub(x: unknown): Sub | null {
   }
   return /^[\w-]{80,100}={0,2}$/.test(s.keys.p256dh) && /^[\w-]{16,32}={0,2}$/.test(s.keys.auth) ? { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } } : null;
 }
-async function send(sub: Sub, m: NonNullable<Outcome['send']>, tag: string): Promise<'sent' | 'gone' | 'failed'> {
+async function send(sub: Sub, m: (NonNullable<Outcome['send']> & { tag: string }) | { r: string }, ttl = 6 * 3600): Promise<'sent' | 'gone' | 'failed'> {
   const k = await keys();
   for (let go = 0; go < 2; go++) {
     try {
-      await sendNotification(sub, JSON.stringify({ ...m, tag }), { vapidDetails: { subject: SITE, ...k }, TTL: 6 * 3600, urgency: 'high', timeout: 8000 });
+      await sendNotification(sub, JSON.stringify(m), { vapidDetails: { subject: SITE, ...k }, TTL: ttl, urgency: 'high', timeout: 8000 });
       return 'sent';
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
@@ -196,10 +203,69 @@ async function checkAll(): Promise<{ looked: boolean; sent?: number }> {
       });
     return changed;
   });
-  const results = await Promise.all(out.map(async (o) => [o.id, await send(o.sub, o.send, o.tag)] as const));
+  const results = await Promise.all(out.map(async (o) => [o.id, await send(o.sub, { ...o.send, tag: o.tag })] as const));
   const gone = new Set(results.filter((r) => r[1] === 'gone').map((r) => r[0]));
   if (gone.size) await change((b) => [...gone].some((id) => delete b.devices[id]));
   return { looked: true, sent: results.filter((r) => r[1] === 'sent').length };
+}
+
+/** Sends the reminders whose time has come. */
+async function remindAll(): Promise<number> {
+  const now = Date.now();
+  // A little early beats having to come back for it
+  const ready = (s: Soon) => s.at <= now + 20_000;
+  const { book } = await load(false);
+  if (!Object.values(book.devices).some((d) => d.soon?.some(ready))) return 0;
+  let out: { id: string; sub: Sub; soon: Soon }[] = [];
+  await change((b) => {
+    out = [];
+    let changed = false;
+    for (const [id, d] of Object.entries(b.devices)) {
+      const due = d.soon?.filter(ready) ?? [];
+      if (!due.length) continue;
+      changed = true;
+      d.soon = d.soon!.filter((s) => !ready(s));
+      out.push(...due.filter((s) => s.until > now).map((soon) => ({ id, sub: d.sub, soon })));
+    }
+    return changed;
+  });
+  const results = await Promise.all(out.map(async (o) => [o.id, await send(o.sub, { r: o.soon.id }, Math.max(60, Math.round((o.soon.until - now) / 1000)))] as const));
+  const gone = new Set(results.filter((r) => r[1] === 'gone').map((r) => r[0]));
+  if (gone.size) await change((b) => [...gone].map((id) => delete b.devices[id]).some(Boolean));
+  return results.filter((r) => r[1] === 'sent').length;
+}
+
+const HOP = 12 * 3600_000;
+/** Leaves a message for the next time there's something to do, unless there's one waiting that'll come sooner. */
+async function plan(): Promise<void> {
+  const now = Date.now();
+  const all = Object.values((await load(false)).book.devices);
+  const times = all.flatMap((d) => d.soon?.map((s) => s.at) ?? []);
+  // Everyone's alerts are looked at together, on the tens
+  if (all.some((d) => d.alerts.some((a) => !a.over))) times.push(Math.ceil((now + 60_000) / LOOK) * LOOK);
+  if (!times.length || !process.env.VERCEL) return;
+  // A far one is reached in hops
+  const next = Math.max(now + 1000, Math.min(now + HOP, times.reduce((a, b) => Math.min(a, b))));
+  const waiting = Number((await cache().get('wake')) ?? 0);
+  if (waiting > now && waiting <= next) return;
+  const wait = Math.ceil((next - now) / 1000);
+  await enqueue('wake', { at: next }, { delaySeconds: wait, retentionSeconds: wait + 3600, idempotencyKey: `wake-${Math.round(next / 1000)}` });
+  await cache().set('wake', next, { ttl: wait + 60 });
+}
+/** Does whatever's due, and sees to it that there's a next time. */
+export async function wake() {
+  try {
+    const reminded = await remindAll();
+    return { ...(await checkAll()), reminded };
+  } finally {
+    await plan().catch((e: unknown) => console.error('alerts plan', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
+  }
+}
+function readSoon(x: unknown): Soon[] | null {
+  if (!Array.isArray(x) || x.length > MOST_SOON) return null;
+  const now = Date.now();
+  const all = x.map((s: Partial<Soon> | null) => (typeof s?.id === 'string' && /^[\w-]{1,24}$/.test(s.id) && Number.isFinite(s.at) && Number.isFinite(s.until) && s.at! > now - 86_400_000 && s.at! < now + 9 * 86_400_000 && s.until! > s.at! && s.until! < s.at! + 86_400_000 ? { id: s.id, at: s.at!, until: s.until! } : null));
+  return all.every((s) => s !== null) ? all : null;
 }
 
 /** A rough limit on how much one address can do. */
@@ -213,7 +279,7 @@ async function tooMany(request: Request): Promise<boolean> {
 
 export async function GET(): Promise<Response> {
   try {
-    return answer(await checkAll());
+    return answer(await wake());
   } catch (e) {
     console.error('alerts check', e instanceof Error ? e.message.slice(0, 100) : 'failed');
     return answer({ error: 'busy' }, 503);
@@ -223,7 +289,7 @@ export async function GET(): Promise<Response> {
 export async function POST(request: Request): Promise<Response> {
   const text = await request.text();
   if (text.length > 20_000) return answer({ error: 'too big' }, 413);
-  let b: { op?: unknown; sub?: unknown; alerts?: unknown; endpoint?: unknown; hello?: unknown };
+  let b: { op?: unknown; sub?: unknown; alerts?: unknown; endpoint?: unknown; hello?: unknown; soon?: unknown };
   try {
     b = JSON.parse(text) as typeof b;
   } catch {
@@ -236,23 +302,27 @@ export async function POST(request: Request): Promise<Response> {
     if (b?.op === 'save') {
       const sub = readSub(b.sub);
       const alerts = Array.isArray(b.alerts) ? b.alerts.map(readAlertData) : null;
-      if (!sub || !alerts || alerts.length > MOST_ALERTS || alerts.some((a) => !a)) return answer({ error: 'bad request' }, 400);
+      const soon = b.soon === undefined ? undefined : readSoon(b.soon);
+      if (!sub || soon === null || !alerts || alerts.length > MOST_ALERTS || alerts.some((a) => !a)) return answer({ error: 'bad request' }, 400);
       const id = idOf(sub.endpoint);
       // The first message says it's working, and finds out now rather than later if it isn't
       if (b.hello === true) {
-        const r = await send(sub, { title: 'Alerts are on', body: 'This is what one looks like. Asyou will only send the ones you ask for.', q: 'my alerts' }, 'hello');
+        const r = await send(sub, { title: 'Notifications are on', body: 'This is what one looks like. Asyou will only send the ones you ask for.', q: soon ? 'my reminders' : 'my alerts', tag: 'hello' });
         if (r !== 'sent') return answer({ error: r }, 502);
       }
       let full = false;
       const book = await change((all) => {
         const was = all.devices[id];
         full = !was && Object.keys(all.devices).length >= MOST_DEVICES;
-        if (full || (!was && !alerts.length)) return false;
-        if (!alerts.length) return delete all.devices[id];
+        const times = soon ?? was?.soon ?? [];
+        const none = !alerts.length && !times.length;
+        if (full || (!was && none)) return false;
+        if (none) return delete all.devices[id];
         // What's already happened is known here, not by the browser
-        all.devices[id] = { sub, at: Date.now(), alerts: (alerts as Alert[]).map((a) => was?.alerts.find((x) => x.id === a.id) ?? a) };
+        all.devices[id] = { sub, at: Date.now(), alerts: (alerts as Alert[]).map((a) => was?.alerts.find((x) => x.id === a.id) ?? a), ...(times.length && { soon: times }) };
         return true;
       });
+      await plan().catch((e: unknown) => console.error('alerts plan', e instanceof Error ? e.message.slice(0, 200) : 'failed'));
       return full ? answer({ error: 'full' }, 503) : answer({ alerts: book.devices[id]?.alerts ?? [] });
     }
     return answer({ error: 'bad request' }, 400);

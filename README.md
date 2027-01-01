@@ -43,6 +43,9 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Practice | `practice`, `practice quadratics`, `practice mixed` (ten questions, marked, then more like the ones you missed), `practice my weakest topics` |
 | Flashcards | `flashcards` (type or paste your own list, then flip or type the answers), `daily review` (the cards you're about to forget) |
 | My day | `my day`, `good morning` (the forecast, classes, tests, habits, games, stocks and spending on one page) |
+| My week | `my week` (streaks, study time, spending and your teams, with a picture to share; offered on Sundays) |
+| Homework | `math worksheet due Friday`, `my homework` (goes with the class it's for) |
+| Essay helper | `essay helper`, `500 word essay` (reading level, long sentences, overused words and a word goal, all on the device) |
 | Class schedule | `class schedule`, `what's next`, `when does school end` (with A/B days, breaks and a countdown to the bell) |
 | What to wear | `what should I wear`, `do I need an umbrella` |
 | Recipes | `chicken pasta recipe`, `what can I make with eggs and potatoes` |
@@ -75,6 +78,8 @@ These update on every keystroke, and most are tools as well as answers: change a
 
 **Seasonal looks** (`src/topics/season`): the background and the line on the start page change with the seasons, holidays and big nights. For special days (and up to a week before a holiday) the whole logo is redrawn too, in `components/doodles.tsx`; the rest of the time it's the usual one. `seasonal looks` has a preview of each. Days that follow a rule are worked out (`logic/looks.ts`). Movies, TV and events are a list of announced dates in `logic/calendar.ts`, which needs topping up now and then, as do the ones that go by the moon (to 2030).
 
+**Start page** (`src/start`): up to two tiles come and go with the time of day, such as the next class in the morning or tonight's game, ahead of the pinned ones. They can be turned off where the tiles are edited.
+
 ### Yours
 
 | Topic | Try typing |
@@ -82,14 +87,16 @@ These update on every keystroke, and most are tools as well as answers: change a
 | Alerts | `tell me when Apple hits $400`, `tell me when the Lakers game starts`, `tell me if it'll rain tomorrow`, `my alerts` |
 | Sheets | `sheets`, `sheet Monthly budget` (lines of sums that use each other by name, with live prices) |
 | Habits | `habit read every day`, `my habits` |
+| Reminders | `my reminders` (homework, habits, classes, flashcards and tests) |
+| Set up | `set up my day` (town, teams, classes and habits; every step can be skipped) |
 | Spending | `spent $12 on lunch`, `my spending`, `spending limit $50 a week` |
 | Notes and your own stuff | `note bring the blue folder`, `my notes`, `find biology in my notes`, `search my stuff` |
 | Shortcuts | `shortcut gym = 45 minute timer + news`, then just `gym` |
-| Shared boards | `shared boards`, `family board` (lists, countdowns, scores and polls, live for everyone with the link) |
+| Shared boards | `shared boards`, `family board` (lists, countdowns, scores and polls, live for everyone with the link), `split costs with friends`, `nfl picks`, `study with friends` |
 | Integrations | `integrations` (what's on and off) |
 | Add-ons | `add-ons` ([how to write one](public/add-ons.txt)) |
 
-**Alerts** are checked by `api/alerts.ts`, which has to be asked to look. `.github/workflows/alerts.yml` asks every 10 minutes (GitHub runs it a bit late, and pauses it after 60 days without a commit), anyone with alerts asks while they have the site open, and Vercel asks once a day as a last resort. The keys for sending notifications are made the first time and kept in the private Blob store. **Boards** go through `api/board.ts`, locked in the browser with a key that's only in the link, as sync is.
+**Alerts** are checked by `api/alerts.ts`, which has to be asked to look. It leaves itself a message on a Vercel Queue for the next time there's something to do, and `api/wake.ts` picks that up. In case that chain is ever broken, `.github/workflows/alerts.yml` also asks every 10 minutes when GitHub runs it (often late, sometimes not at all), anyone with alerts asks while they have the site open, and Vercel asks once a day. **Reminders** are worked out on the device, which sends only the times: the words stay in the browser, and `src/sw.js` looks them up when a notification arrives. The keys for sending notifications are made the first time and kept in the private Blob store. **Boards** go through `api/board.ts`, locked in the browser with a key that's only in the link, as sync is.
 
 Most of this is worked out in the browser. These topics ask a free service that needs no key, straight from the browser: weather and place names ([Open-Meteo](https://open-meteo.com/), free for non-commercial use), currency ([Frankfurter](https://frankfurter.dev/), daily European Central Bank rates), definitions ([Free Dictionary](https://dictionaryapi.dev/)), translations ([MyMemory](https://mymemory.translated.net/), with a daily limit for each visitor) and look-ups (Wikipedia). News headlines ([BBC feeds](https://www.bbc.co.uk/news/10628494)) and share prices (Yahoo Finance, which has no official service for this) come through the small functions in `api/`, since those don't answer browsers. Scores come from [TheSportsDB](https://www.thesportsdb.com/)'s free service, which only gives some games for some leagues; crypto from [CoinGecko](https://www.coingecko.com/); TV from [TVmaze](https://www.tvmaze.com/api); artists from [MusicBrainz](https://musicbrainz.org/); movies, songs and sights from Wikipedia; recipes from [TheMealDB](https://www.themealdb.com/); earthquakes from the [USGS](https://earthquake.usgs.gov/) and weather warnings from the [National Weather Service](https://www.weather.gov/); the space station's orbit from [Where the ISS at](https://wheretheiss.at/), with the passes worked out in the browser; maps and routes from [OpenStreetMap](https://www.openstreetmap.org/) and its [OSRM server](https://routing.openstreetmap.de/). They're only sent text that has been recognised as a question for them. `src/typing.test.ts` types every example a letter at a time to check that half-typed maths isn't.
 

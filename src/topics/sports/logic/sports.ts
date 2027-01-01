@@ -151,6 +151,8 @@ export async function fetchLeague(l: LeagueId, signal: AbortSignal): Promise<{ g
   const got = await Promise.all([-1, 0, 1].map((n) => events(`eventsday.php?d=${day(n)}&l=${id}`, signal)));
   return { games: unique(got.flat()), all: false };
 }
+/** One game by its number, for a result that's dropped off the lists. */
+export const fetchGame = async (id: string, signal: AbortSignal): Promise<Game | null> => (await events(`lookupevent.php?id=${id}`, signal))[0] ?? null;
 export async function fetchVersus(a: Team, b: Team, signal: AbortSignal): Promise<Game[]> {
   const e = (x: Team, y: Team) => events(`searchevents.php?e=${encodeURIComponent(`${x.name} vs ${y.name}`.replace(/ /g, '_'))}`, signal);
   return unique((await Promise.all([e(a, b), e(b, a)])).flat().filter((g) => [g.home.id, g.away.id].includes(a.id) && [g.home.id, g.away.id].includes(b.id)));

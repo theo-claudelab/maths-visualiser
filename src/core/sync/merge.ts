@@ -15,7 +15,7 @@ const low = (s: unknown) => String(s).trim().toLowerCase();
 const LISTS: Record<string, Listed> = {
   history: { id: (x) => low(x.q), both: (a, b) => (b.at > a.at ? b : a), order: (a, b) => b.at - a.at, most: 200 },
   pins: { id: (x) => low(x.q) },
-  flashcards: { id: (x) => x.id, both: (a, b, was) => ({ ...a, name: a.name === was?.name ? b.name : a.name, cards: mergeList(a.cards, b.cards, was?.cards, { id: (c) => c.front, both: (c, d) => (d.due > c.due ? d : c) }) }) },
+  flashcards: { id: (x) => x.id, both: (a, b, was) => ({ ...b, ...a, name: a.name === was?.name ? b.name : a.name, cards: mergeList(a.cards, b.cards, was?.cards, { id: (c) => c.front, both: (c, d) => (d.due > c.due ? d : c) }) }) },
   citations: { id: (x) => x.id },
   'practice-session': { id: (x) => x.topic, both: (a, b) => (b.asked.length > a.asked.length ? b : a), most: 12 },
   'practice-best': { id: (x) => x.topic, both: (a, b) => (b.right / b.of > a.right / a.of ? b : a) },
@@ -36,6 +36,8 @@ const LISTS: Record<string, Listed> = {
   // Days checked off on either device count, unless they were there last time and have been taken off since
   habits: { id: (x) => x.id, both: (a, b, was) => ({ ...a, done: mergeList(a.done.map((d: number) => ({ d })), b.done.map((d: number) => ({ d })), was?.done.map((d: number) => ({ d })), { id: (x) => String(x.d) }).map((x) => x.d).sort((x, y) => x - y) }) },
   spending: { id: (x) => x.id, order: (a, b) => b.day - a.day || b.at - a.at, most: 3000 },
+  homework: { id: (x) => x.id, both: (a, b, was) => ({ ...a, done: a.done === was?.done ? b.done : a.done, due: a.due === was?.due ? b.due : a.due }) },
+  'study-time': { id: (x) => String(x.day), both: (a, b, was) => ({ ...a, min: was ? Math.max(0, a.min + b.min - was.min) : Math.max(a.min, b.min) }), order: (a, b) => a.day - b.day, most: 120 },
   recipes: { id: (x) => x.id, most: 200 },
   'topic-use': { id: (x) => x.id, both: (a, b) => (b.n > a.n ? b : a) },
   teams: { id: (x) => String(x), most: 12 },

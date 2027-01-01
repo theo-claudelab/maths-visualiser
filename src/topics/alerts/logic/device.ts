@@ -37,12 +37,16 @@ async function subscribe(): Promise<PushSubscription> {
     throw new AlertError("Your browser couldn't turn on notifications. Private windows and some browsers don't allow them.");
   });
 }
-/** Saves the whole list. The first time on this device, it also sends one to show that it works. */
-export async function save(next: Alert[]): Promise<void> {
-  const sub = next.length ? await subscribe() : await registration().then((r) => r.pushManager.getSubscription());
-  if (!sub) return mine.set([]);
+/** When to wake this device for its reminders (topics/reminders). What they say never leaves it. */
+export interface Wake { id: string; at: number; until: number }
+/** Saves the whole list, and the reminders if they're given. The first time on this device, it also sends one to show that it works. */
+export async function save(next: Alert[], soon?: Wake[]): Promise<void> {
   const before = localStorage.getItem(SEEN);
-  const d = await call({ op: 'save', sub: sub.toJSON(), alerts: next, hello: next.length > 0 && before !== sub.endpoint });
+  const wanted = next.length > 0 || (!!soon && /\[\{/.test(localStorage.getItem('reminders') ?? ''));
+  const sub = wanted ? await subscribe() : await registration().then((r) => r.pushManager.getSubscription());
+  if (!sub) return mine.set([]);
+  const first = wanted && before !== sub.endpoint;
+  const d = await call({ op: 'save', sub: sub.toJSON(), alerts: next, ...(soon && { soon }), hello: first });
   localStorage.setItem(SEEN, sub.endpoint);
   mine.set(d.alerts as Alert[]);
 }

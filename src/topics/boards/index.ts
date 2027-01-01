@@ -8,7 +8,7 @@ export const boardsTopic: TopicModule<BoardQuery> = {
   id: 'boards',
   name: 'Shared boards',
   live: true,
-  examples: [{ input: 'shared boards' }, { input: 'family board' }, { input: 'trip board' }],
+  examples: [{ input: 'shared boards' }, { input: 'family board' }, { input: 'trip board' }, { input: 'split costs with friends' }, { input: 'nfl picks' }, { input: 'study with friends' }],
   recognise(input) {
     const problem = readBoardQuery(input);
     return problem && { problem, badge: 'Board' };

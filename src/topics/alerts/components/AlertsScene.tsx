@@ -10,6 +10,7 @@ import { SPRING } from '@/core/ui/motion';
 import { Button, Chip, Panel, Segmented, Toggle, cx } from '@/core/ui/primitives';
 import { fetchShare, price } from '@/topics/stocks/logic/stocks';
 import { homeCity } from '@/topics/weather/logic/weather';
+import { Cannot } from './Cannot';
 import { localTime, nextDate } from '../logic/check';
 import type { Alert, Watch } from '../logic/check';
 import { MOST, mine, refresh, save, support } from '../logic/device';
@@ -34,8 +35,19 @@ export function AlertsScene({ problem }: { problem: AlertQuery }) {
       {problem.kind === 'new' ? <New key={JSON.stringify(problem.wanted)} wanted={problem.wanted} /> : problem.kind === 'part' ? <Part text={problem.text} /> : !all.length && <Empty />}
       {all.length > 0 && <List all={all} />}
       {problem.kind === 'list' && <Ideas />}
+      {problem.kind === 'list' && <ToReminders />}
       <p className="text-center text-xs text-balance text-muted">Asyou checks about every 10 minutes, sometimes a little longer, so don't count on one to the minute. To do that it keeps what you've asked for and how to reach this device, and nothing about who you are.</p>
     </AnswerLayout>
+  );
+}
+function ToReminders() {
+  const ask = useAsk();
+  return (
+    <button type="button" onClick={() => ask('my reminders')} className="flex w-full items-center gap-3 rounded-3xl border border-line bg-surface/80 p-4 text-left backdrop-blur hover:border-accent/50">
+      <span aria-hidden className="text-2xl">⏰</span>
+      <span className="min-w-0 flex-1"><span className="block font-medium">Reminders</span><span className="block text-sm text-muted">For your homework, habits, classes, flashcards and tests</span></span>
+      <span aria-hidden className="text-muted">›</span>
+    </button>
   );
 }
 function Empty() {
@@ -129,13 +141,6 @@ function Offer({ start, now, price: today }: { start: Watch; now: string; price?
       {full && <p className="mt-3 text-sm text-warn">You have {MOST} alerts on, which is the most. Remove one first.</p>}
       {wrong && <p role="alert" className="mx-auto mt-3 max-w-sm text-sm text-balance text-warn">{wrong}</p>}
     </Panel>
-  );
-}
-function Cannot({ why }: { why: 'install' | 'blocked' | 'no' }) {
-  return (
-    <div className="mx-auto mt-6 max-w-sm rounded-2xl border border-line bg-surface-2/60 px-4 py-3.5 text-left text-sm">
-      {why === 'install' ? <><p className="font-medium">On an iPhone or iPad, put Asyou on your home screen first</p><p className="mt-1 text-muted">Apple only lets apps there send notifications. In Safari, tap Share, then Add to Home Screen. Open Asyou from there and ask again.</p></> : why === 'blocked' ? <><p className="font-medium">Notifications are blocked for Asyou</p><p className="mt-1 text-muted">Allow them for this site in your browser's settings, then reload the page.</p></> : <p className="text-muted">This browser can't get notifications. Try Asyou on your phone, or in another browser.</p>}
-    </div>
   );
 }
 

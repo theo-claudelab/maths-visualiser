@@ -66,6 +66,11 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(caches.match(request, ANY).then((hit) => (hit && url.pathname.startsWith('/assets/') ? hit : fetch(request).catch(() => hit ?? Response.error()))));
 });
 
+/** What a reminder says is kept on the device (topics/reminders/logic/device.ts); only its id comes from the server. */
+async function reminder(id) {
+  const kept = await caches.open('reminders').then((c) => c.match('/reminders.json', ANY)).then((r) => r?.json()).catch(() => null);
+  return kept?.[id] ?? { title: 'Something’s coming up', body: 'Open Asyou to see your day.', q: 'my day' };
+}
 // Alerts. What to say is worked out by the server (api/alerts.ts)
 self.addEventListener('push', (event) => {
   let m = {};
@@ -74,7 +79,8 @@ self.addEventListener('push', (event) => {
   } catch {
     /* say something anyway: browsers insist on it */
   }
-  event.waitUntil(self.registration.showNotification(m.title || 'Asyou', { body: m.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: m.tag, data: { q: m.q || 'my alerts' } }));
+  const show = (n) => self.registration.showNotification(n.title || 'Asyou', { body: n.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: n.tag, data: { q: n.q || 'my alerts' } });
+  event.waitUntil(m.r ? reminder(m.r).then((n) => show({ ...n, tag: m.r })) : show(m));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

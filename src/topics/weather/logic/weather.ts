@@ -59,7 +59,7 @@ interface Raw {
   daily: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: (number | null)[]; sunrise: string[]; sunset: string[]; uv_index_max: (number | null)[] };
 }
 
-export type Spot = { place: string; guess?: string } | { latitude: number; longitude: number };
+export type Spot = { place: string; guess?: string } | { latitude: number; longitude: number; name?: string };
 /** Now, the next day hour by hour, and the week, from Open-Meteo (free, no key). */
 export async function fetchWeather(spot: Spot, signal: AbortSignal): Promise<Weather> {
   const at = await settleSpot(spot, signal);
@@ -69,7 +69,7 @@ export async function fetchWeather(spot: Spot, signal: AbortSignal): Promise<Wea
   );
   return readForecast({ ...at, zone: r.timezone }, r);
 }
-export const settleSpot = async (spot: Spot, signal: AbortSignal): Promise<Location> => ('place' in spot ? find(spot, signal) : { ...spot, name: 'Your location', region: '', zone: hereZone() });
+export const settleSpot = async (spot: Spot, signal: AbortSignal): Promise<Location> => ('place' in spot ? find(spot, signal) : { ...spot, name: spot.name ?? 'Your location', region: '', zone: hereZone() });
 async function find({ place, guess }: { place: string; guess?: string }, signal: AbortSignal): Promise<Location> {
   if (!guess) return geocode(place, signal);
   const hit = await geocode(place, signal).catch(() => null);

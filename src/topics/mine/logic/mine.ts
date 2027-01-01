@@ -5,6 +5,7 @@ import { storedList } from '@/core/stored';
 import { boards } from '@/topics/boards/logic/store';
 import { lessons } from '@/topics/classes/logic/classes';
 import { habits } from '@/topics/habits/logic/habits';
+import { homework } from '@/topics/homework/logic/homework';
 import { cookbook } from '@/topics/recipes/logic/recipes';
 import { cash, spent } from '@/topics/spending/logic/spending';
 import { sources } from '@/topics/citations/logic/citations';
@@ -34,7 +35,7 @@ export function readMine(input: string): MineQuery | null {
   return note && !/^(?:names?|values?|frequenc(?:y|ies)|taking)$/i.test(note[1]) ? { kind: 'note', text: note[1].trim() } : null;
 }
 
-export interface Hit { kind: 'Note' | 'Card' | 'Deck' | 'Sheet' | 'Board' | 'Shortcut' | 'Source' | 'Class' | 'Habit' | 'Recipe' | 'Spent' | 'Pinned' | 'Asked before'; title: string; more?: string; /** What to put in the box to get there. */ q: string }
+export interface Hit { kind: 'Note' | 'Card' | 'Deck' | 'Sheet' | 'Board' | 'Shortcut' | 'Source' | 'Class' | 'Habit' | 'Homework' | 'Recipe' | 'Spent' | 'Pinned' | 'Asked before'; title: string; more?: string; /** What to put in the box to get there. */ q: string }
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[‘’]/g, "'");
 const SKIP = new Set('a,an,and,the,of,in,on,to,for,is,are,my,what,how,do,does,i,it,who,when,where,was,were,with,about'.split(','));
 /** Everything here that has all of the words in it, with the best first: in the title, then at the start of a word, then anywhere. */
@@ -65,6 +66,7 @@ export function everything(): Hit[] {
     ...sources.get().filter((c) => c.title).map((c): Hit => ({ kind: 'Source', title: c.title, more: [c.authors, c.within, c.publisher, c.date].filter(Boolean).join(' · '), q: 'citations' })),
     ...lessons.get().map((l): Hit => ({ kind: 'Class', title: l.name, more: l.room, q: `when is ${l.name}` })),
     ...habits.get().map((h): Hit => ({ kind: 'Habit', title: h.name, q: 'my habits' })),
+    ...homework.get().map((h): Hit => ({ kind: 'Homework', title: h.text, more: [h.klass, h.done !== null ? 'finished' : h.due !== null && `due ${dateOf(h.due).toLocaleDateString(LOCALE, { month: 'long', day: 'numeric' })}`].filter(Boolean).join(', '), q: 'my homework' })),
     ...cookbook.get().map((r): Hit => ({ kind: 'Recipe', title: r.name, q: `${r.name} recipe` })),
     ...spent.get().map((x): Hit => ({ kind: 'Spent', title: x.what, more: `${cash(x.amount)}, ${dateOf(x.day).toLocaleDateString(LOCALE, { month: 'long', day: 'numeric' })}`, q: 'my spending' })),
     ...pinList.get().map((p): Hit => ({ kind: 'Pinned', title: p.q, more: p.name, q: p.q })),

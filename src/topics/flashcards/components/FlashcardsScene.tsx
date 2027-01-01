@@ -5,6 +5,8 @@ import { say } from '@/core/region';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { useStoredState } from '@/core/ui/hooks';
 import { Button, Panel, Segmented, cx } from '@/core/ui/primitives';
+import { boardQuestion, boards } from '@/topics/boards/logic/store';
+import { shareDeck, tellOthers, tooLong } from '@/topics/boards/logic/study';
 import { begin, cardLines, checkTyped, deckNamed, deckQuestion, decks, dueCount, dueIn, mark, putBack, readCards, review, waits, withCards } from '../logic/flashcards';
 import type { Card, Deck, FlashcardQuery, Go, Grade, Typed } from '../logic/flashcards';
 
@@ -106,6 +108,7 @@ function Study({ deck }: { deck: Deck }) {
     save(next.deck);
     setGo(next.go);
     setTurn((t) => t + 1);
+    if (!next.go.queue.length) tellOthers(next.deck);
   };
   return (
     <AnswerLayout>
@@ -135,6 +138,7 @@ function Study({ deck }: { deck: Deck }) {
       )}
       <div className="flex flex-wrap justify-center gap-1">
         {new Set(deck.cards.map((c) => c.back)).size >= 4 && <Button size="sm" variant="ghost" onClick={() => ask(`live quiz on ${deck.name}`)}>Play it with friends</Button>}
+        <Share deck={deck} />
         <Button size="sm" variant="ghost" onClick={() => setSwapped(!swapped)}>Swap sides</Button>
         <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit</Button>
         {/* Two taps, as there's no getting it back */}
@@ -143,6 +147,21 @@ function Study({ deck }: { deck: Deck }) {
       </div>
     </AnswerLayout>
   );
+}
+/** Sends the set to friends, or goes to where they are. */
+function Share({ deck }: { deck: Deck }) {
+  const ask = useAsk();
+  const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const on = boards.use().find((b) => b.code === deck.shared?.code);
+  const go = async () => {
+    if (on) return ask(boardQuestion(on.name));
+    setState('busy');
+    const name = await shareDeck(deck);
+    if (name) ask(boardQuestion(name));
+    else setState('failed');
+  };
+  if (!on && tooLong(deck)) return null;
+  return <Button size="sm" variant="ghost" disabled={state === 'busy'} onClick={() => void go()}>{on ? "Friends' streaks" : state === 'busy' ? 'Sharing…' : state === 'failed' ? 'That didn’t work. Try again' : 'Study with friends'}</Button>;
 }
 const Done = ({ go }: { go: Go }) => <div role="progressbar" aria-valuemin={0} aria-valuemax={go.total} aria-valuenow={go.done} aria-label="Cards done" className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(go.done / go.total) * 100}%` }} /></div>;
 
@@ -163,6 +182,7 @@ function Review() {
     const next = mark(deck, go, grade, new Date());
     decks.set(putBack(decks.get(), from[i], next.deck.cards[i]));
     setNow({ ...now, ...next, turn: now.turn + 1 });
+    if (!next.go.queue.length) decks.get().filter((d) => from.includes(d.id)).forEach(tellOthers);
   };
   const more = dueCount(decks.get(), new Date());
   return (

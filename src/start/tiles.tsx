@@ -28,7 +28,10 @@ import { MoonPicture } from '@/topics/moon/components/MoonPicture';
 import { moonAt } from '@/topics/moon/logic/moon';
 import { bests, nameOf } from '@/topics/practice/logic/practice';
 import type { PracticeQuery } from '@/topics/practice/logic/practice';
-import { dayOf } from '@/core/log';
+import { dayOf, log } from '@/core/log';
+import { studied } from '@/core/studied';
+import { homework, leftToDo } from '@/topics/homework/logic/homework';
+import { headline, isQuiet, weekOf } from '@/topics/week/logic/week';
 import { rounds } from '@/topics/practice/logic/practice';
 import { plans, schedule, taskName, title } from '@/topics/plan/logic/plan';
 import type { PlanQuery } from '@/topics/plan/logic/plan';
@@ -73,7 +76,7 @@ import { describe, fetchWeather } from '@/topics/weather/logic/weather';
 import type { WeatherQuery } from '@/topics/weather/logic/weather';
 
 /** What a tile shows: a name, the answer, and a line underneath. */
-interface Face {
+export interface Face {
   label: ReactNode;
   value: ReactNode;
   note?: ReactNode;
@@ -105,6 +108,18 @@ const TILES: Record<string, ComponentType<TileProps<any>>> = {
     if (m.now) return show({ label: `${m.now.name} ends in`, value: leftText(timeOn(today, m.now.end).getTime() - now.getTime()), note: m.next?.day === today ? `Then ${m.next.lesson.name}` : 'Last one today' });
     if (!m.next) return show({ label: say('Class schedule'), value: 'Nothing next' });
     return show({ label: m.next.day === today ? `${m.next.lesson.name} in` : 'Next class', value: m.next.day === today ? leftText(timeOn(today, m.next.lesson.start).getTime() - now.getTime()) : m.next.lesson.name, note: m.next.day === today ? m.next.lesson.room : `${dayLabel(m.next.day, today)}, ${classTime(m.next.lesson.start)}` });
+  },
+  homework: ({ show }: TileProps<unknown>) => {
+    const today = dayOf(useNow(60_000));
+    const left = leftToDo(homework.use());
+    const soon = left.filter((h) => h.due !== null && h.due <= today + 1);
+    const top = soon[0] ?? left[0];
+    return show({ label: soon.length > 1 ? `${soon.length} due by tomorrow` : 'Homework', value: top ? <span className="text-base">{top.text}</span> : 'All done', note: top ? (top.due === null ? 'Whenever' : top.due < today ? 'Overdue' : `Due ${dayLabel(top.due, today).replace(/^To/, 'to')}`) : undefined });
+  },
+  week: ({ show }: TileProps<unknown>) => {
+    const today = dayOf(useNow(60_000));
+    const w = weekOf(today, { habits: habits.use(), log: log.use(), studied: studied.use(), homework: homework.use(), spent: spent.use() });
+    return show({ label: 'My week', value: <span className="text-base">{isQuiet(w) ? 'Just starting' : headline(w)}</span>, note: w.habits ? `${w.habits.done} of ${w.habits.due} habits` : 'See how it went' });
   },
   habits: ({ show }: TileProps<unknown>) => {
     const today = dayOf(useNow(60_000));

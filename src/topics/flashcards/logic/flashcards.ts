@@ -14,7 +14,7 @@ export interface Card {
   /** The day it was last gone over. */
   last?: number;
 }
-export interface Deck { id: string; name: string; cards: Card[] }
+export interface Deck { id: string; name: string; cards: Card[]; /** The board it's shared on, and where on it. */ shared?: { code: string; card: string } }
 export const decks = storedList<Deck>('flashcards', []);
 /** How cards used to be spaced out. Ones saved back then pick up from here, and it still says which are known well. */
 const WAIT = [0, 1, 3, 7, 16, 35];
@@ -92,7 +92,7 @@ export function readCards(text: string): { cards: { front: string; back: string 
 export const cardLines = (d: Pick<Deck, 'cards'>) => d.cards.map((c) => `${c.front}\t${c.back}`).join('\n').replace(/\t/g, ' - ');
 /** The deck with these cards, keeping how well each one was known. */
 export function withCards(was: Deck | undefined, id: string, name: string, cards: { front: string; back: string }[]): Deck {
-  return { id, name, cards: cards.map((c) => was?.cards.find((k) => k.front === c.front && k.back === c.back) ?? was?.cards.find((k) => k.front === c.front) ?? { ...c, box: 0, due: 0 }).map((c, i) => ({ ...c, back: cards[i].back })) };
+  return { ...(was?.shared && { shared: was.shared }), id, name, cards: cards.map((c) => was?.cards.find((k) => k.front === c.front && k.back === c.back) ?? was?.cards.find((k) => k.front === c.front) ?? { ...c, box: 0, due: 0 }).map((c, i) => ({ ...c, back: cards[i].back })) };
 }
 
 export const dueIn = (d: Deck, now: Date) => d.cards.filter((c) => c.due <= dayOf(now));

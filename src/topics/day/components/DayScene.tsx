@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useAsk } from '@/core/ask';
 import { useOff } from '@/core/features';
 import { useNow } from '@/core/live/useNow';
@@ -18,6 +18,8 @@ import { clock, dayLabel, inkOf, leftText, lessons, momentAt, termOf, terms, tim
 import { play } from '@/topics/eggs/logic/effects';
 import { decks, dueCount } from '@/topics/flashcards/logic/flashcards';
 import { habits, iconFor, isDone, isDue, toggle } from '@/topics/habits/logic/habits';
+import { Row } from '@/topics/homework/components/HomeworkScene';
+import { homework, leftToDo } from '@/topics/homework/logic/homework';
 import { planQuestion, plans, schedule, taskName, title } from '@/topics/plan/logic/plan';
 import { rounds } from '@/topics/practice/logic/practice';
 import { coming } from '@/topics/season/logic/calendar';
@@ -47,12 +49,14 @@ export function DayScene() {
       </div>
       {on('weather') && <Weather />}
       <Classes />
+      <Due today={today} />
       <Tests today={today} />
       <Habits today={today} />
       <Cards now={now} />
       {on('sports') && <Games today={today} />}
       {on('stocks') && on('tape') && <Stocks />}
       <Money today={today} />
+      {now.getDay() === 0 && <Recap />}
       <Soon now={now} />
       <Setup sports={on('sports')} />
     </AnswerLayout>
@@ -116,6 +120,19 @@ function Classes() {
       {m.today.length > 0 && !m.over && <p className="mt-1.5 text-sm text-muted">{m.today.length} today. Out at {clock(Math.max(...m.today.map((l) => l.end)))}.</p>}
     </Box>
   );
+}
+
+function Due({ today }: { today: number }) {
+  const left = leftToDo(homework.use());
+  // As many as are due soon, or else just the next one
+  const soon = left.filter((h) => h.due !== null && h.due <= today + 2);
+  const list = soon.length ? soon.slice(0, 5) : left.slice(0, 1);
+  if (!list.length) return null;
+  return <Box name={`Homework, ${left.length} to do`} q="my homework"><ul className="space-y-2"><AnimatePresence initial={false}>{list.map((h) => <Row key={h.id} h={h} today={today} last={left.length === 1} />)}</AnimatePresence></ul></Box>;
+}
+function Recap() {
+  const ask = useAsk();
+  return <button type="button" onClick={() => ask('my week')} className="flex w-full items-center gap-3 rounded-3xl border border-accent/40 bg-accent-soft p-4 text-left backdrop-blur hover:border-accent"><span aria-hidden className="text-2xl">🗓️</span><span className="min-w-0 flex-1"><span className="block font-medium">Your week is ready</span><span className="block text-sm text-muted">Streaks, study time and how your teams did</span></span><span aria-hidden className="text-muted">›</span></button>;
 }
 
 function Tests({ today }: { today: number }) {
@@ -244,6 +261,7 @@ function Setup({ sports }: { sports: boolean }) {
   const [following, setFollowing] = useState(false);
   const none = [
     !lessons.use().length && { text: by('Your class schedule', 'Your timetable'), go: () => ask(by('class schedule', 'school timetable')) },
+    !homework.use().length && { text: 'Homework', go: () => ask('my homework') },
     !habits.use().length && { text: 'A habit', go: () => ask('my habits') },
     !followed.use().length && sports && { text: 'A team', go: () => setFollowing(!following) },
     !spent.use().length && { text: 'Spending', go: () => ask('my spending') },

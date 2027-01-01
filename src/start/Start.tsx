@@ -6,15 +6,18 @@ import { route } from '@/core/router';
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, XIcon } from '@/core/ui/icons';
 import { SPRING_SOFT } from '@/core/ui/motion';
 import { rolled } from '@/core/ui/Rolling';
-import { Button, Chip, cx } from '@/core/ui/primitives';
+import { Button, Chip, Toggle, cx } from '@/core/ui/primitives';
 import { homeCity } from '@/topics/weather/logic/weather';
 import { useActive } from '@/active';
 import type { TopicModule } from '@/core/topic';
 import { topics as everything } from '@/topics';
+import { SetupCard, setNowOn, useNowOn, useNowTiles } from './Extras';
+import { nowName } from './now';
 import { DEFAULT, isPinned, movePin, renamePin, setPins, togglePin, unpin, usePins } from './pins';
 import { Tile } from './tiles';
+import type { Face } from './tiles';
 
-const IDEAS = ['my day', `weather in ${homeCity()}`, 'news', 'S&P 500', 'my stocks', 'bitcoin price', uk ? 'Arsenal score' : 'Lakers score', '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', "what's next", 'my habits', 'daily review', 'my spending', 'what should I wear', 'air quality', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
+const IDEAS = ['my day', `weather in ${homeCity()}`, 'news', 'S&P 500', 'my stocks', 'bitcoin price', uk ? 'Arsenal score' : 'Lakers score', '$1 to euros', 'time in New York', 'days until Christmas', 'next holiday', "what's next", 'my homework', 'my habits', 'my week', 'daily review', 'my spending', 'what should I wear', 'air quality', 'daily number puzzle', 'practice mixed', 'y = sin(x)', 'when do the clocks change'].map(sayQuestion);
 
 /** Opens the tiles for editing from elsewhere on the page. */
 export const editTiles = () => window.dispatchEvent(new Event('edit-tiles'));
@@ -85,6 +88,7 @@ function useTileHold(on: boolean, done: () => void) {
 export function Start({ onPick }: { onPick: (input: string) => void }) {
   const pins = usePins();
   const [editing, setEditing] = useState(false);
+  const now = useNowTiles();
   const tiles = useTileHold(!editing, () => setEditing(true));
   useEffect(() => {
     const open = () => setEditing(true);
@@ -95,8 +99,14 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
   const [first] = useState(() => /\b(?:intro|flip)\b/.test(document.documentElement.className));
   return (
     <motion.div initial={first ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING_SOFT, delay: 0.15 }} className="mx-auto mt-4 max-w-2xl">
+      {!editing && <SetupCard onPick={onPick} />}
       <ul ref={tiles} className="tiles grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <AnimatePresence initial={false} mode="popLayout">
+          {!editing && now.map((q) => (
+            <motion.li key={`now ${q}`} data-in="tile" layout="position" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} className={cx('min-w-0', (now.length + pins.length) % 2 === 1 && q === now[0] && 'col-span-2')}>
+              <Tile q={q} show={(f) => <Front f={f} now onClick={() => onPick(q)} />} />
+            </motion.li>
+          ))}
           {pins.map((p, i) => (
             <motion.li key={p.q} data-in="tile" layout="position" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} className={cx('min-w-0', editing && 'jiggle')}>
               <Tile
@@ -119,11 +129,7 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
                       </div>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => onPick(p.q)} className="block h-full w-full min-w-0 rounded-2xl border border-line bg-surface/80 px-3.5 py-3 text-left backdrop-blur hover:border-accent/50">
-                      <span className="block truncate text-xs text-muted">{p.name || f.label}</span>
-                      <span className="mt-0.5 block truncate text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">{rolled(f.value)}</span>
-                      {f.note && <span className="block truncate text-xs text-muted">{f.note}</span>}
-                    </button>
+                    <Front f={p.name ? { ...f, label: p.name } : f} onClick={() => onPick(p.q)} />
                   )
                 }
               />
@@ -141,6 +147,17 @@ export function Start({ onPick }: { onPick: (input: string) => void }) {
   );
 }
 
+/** A tile as it usually looks. The ones for the time of day have a little mark. */
+function Front({ f, now, onClick }: { f: Face; now?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={cx('block h-full w-full min-w-0 rounded-2xl border bg-surface/80 px-3.5 py-3 text-left backdrop-blur hover:border-accent/50', now ? 'border-accent/30' : 'border-line')}>
+      <span className="flex items-center gap-1.5 text-xs text-muted">{now && <span role="img" aria-label={nowName(new Date().getHours())} title={nowName(new Date().getHours())} className="size-1.5 shrink-0 rounded-full bg-accent" />}<span className="truncate">{f.label}</span></span>
+      <span className="mt-0.5 block truncate text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">{rolled(f.value)}</span>
+      {f.note && <span className="block truncate text-xs text-muted">{f.note}</span>}
+    </button>
+  );
+}
+
 function Mini({ label, ...rest }: { label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" {...rest} />;
 }
@@ -153,6 +170,7 @@ const activeMatch = (q: string, on: TopicModule[]) => {
 /** Type any question to pin it, or pick from a few ideas. */
 function Add({ changed }: { changed: boolean }) {
   const pins = usePins();
+  const nowOn = useNowOn();
   const [text, setText] = useState('');
   const { topics } = useActive();
   const r = route(text, topics);
@@ -181,6 +199,7 @@ function Add({ changed }: { changed: boolean }) {
       <div className="trickle mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Ideas">
         {IDEAS.filter((q) => !isPinned(pins, q) && activeMatch(q, topics)).map((q) => <Chip key={q} onClick={() => togglePin(q)}>+ {q}</Chip>)}
       </div>
+      <div className="mt-4"><Toggle checked={nowOn} onChange={setNowOn} label="A couple of tiles that change with the time of day" /></div>
       <p className="mt-3 text-xs text-muted">
         You can also pin any answer while you're looking at it. Type over a tile's name to call it something else.
         {changed && <button type="button" onClick={() => setPins(DEFAULT)} className="ml-1 underline underline-offset-2 hover:text-fg">Put the first four back</button>}

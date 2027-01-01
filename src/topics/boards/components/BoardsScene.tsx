@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAsk, useEnter } from '@/core/ask';
 import { newSyncCode } from '@/core/sync/code';
+import { by } from '@/core/region';
 import { AnswerLayout } from '@/core/ui/Answer';
 import { useFlash } from '@/core/ui/fields';
 import { SPRING } from '@/core/ui/motion';
@@ -11,13 +12,19 @@ import { cardsOf } from '../logic/board';
 import type { Board, Card } from '../logic/board';
 import { deleteBoard, dropCopy, readMe, startBoard, useBoard, writeMe } from '../logic/live';
 import type { Me } from '../logic/live';
+import { shareDeck, tooLong } from '../logic/study';
 import { boardQuestion, boards, dropBoard, keepBoard } from '../logic/store';
-import type { BoardQuery } from '../logic/store';
-import { BOX, CardView } from './cards';
+import { deckQuestion, decks } from '@/topics/flashcards/logic/flashcards';
+import type { Deck } from '@/topics/flashcards/logic/flashcards';
+import { LEAGUES } from '@/topics/sports/logic/sports';
+import type { LeagueId } from '@/topics/sports/logic/sports';
+import type { BoardQuery, Starter } from '../logic/store';
+import { BOX } from './bits';
+import { CardView } from './cards';
 
 export function BoardsScene({ problem: p }: { problem: BoardQuery }) {
   if (p.kind === 'open') return <Open key={p.code} code={p.code} />;
-  return <AnswerLayout>{p.kind === 'list' && <List />}<Start key={p.kind === 'new' ? p.name : ''} name={p.kind === 'new' ? p.name : ''} /></AnswerLayout>;
+  return <AnswerLayout>{p.kind === 'list' && <List />}{p.kind === 'new' && p.what === 'study' ? <StartStudy /> : p.kind === 'new' ? <Start key={`${p.name}${p.league}`} {...p} /> : <Start name="" />}</AnswerLayout>;
 }
 
 function List() {
@@ -31,13 +38,44 @@ function List() {
   );
 }
 
-const STARTERS: Record<string, [string, (id: () => string, made: () => number) => { id: string }[]]> = {
+/** A league with games on at this time of year. */
+const inSeason = (): LeagueId => by<LeagueId[]>(['nfl', 'nba', 'mlb'], ['epl']).find((l) => !LEAGUES[l].months.length || (LEAGUES[l].months as readonly number[]).includes(new Date().getMonth())) ?? 'mls';
+const STARTERS: Record<string, [string, (id: () => string, made: () => number, league: LeagueId) => { id: string }[]]> = {
+  split: ['Shared costs', (id, made) => [{ id: id(), kind: 'split', title: 'Who paid for what', money: by('USD', 'GBP'), made: made() }]],
+  league: ['Picks', (id, made, league) => [{ id: id(), kind: 'league', title: `${LEAGUES[league].name} picks`, league, made: made() }]],
   trip: ['Trip', (id, made) => [{ id: id(), kind: 'list', title: 'To pack', made: made() }, { id: id(), kind: 'poll', title: 'Where should we eat?', options: ['Tacos', 'Pizza', 'Sushi'], made: made() }]],
   game: ['Game night', (id, made) => [{ id: id(), kind: 'scores', title: 'Scores', made: made() }, { id: id(), kind: 'poll', title: 'What should we play?', options: ['Cards', 'Charades', 'Mario Kart'], made: made() }]],
   any: ['Family', (id, made) => [{ id: id(), kind: 'list', title: 'Shopping', made: made() }, { id: id(), kind: 'note', text: 'Anyone with the link can add to this board.', made: made() }]],
 };
-function Start({ name: first }: { name: string }) {
+const SET_UP = {
+  split: { icon: '💸', title: 'Split costs with friends', note: 'Put in who paid for what, and it works out the fewest payments that make it fair.', go: 'Start it' },
+  league: { icon: '🏈', title: 'Pick the winners', note: 'Everyone picks who’ll win each week, and the scores are kept for you.', go: 'Start it' },
+};
+function StartStudy() {
   const ask = useAsk();
+  const all = decks.use();
+  const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const go = async (d: Deck) => {
+    const on = boards.get().find((b) => b.code === d.shared?.code);
+    if (on) return ask(boardQuestion(on.name));
+    setState('busy');
+    const name = await shareDeck(d);
+    if (name) ask(boardQuestion(name));
+    else setState('failed');
+  };
+  return (
+    <Panel className="py-8! text-center">
+      <p aria-hidden className="text-5xl">🔥</p>
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Study with friends</h2>
+      <p className="mx-auto mt-2 max-w-sm text-sm text-balance text-muted">{all.length ? 'Choose a set of flashcards. Send the link, and you’ll see each other’s streaks.' : 'Make a set of flashcards first. Then send it with a link, and see each other’s streaks.'}</p>
+      <div className="mx-auto mt-5 flex max-w-sm flex-col gap-2">{all.length ? all.slice(0, 12).map((d) => <Button key={d.id} className="h-12! justify-between!" disabled={state === 'busy' || tooLong(d)} onClick={() => void go(d)}><span className="truncate">{d.name}</span><span className="text-xs text-muted">{tooLong(d) ? 'Too long to share' : `${d.cards.length} cards`}</span></Button>) : <Button variant="primary" className="h-12!" onClick={() => ask(deckQuestion(null))}>Make some flashcards</Button>}</div>
+      {state === 'failed' && <p role="alert" className="mt-3 text-sm text-warn">That didn't go through. Check your connection and try again.</p>}
+    </Panel>
+  );
+}
+function Start({ name: first, what, league }: { name: string; what?: Starter; league?: LeagueId }) {
+  const ask = useAsk();
+  const kit = what === 'split' || what === 'league' ? SET_UP[what] : null;
   const [name, setName] = useState(first);
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState(false);
@@ -49,8 +87,9 @@ function Start({ name: first }: { name: string }) {
     const code = newSyncCode();
     const now = Date.now();
     let k = 0;
-    const set = /trip|vacation|holiday/i.test(n) ? STARTERS.trip : /game|team|club/i.test(n) ? STARTERS.game : STARTERS.any;
-    const items = [{ id: 'board', kind: 'board', name: n }, ...set[1](() => crypto.randomUUID(), () => now + k++)].map((i) => ({ ...i, at: now }));
+    const own = what === 'split' ? STARTERS.split : what === 'league' ? STARTERS.league : null;
+    const set = own ?? (/trip|vacation|holiday/i.test(n) ? STARTERS.trip : /game|team|club/i.test(n) ? STARTERS.game : STARTERS.any);
+    const items = [{ id: 'board', kind: 'board', name: n }, ...set[1](() => crypto.randomUUID(), () => now + k++, league ?? inSeason())].map((i) => ({ ...i, at: now }));
     const ok = await startBoard(code, Object.fromEntries(items.map((i) => [i.id, i])) as unknown as Board);
     setBusy(false);
     if (!ok) return setWrong(true);
@@ -59,9 +98,9 @@ function Start({ name: first }: { name: string }) {
   useEnter(first ? () => void go() : null);
   return (
     <Panel className="py-8! text-center">
-      <p aria-hidden className="text-5xl">👥</p>
-      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{first ? `Start a ${first.toLowerCase()} board?` : 'A page you all share'}</h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-balance text-muted">Lists, countdowns, scores and votes that everyone sees change as it happens. No accounts: send people the link and they're in.</p>
+      <p aria-hidden className="text-5xl">{kit?.icon ?? '👥'}</p>
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{kit?.title ?? (first ? `Start a ${first.toLowerCase()} board?` : 'A page you all share')}</h2>
+      <p className="mx-auto mt-2 max-w-sm text-sm text-balance text-muted">{kit?.note ?? 'Lists, shared costs, scores and votes that everyone sees change as it happens.'} No accounts: send people the link and they're in.</p>
       <form onSubmit={(e) => (e.preventDefault(), void go())} className="mx-auto mt-5 flex max-w-sm gap-2">
         <input aria-label="Name of the board" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="Family" className={`${BOX} h-12 flex-1`} />
         <Button type="submit" variant="primary" className="h-12!" disabled={!name.trim() || busy}>{busy ? 'Starting…' : 'Start it'}</Button>
@@ -104,7 +143,7 @@ function Open({ code }: { code: string }) {
       {!me.name && <Name onName={(name) => { const m: Me = { ...me, name }; writeMe(m); setMe(m); }} />}
       <div className="grid items-start gap-4 md:grid-cols-2">
         <AnimatePresence initial={false}>
-          {cards.map((c) => <motion.div key={c.id} layout="position" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={SPRING} className="min-w-0"><CardView card={c} board={board} put={put} me={me} /></motion.div>)}
+          {cards.map((c) => <motion.div key={c.id} layout="position" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={SPRING} className="min-w-0"><CardView card={c} board={board} put={put} me={me} code={code} /></motion.div>)}
         </AnimatePresence>
       </div>
       <Add put={put} />
@@ -150,6 +189,8 @@ function Add({ put }: { put: ReturnType<typeof useBoard>['put'] }) {
     ['✅ List', () => ({ ...base(), kind: 'list', title: 'List' })],
     ['⏳ Countdown', () => ({ ...base(), kind: 'count', title: 'The big day', date: week() })],
     ['🏆 Scores', () => ({ ...base(), kind: 'scores', title: 'Scores' })],
+    ['💸 Costs', () => ({ ...base(), kind: 'split', title: 'Who paid for what', money: by('USD', 'GBP') })],
+    ['🏈 Picks', () => { const league = inSeason(); return { ...base(), kind: 'league', title: `${LEAGUES[league].name} picks`, league }; }],
     ['🗳️ Poll', () => ({ ...base(), kind: 'poll', title: 'Which one?', options: ['This', 'That'] })],
     ['📝 Note', () => ({ ...base(), kind: 'note', text: '' })],
   ];

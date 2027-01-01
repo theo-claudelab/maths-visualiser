@@ -5,6 +5,11 @@ import { air } from './topics/air';
 import { classes } from './topics/classes';
 import { day } from './topics/day';
 import { habitsTopic } from './topics/habits';
+import { essay } from './topics/essay';
+import { setup } from './topics/setup';
+import { week } from './topics/week';
+import { homeworkTopic } from './topics/homework';
+import { reminders } from './topics/reminders';
 import { piano } from './topics/piano';
 import { quakes } from './topics/quakes';
 import { recipes } from './topics/recipes';
@@ -129,7 +134,7 @@ export const topics: TopicModule[] = [
   eggs,
   // Whole sentences, which the single things inside them would otherwise answer
   alerts, boardsTopic, mine, sheetsTopic, addonsTopic, combine, compare,
-  day, classes, habitsTopic, spending, recipes, wear, air, sky, quakes, tuner, piano,
+  setup, reminders, homeworkTopic, essay, week, day, classes, habitsTopic, spending, recipes, wear, air, sky, quakes, tuner, piano,
   ...subjects,
   derivatives,
   integrals,
@@ -181,11 +186,11 @@ if (uk)
 
 /** The topics as they appear in the topic bar and in the list of examples, a group at a time. */
 export const groups: { name: string; topics: TopicModule[]; /** Topics that are pages of their own, so they open rather than showing examples. */ opens?: string[] }[] = [
-  { name: 'Everyday', topics: [day, time, weather, wear, calculator, currency, units, dates, timer, translate, season, holidays, clocks, bill, loan, recipes, kitchen, trip, sleep, combine, moon] },
+  { name: 'Everyday', topics: [day, week, time, weather, wear, calculator, currency, units, dates, timer, translate, season, holidays, clocks, bill, loan, recipes, kitchen, trip, sleep, combine, moon] },
   { name: 'Live', topics: [news, sports, stocks, maps, watch, music, air, sky, quakes] },
-  { name: 'Yours', topics: [integrations, addonsTopic, habitsTopic, spending, alerts, sheetsTopic, mine, shortcutsTopic, boardsTopic, sync], opens: ['integrations', 'addons'] },
+  { name: 'Yours', topics: [integrations, addonsTopic, habitsTopic, reminders, spending, alerts, sheetsTopic, mine, shortcutsTopic, boardsTopic, setup, sync], opens: ['integrations', 'addons'] },
   { name: 'Tools', topics: [compare, rooms, games, lookup, define, words, qr, roman, colour, chance, tuner, piano, metronome, breathe] },
-  { name: 'Study', topics: [classes, practice, plan, mistakesTopic, flashcards, progress, grades, citations] },
+  { name: 'Study', topics: [homeworkTopic, classes, essay, practice, plan, mistakesTopic, flashcards, progress, grades, citations] },
   { name: 'Math', topics: [linear, algebra, rearranging, quadratics, polynomials, simultaneous, sequences, lines, grapher, graph, numberLine, pythagoras, trigonometry, area, percentages, fractions, ratio, factors, rounding, standardForm, surds, averages, frequencyTables, frequencyTrees, probability] },
   { name: 'Advanced math', topics: [derivatives, integrals, limits, logs, statistics] },
   { name: 'Science', topics: [diagrams, equations, physics, projectiles, circuits, halfLife, physicsTerms, elements, atoms, chemistry, chemistrySums, acids, empirical, chemistryTerms, biology, genetics, populations, biologySums] },

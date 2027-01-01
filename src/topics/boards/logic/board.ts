@@ -1,3 +1,5 @@
+import type { Match, Side } from './picks';
+
 /**
  * A board is a pile of small items, each with when it was last changed. Putting two copies together keeps the newer
  * of each, so it doesn't matter who saved first or whether a phone was offline: everyone ends up with the same board.
@@ -14,9 +16,17 @@ export type Item = Base &
     | { kind: 'poll'; title: string; options: string[]; made: number }
     | { kind: 'vote'; in: string; pick: number; name: string }
     | { kind: 'note'; text: string; made: number }
+    | { kind: 'split'; title: string; /** Everyone's in the same money, wherever they look from. */ money: string; made: number }
+    | { kind: 'person'; in: string; name: string; made: number }
+    | { kind: 'cost'; in: string; what: string; /** In cents. */ amount: number; paid: string; for: string[]; /** Someone settling up, not something bought. */ back?: boolean; made: number }
+    | { kind: 'league'; title: string; league: string; made: number }
+    | { kind: 'round'; in: string; week: number; games: Record<string, Match> }
+    | { kind: 'picks'; in: string; week: number; by: string; name: string; /** What was picked, and when. */ picks: Record<string, [Side, number]> }
+    | { kind: 'deck'; title: string; cards: [front: string, back: string][]; made: number }
+    | { kind: 'member'; in: string; by: string; name: string; streak: number; day: number; known: number; of: number }
   );
 export type Board = Record<string, Item>;
-export const CARDS = ['list', 'count', 'scores', 'poll', 'note'] as const;
+export const CARDS = ['list', 'count', 'scores', 'poll', 'note', 'split', 'league', 'deck'] as const;
 export type Card = Extract<Item, { kind: (typeof CARDS)[number] }>;
 const KEEP = 30 * 86_400_000;
 export const MOST_ITEMS = 500;
@@ -42,6 +52,11 @@ export const stamp = (b: Board, id: string, now = Date.now()) => Math.max(now, (
 
 const str = (x: unknown, most: number): x is string => typeof x === 'string' && x.length <= most;
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const cents = (x: unknown) => Number.isInteger(x) && (x as number) > 0 && (x as number) <= 100_000_000;
+const SIDES = ['h', 'a', 'd', 'x'];
+const few = (x: unknown, most: number, ok: (v: unknown) => boolean) => !!x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length <= most && Object.entries(x).every(([k, v]) => k.length <= 20 && ok(v));
+const isMatch = (v: unknown) => { const m = v as Match; return !!m && str(m.h, 60) && str(m.a, 60) && num(m.at) && (m.won === undefined || SIDES.includes(m.won)) && (m.s === undefined || str(m.s, 12)); };
+const isPick = (v: unknown) => Array.isArray(v) && v.length === 2 && SIDES.slice(0, 3).includes(v[0]) && num(v[1]);
 /** Anyone with the link can write to a board, so what comes back is checked before it's used. */
 export function readBoard(x: unknown, now = Date.now()): Board {
   const out: Board = {};
@@ -53,7 +68,15 @@ export function readBoard(x: unknown, now = Date.now()): Board {
     const ok =
       i.kind === 'board' ? str(i.name, 40)
       : i.kind === 'vote' ? str(i.in, 80) && num(i.pick) && str(i.name, 20)
+      : i.kind === 'round' ? str(i.in, 80) && num(i.week) && few(i.games, 120, isMatch)
+      : i.kind === 'picks' ? str(i.in, 80) && num(i.week) && str(i.by, 40) && str(i.name, 20) && few(i.picks, 120, isPick)
+      : i.kind === 'member' ? str(i.in, 80) && str(i.by, 40) && str(i.name, 20) && [i.streak, i.day, i.known, i.of].every(num)
       : !num(i.made) ? false
+      : i.kind === 'split' ? str(i.title, 80) && str(i.money, 3) && /^[A-Z]{3}$/.test(i.money)
+      : i.kind === 'person' ? str(i.in, 80) && str(i.name, 20)
+      : i.kind === 'cost' ? str(i.in, 80) && str(i.what, 80) && cents(i.amount) && str(i.paid, 80) && Array.isArray(i.for) && i.for.length <= 50 && i.for.every((p) => str(p, 80))
+      : i.kind === 'league' ? str(i.title, 80) && str(i.league, 12)
+      : i.kind === 'deck' ? str(i.title, 80) && Array.isArray(i.cards) && i.cards.length <= 300 && i.cards.every((c) => Array.isArray(c) && c.length === 2 && str(c[0], 500) && str(c[1], 500))
       : i.kind === 'list' || i.kind === 'scores' ? str(i.title, 80)
       : i.kind === 'task' ? str(i.in, 80) && str(i.text, 200) && typeof i.done === 'boolean' && (i.who === undefined || str(i.who, 20))
       : i.kind === 'count' ? str(i.title, 80) && str(i.date, 10) && /^\d{4}-\d\d-\d\d$/.test(i.date)
