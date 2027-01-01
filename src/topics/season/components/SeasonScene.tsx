@@ -7,8 +7,9 @@ import { Button, Chip, Panel, Segmented } from '@/core/ui/primitives';
 import { coming, when } from '../logic/calendar';
 import type { Kind } from '../logic/calendar';
 import { LOOKS } from '../logic/looks';
-import type { LookId, SeasonQuery } from '../logic/looks';
-import { autoLook, choose, useChoice, useLook, useToday } from '../logic/store';
+import type { SeasonQuery } from '../logic/looks';
+import { autoLook, choose, tryOn, useChoice, useLook, useToday } from '../logic/store';
+import { GROUPS } from '../logic/groups';
 
 const FIRST = 8;
 export function SeasonScene({ problem }: { problem: SeasonQuery }) {
@@ -53,23 +54,21 @@ export function SeasonScene({ problem }: { problem: SeasonQuery }) {
   );
 }
 
-const GROUPS: [string, LookId[]][] = [
-  ['Seasons', ['winter', 'spring', 'summer', 'fall']],
-  ['Holidays', ['newyear', 'lunar', 'valentine', 'patrick', 'eid', 'easter', ...(uk ? [] : ['fourth' as const]), 'school', 'halloween', 'diwali', ...(uk ? ['bonfire' as const] : ['thanksgiving' as const]), 'hanukkah', 'christmas']],
-  ['Big nights', ['movies', 'awards', 'music', 'football', 'basketball', 'games']],
-];
 function Looks() {
   const choice = useChoice();
   const auto = autoLook(useToday());
-  const mode = choice === 'auto' || choice === 'off' ? choice : 'pick';
+  const ask = useAsk();
+  const kept = choice === 'auto' || choice === 'off' ? null : choice;
   return (
     <Panel title="How Asyou looks">
-      <Segmented size="sm" label="Seasonal look" value={mode} onChange={(m) => choose(m === 'pick' ? auto.id : m)} options={[{ value: 'auto', label: 'Automatic' }, { value: 'pick', label: 'Choose one' }, { value: 'off', label: 'Off' }]} />
-      <p className="mt-3 text-sm text-muted">{mode === 'auto' ? `Changes by itself with the seasons, holidays and big nights. Today it’s ${LOOKS[auto.id].name}.` : mode === 'off' ? 'Just the stars, all year round.' : 'Stays like this until you go back to Automatic.'}</p>
-      {mode === 'pick' && GROUPS.map(([name, ids]) => (
+      <Segmented size="sm" label="Seasonal look" value={choice} onChange={choose} options={[{ value: 'auto', label: 'Automatic' }, ...(kept ? [{ value: kept, label: `Always ${LOOKS[kept].name}` }] : []), { value: 'off', label: 'Off' }]} />
+      <p className="mt-3 text-sm text-muted">{choice === 'auto' ? `The background follows the seasons, and the logo dresses up for special days. Today it’s ${LOOKS[auto.id].name}.` : choice === 'off' ? 'Just the stars and the usual logo, all year round.' : 'Stays like this until you go back to Automatic.'}</p>
+      <h3 className="mt-5 font-medium">Preview one</h3>
+      <p className="text-sm text-muted">Tap one to see it on the start page. Nothing changes unless you keep it.</p>
+      {GROUPS.map(([name, ids]) => (
         <div key={name} className="mt-4">
           <p className="mb-2 text-xs text-muted">{name}</p>
-          <div className="flex flex-wrap gap-1.5">{ids.map((id) => <Chip key={id} active={choice === id} onClick={() => choose(id)}><span aria-hidden>{LOOKS[id].icon}</span> {LOOKS[id].name}</Chip>)}</div>
+          <div className="flex flex-wrap gap-1.5">{ids.map((id) => <Chip key={id} active={choice === id} onClick={() => (ask(''), tryOn(id))}><span aria-hidden>{LOOKS[id].icon}</span> {LOOKS[id].name}</Chip>)}</div>
         </div>
       ))}
     </Panel>

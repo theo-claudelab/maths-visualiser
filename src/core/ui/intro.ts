@@ -57,7 +57,7 @@ export async function playIntro() {
   const finish = () => {
     if (over) return;
     over = true;
-    root.classList.remove('intro', 'intro-on');
+    root.classList.remove('intro', 'intro-on', 'landed');
     splash?.remove();
     for (const a of all) a.cancel();
     dealChips(null);
@@ -120,7 +120,8 @@ export async function playIntro() {
       const shift = (a: 'left' | 'top', side: 'width' | 'height') => to[a] - (o[a] + o[side] / 2) - k * (m[a] - (o[a] + o[side] / 2));
       run(splash, [{ transform: 'none' }, { transform: `translate(${shift('left', 'width')}px, ${shift('top', 'height')}px) scale(${k})` }], fly, land, 'cubic-bezier(.6,0,.1,1)');
       run(splash, [{ opacity: 1 }, { opacity: 0 }], fly + land, 1);
-      run(logo, [{ opacity: 0 }, { opacity: 1 }], fly + land, 1);
+      // It's put its feet down, so it can dress up (topics/season)
+      void run(logo, [{ opacity: 0 }, { opacity: 1 }], fly + land, 1)?.finished.then(() => !over && root.classList.add('landed'), () => {});
     } else run(splash, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-22vh) scale(.6)', opacity: 0 }], fly, 480, 'cubic-bezier(.5,0,.6,1)');
     const wave = window.setTimeout(() => !over && burst(innerWidth / 2, innerHeight / 2), typing);
 

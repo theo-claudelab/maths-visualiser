@@ -63,7 +63,7 @@ These update on every keystroke, and most are tools as well as answers: change a
 | What if | `if I'd put $500 in Apple in 2020`, `$50 a month in S&P 500 since 2015`, `how many hours at $18 an hour to buy a PS5`, `how long to save $2000 at $50 a week`, `2 bitcoin in euros`, `what time is the Lakers game in London` |
 | Compare | `Apple vs Tesla`, `Texas vs California`, `iron vs gold`, `Earth vs Mars`, `weather in Paris vs Rome` (two or three at once) |
 
-**Seasonal looks** (`src/topics/season`): the background, the logo and the line on the start page change with the seasons, holidays and big nights. Days that follow a rule are worked out (`logic/looks.ts`). Movies, TV and events are a list of announced dates in `logic/calendar.ts`, which needs topping up now and then, as do the ones that go by the moon (to 2030).
+**Seasonal looks** (`src/topics/season`): the background and the line on the start page change with the seasons, holidays and big nights. For special days (and up to a week before a holiday) the whole logo is redrawn too, in `components/doodles.tsx`; the rest of the time it's the usual one. `seasonal looks` has a preview of each. Days that follow a rule are worked out (`logic/looks.ts`). Movies, TV and events are a list of announced dates in `logic/calendar.ts`, which needs topping up now and then, as do the ones that go by the moon (to 2030).
 
 ### Yours
 
