@@ -19,25 +19,39 @@ const RIPPLE_LIFE = 0.9; // seconds
 /** A wave through the stars from the opening animation: they lift outwards and brighten as it passes. */
 let wave: { x: number; y: number; at: number } | null = null;
 const WAVE = { life: 1.7, wide: 110, push: 34 };
-export const burst = (x: number, y: number) => void (wave = { x, y, at: performance.now() / 1000 });
+/** Seconds the stars have been going, which carries on when the page starts again. */
+let clock = 0;
+export const burst = (x: number, y: number) => void (wave = { x, y, at: clock });
 /** The stars as they were, for when the page starts again and should look like it never stopped. */
 let now: Star[] = [];
+let ripples: Ripple[] = [];
+/** Every so often, a shooting star. */
+let meteor: { x: number; y: number; vx: number; vy: number; age: number } | null = null;
+let wait = 6 + Math.random() * 8;
+let stopped = false;
+/** What was last drawn: each star's place, size and brightness, and the color they all are. */
+let drawn: { colour: string; stars: number[][]; line: number[] | null } = { colour: '', stars: [], line: null };
+/** Stops them where they are, and gives back what's needed to draw the same sky again (index.html does, in the still). */
 export function keepStars() {
+  stopped = true;
   try {
-    sessionStorage.setItem('stars', JSON.stringify(now));
+    sessionStorage.setItem('stars', JSON.stringify({ stars: now, ripples, meteor, wait, wave, clock }));
+  } catch {
+    /* new ones will do */
+  }
+  return drawn;
+}
+function takeStars() {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('stars') ?? 'null') as { stars: Star[]; ripples: Ripple[]; meteor: typeof meteor; wait: number; wave: typeof wave; clock: number } | null;
+    sessionStorage.removeItem('stars');
+    if (kept?.stars) ({ stars: now, ripples, meteor, wait, wave, clock } = kept);
   } catch {
     /* new ones will do */
   }
 }
-function keptStars(): Star[] {
-  try {
-    const kept = JSON.parse(sessionStorage.getItem('stars') ?? '[]') as Star[];
-    sessionStorage.removeItem('stars');
-    return kept;
-  } catch {
-    return [];
-  }
-}
+/** While a still of the last page is up (intro.ts), they stay as they are in it. */
+const held = () => document.documentElement.classList.contains('flip');
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -54,8 +68,8 @@ export function StarField() {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    let stars: Star[] = now.length ? now : keptStars();
-    const ripples: Ripple[] = [];
+    if (!now.length) takeStars();
+    let stars = now;
     let w = 0;
     let h = 0;
     let colour = '255,255,255';
@@ -150,9 +164,6 @@ export function StarField() {
       while (ripples.length && ripples[0].age > RIPPLE_LIFE) ripples.shift();
     };
 
-    // Every so often, a shooting star
-    let meteor: { x: number; y: number; vx: number; vy: number; age: number } | null = null;
-    let wait = 6 + Math.random() * 8;
     const shoot = (dt: number) => {
       if (!meteor) {
         if ((wait -= dt) > 0) return;
@@ -184,6 +195,7 @@ export function StarField() {
 
     const draw = (t: number) => {
       ctx.clearRect(0, 0, w, h);
+      drawn = { colour, stars: [], line: meteor && [meteor.x, meteor.y, meteor.x - meteor.vx * 0.2, meteor.y - meteor.vy * 0.2, 0.9 * Math.sin(Math.PI * meteor.age) * strength] };
       drawMeteor();
       const age = wave ? Math.max(0, t - wave.at) / WAVE.life : 1;
       if (age >= 1) wave = null;
@@ -200,6 +212,7 @@ export function StarField() {
           s = { ...star, x: star.x + dx * push, y: star.y + dy * push, r: star.r * (1 + lift * 0.9) };
         }
         const alpha = Math.min(1, twinkle + lift) * strength;
+        drawn.stars.push([s.x, s.y, s.r, alpha].map((n) => Math.round(n * 1000) / 1000));
         if (s.r > 1.4) {
           const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 5);
           g.addColorStop(0, `rgba(${colour},${0.35 * alpha})`);
@@ -239,11 +252,13 @@ export function StarField() {
     const loop = (now: number) => {
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // the first frame can be timed from before this started; and don't jump after a background tab
       last = now;
-      if (!still) {
+      if (stopped) return;
+      if (!still && !held()) {
+        clock += dt;
         step(dt);
         shoot(dt);
       }
-      draw(still ? 0 : now / 1000);
+      draw(still ? 0 : clock);
       if (!still) raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -255,5 +270,5 @@ export function StarField() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 h-full w-full" />;
+  return <canvas ref={ref} data-stars aria-hidden className="pointer-events-none fixed inset-0 h-full w-full" />;
 }

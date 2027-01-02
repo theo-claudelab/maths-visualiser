@@ -26,7 +26,11 @@
           here.searchParams.delete('again');
           history.replaceState(null, '', here);
         }
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add(...(flip ? ['flip', 'again'] : ['intro']));
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add(...(flip ? ['flip', 'again'] : ['intro']));
+          // The last page stays on screen until this one has something to show (the other half's in intro.ts)
+          if (flip) document.head.append(Object.assign(document.createElement('style'), { textContent: '@view-transition { navigation: auto; }' }));
+        }
       } catch {}
     </script>
     <title>Asyou: answers as you type</title>
@@ -52,7 +56,7 @@
       #root { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; background: radial-gradient(60rem 30rem at 50% -10%, var(--glow), transparent 70%), linear-gradient(var(--bg), var(--bg)); }
       /* Starting again after changing the region: a still of the page (keepStill in intro.ts) stays up until the real one is ready */
       .flip #root > * { visibility: hidden; }
-      #still { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; pointer-events: none; }
+      #still { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; z-index: 60; overflow: hidden; pointer-events: none; font-family: var(--font-sans); }
       #still *, #still *::before, #still *::after { animation: none !important; transition: none !important; }
       [data-gone] { opacity: 0 !important; }
       /* The A draws itself while everything else is still downloading */
@@ -70,11 +74,8 @@
       @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 1; } to { stroke-dashoffset: 0; } }
       @keyframes drop { from { transform: translateY(-9px) scale(0); opacity: 0; } }
     </style>
-  </head>
-  <body>
-    <div id="splash" aria-hidden="true"><b><svg viewBox="10 11.5 44 41.5"><path d="M14 49 32 15.5 50 49" pathLength="1" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="24.5" y="41.5" width="15" height="7.5" rx="3.75" /></svg><i>s</i><i>y</i><i>o</i><i>u</i></b></div>
-    <div id="root"></div>
     <script>
+      // Here, and not in the body, so there's no moment when the page could be drawn without it
       try {
         const still = JSON.parse(sessionStorage.getItem('still'));
         sessionStorage.removeItem('still');
@@ -84,10 +85,38 @@
           el.inert = true;
           el.innerHTML = still.html;
           document.documentElement.style.cssText = still.style;
-          document.body.append(el);
+          document.documentElement.append(el);
+          // The stars, where they were (keepStars in StarField.tsx)
+          const c = el.querySelector('canvas[data-stars]');
+          if (c && still.sky) {
+            const k = Math.min(devicePixelRatio || 1, 2);
+            c.width = innerWidth * k;
+            c.height = innerHeight * k;
+            const x = c.getContext('2d');
+            x.scale(k, k);
+            const { colour, stars, line } = still.sky;
+            const fade = (g, a) => (g.addColorStop(0, `rgba(${colour},${a})`), g.addColorStop(1, `rgba(${colour},0)`), g);
+            const dot = (sx, sy, r, fill) => ((x.fillStyle = fill), x.beginPath(), x.arc(sx, sy, r, 0, Math.PI * 2), x.fill());
+            if (line) {
+              const [ax, ay, bx, by, a] = line;
+              Object.assign(x, { strokeStyle: fade(x.createLinearGradient(ax, ay, bx, by), a), lineWidth: 1.6, lineCap: 'round' });
+              x.beginPath();
+              x.moveTo(ax, ay);
+              x.lineTo(bx, by);
+              x.stroke();
+            }
+            for (const [sx, sy, r, a] of stars) {
+              if (r > 1.4) dot(sx, sy, r * 5, fade(x.createRadialGradient(sx, sy, 0, sx, sy, r * 5), 0.35 * a));
+              dot(sx, sy, r, `rgba(${colour},${a})`);
+            }
+          }
         }
       } catch {}
     </script>
+  </head>
+  <body>
+    <div id="splash" aria-hidden="true"><b><svg viewBox="10 11.5 44 41.5"><path d="M14 49 32 15.5 50 49" pathLength="1" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" /><rect x="24.5" y="41.5" width="15" height="7.5" rx="3.75" /></svg><i>s</i><i>y</i><i>o</i><i>u</i></b></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

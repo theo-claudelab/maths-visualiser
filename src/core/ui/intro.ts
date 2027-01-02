@@ -24,9 +24,10 @@ function flipping(x: number, y: number) {
 const turning = (el: HTMLElement, frames: Keyframe[]) => (el.dataset.in === 'chips' ? frames.map(({ opacity }) => ({ opacity })) : frames);
 const AWAY: Keyframe[] = [{ transform: 'perspective(600px) rotateX(0)', opacity: 1 }, { transform: 'perspective(600px) rotateX(88deg)', opacity: 0 }];
 const BACK: Keyframe[] = [{ transform: 'perspective(600px) rotateX(-88deg)', opacity: 0 }, { transform: 'perspective(600px) rotateX(0)', opacity: 1 }];
+/** (Not for long if the page is in the background, where there aren't any) */
+const frame = () => new Promise((r) => (requestAnimationFrame(r), setTimeout(r, 100)));
 /** Turns every piece of the page over, nearest the switch first. The page then starts again and turns them back. */
 export async function flipAway(x: number, y: number) {
-  keepStars();
   try {
     sessionStorage.setItem('flip-from', JSON.stringify({ x, y }));
   } catch {
@@ -34,8 +35,12 @@ export async function flipAway(x: number, y: number) {
   }
   const all = flipping(x, y);
   await Promise.allSettled(all.map(({ el, after }) => el.animate(turning(el, AWAY), { delay: after, duration: 190, easing: 'ease-in', fill: 'both' }).finished));
-  keepStars();
+  // The flag has to land, and be drawn there: what's on screen now is what stays up while the page starts again
+  const stay = [...document.querySelectorAll("[data-in='stay']")].flatMap((el) => el.getAnimations({ subtree: true }));
+  await Promise.race([Promise.allSettled(stay.map((a) => a.finished)), new Promise((r) => setTimeout(r, 400))]);
   for (const { el } of all) el.toggleAttribute('data-gone', true);
+  await frame();
+  await frame();
   keepStill();
 }
 /**
@@ -46,10 +51,18 @@ function keepStill() {
   const root = document.getElementById('root');
   if (!root) return;
   try {
+    const sky = keepStars();
     const still = root.cloneNode(true) as HTMLElement;
+    // The bar stays lit if you were in it
+    const lit = document.activeElement?.closest<HTMLElement>('[class*="focus-within:ring"]');
+    if (lit) {
+      const { borderColor, boxShadow } = getComputedStyle(lit);
+      Object.assign(still.querySelectorAll<HTMLElement>('*')[[...root.querySelectorAll('*')].indexOf(lit)].style, { borderColor, boxShadow });
+    }
     const drawn = [...root.querySelectorAll('canvas')];
     still.querySelectorAll('canvas').forEach((c, i) => {
-      if (c.closest('[data-gone]') || !drawn[i].width || !drawn[i].height) return;
+      // The stars are drawn again from a list: a picture of them shows up late in Safari, so they'd blink
+      if (c.closest('[data-gone], [data-stars]') || !drawn[i].width || !drawn[i].height) return;
       const img = new Image();
       img.src = drawn[i].toDataURL();
       img.className = c.className;
@@ -58,10 +71,15 @@ function keepStill() {
     });
     const typed = root.querySelectorAll('input');
     still.querySelectorAll('input').forEach((x, i) => x.setAttribute('value', typed[i].value));
-    sessionStorage.setItem('still', JSON.stringify({ html: still.innerHTML, style: document.documentElement.style.cssText }));
+    // The colors behind everything carry on from where they'd got to
+    const drift = document.getAnimations().find((a) => (a as CSSAnimation).animationName === 'drift');
+    const at = Number(drift?.currentTime ?? 0) - Number(drift?.effect?.getTiming().delay ?? 0);
+    sessionStorage.setItem('still', JSON.stringify({ html: still.innerHTML, sky, style: `${document.documentElement.style.cssText};--drift:${-Math.round(at)}ms` }));
   } catch {
     /* too big to keep: it starts again without one */
   }
+  // Where it can, the browser keeps showing this page until the next one has something to show (and index.html says the same)
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '@view-transition { navigation: auto; }' }));
 }
 async function flipBack() {
   document.getElementById('splash')?.remove();
@@ -72,7 +90,6 @@ async function flipBack() {
     /* from the corner */
   }
   // Until the page is really there: its pieces are up, and have been drawn
-  const frame = () => new Promise((r) => requestAnimationFrame(r));
   for (let i = 0; i < 120 && !document.querySelector("[data-in='bar'] input"); i++) await frame();
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]);
   await frame();

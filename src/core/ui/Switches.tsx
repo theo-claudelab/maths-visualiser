@@ -52,10 +52,10 @@ export function ThemeSwitch() {
 }
 
 /**
- * Each side of the flag goes as the turn passes halfway. The browser's own way of hiding the far side isn't enough:
- * Safari flattens the page while light and dark change over, and the side underneath shows through.
+ * The flag turns over by one side closing up and then the other opening out. It isn't done with two sides in 3D, as
+ * Safari shows the wrong one while light and dark change over, or neither partway through the turn.
  */
-const FACE = 'backface-hidden transition-opacity delay-250 duration-0';
+const side = (up: boolean) => cx('transition-transform duration-250', up ? 'delay-250 ease-out' : 'scale-x-0 ease-in');
 
 /** American or British: the flag slides across and turns over, and the words on the page turn over after it. */
 export function RegionSwitch() {
@@ -75,24 +75,22 @@ export function RegionSwitch() {
   return (
     <button data-in="stay" type="button" aria-label={british ? 'British units and spelling. Switch to American' : 'American units and spelling. Switch to British'} title={british ? 'Switch to American units and spelling' : 'Switch to British units and spelling'} onClick={flip} className={PRESS}>
       <span className={cx(TRACK, 'bg-surface-2')}>
-        <span className={cx('absolute inset-y-0 right-[9px] flex items-center text-xs font-bold transition duration-300', british && 'translate-x-3 opacity-0')}>US</span>
-        <span className={cx('absolute inset-y-0 left-[9px] flex items-center text-xs font-bold transition duration-300', !british && '-translate-x-3 opacity-0')}>UK</span>
-        <span className={cx(KNOB, 'perspective-[200px]', british && 'translate-x-7')}>
-          <span className={cx('absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(.4,0,.6,1)] transform-3d', british && 'rotate-y-180')}>
-            <Flag className={cx(FACE, british && 'opacity-0')}>
-              <path fill="#fff" d="M0 0h24v24H0z" />
-              <path stroke="#c8313e" strokeWidth="2.700" d="M0 1.400h24M0 6.700h24M0 12h24M0 17.300h24M0 22.600h24" />
-              <path fill="#2b3a78" d="M0 0h13v10.700H0z" />
-              <g fill="#fff"><circle cx="5" cy="5" r="1" /><circle cx="8.500" cy="3.500" r="1" /><circle cx="8.500" cy="7.500" r="1" /><circle cx="4" cy="8.500" r="0.900" /><circle cx="11.500" cy="5.500" r="0.900" /></g>
-            </Flag>
-            <Flag className={cx(FACE, 'rotate-y-180', !british && 'opacity-0')}>
-              <path fill="#2b3a78" d="M0 0h24v24H0z" />
-              <path stroke="#fff" strokeWidth="5" d="M0 0l24 24M24 0L0 24" />
-              <path stroke="#c8313e" strokeWidth="1.800" d="M0 0l24 24M24 0L0 24" />
-              <path stroke="#fff" strokeWidth="7.500" d="M12 0v24M0 12h24" />
-              <path stroke="#c8313e" strokeWidth="4.200" d="M12 0v24M0 12h24" />
-            </Flag>
-          </span>
+        <span className={cx('absolute inset-y-0 right-[9px] flex items-center text-xs font-bold transition-[opacity,translate] duration-300', british && 'translate-x-3 opacity-0')}>US</span>
+        <span className={cx('absolute inset-y-0 left-[9px] flex items-center text-xs font-bold transition-[opacity,translate] duration-300', !british && '-translate-x-3 opacity-0')}>UK</span>
+        <span className={cx(KNOB, british && 'translate-x-7')}>
+          <Flag className={side(!british)}>
+            <path fill="#fff" d="M0 0h24v24H0z" />
+            <path stroke="#c8313e" strokeWidth="2.700" d="M0 1.400h24M0 6.700h24M0 12h24M0 17.300h24M0 22.600h24" />
+            <path fill="#2b3a78" d="M0 0h13v10.700H0z" />
+            <g fill="#fff"><circle cx="5" cy="5" r="1" /><circle cx="8.500" cy="3.500" r="1" /><circle cx="8.500" cy="7.500" r="1" /><circle cx="4" cy="8.500" r="0.900" /><circle cx="11.500" cy="5.500" r="0.900" /></g>
+          </Flag>
+          <Flag className={side(british)}>
+            <path fill="#2b3a78" d="M0 0h24v24H0z" />
+            <path stroke="#fff" strokeWidth="5" d="M0 0l24 24M24 0L0 24" />
+            <path stroke="#c8313e" strokeWidth="1.800" d="M0 0l24 24M24 0L0 24" />
+            <path stroke="#fff" strokeWidth="7.500" d="M12 0v24M0 12h24" />
+            <path stroke="#c8313e" strokeWidth="4.200" d="M12 0v24M0 12h24" />
+          </Flag>
         </span>
       </span>
     </button>

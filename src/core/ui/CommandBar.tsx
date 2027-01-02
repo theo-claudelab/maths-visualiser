@@ -131,7 +131,15 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
     onChange(next);
   };
   // The suggestions take turns; each one says when it has been shown long enough (long ones glide first)
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useState(() => (document.documentElement.classList.contains('flip') ? Number(sessionStorage.getItem('example')) || 0 : 0));
+  useEffect(() => {
+    try {
+      // For when the page starts again and should look like it never stopped
+      sessionStorage.setItem('example', String(turn));
+    } catch {
+      /* it'll start from the first */
+    }
+  }, [turn]);
   const placeholder = placeholders[turn % placeholders.length] ?? '';
 
   const insert = (sym: string) => {
@@ -235,7 +243,7 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
           />
           {marquee && <Marquee key={value} text={value} distance={fade.overflow} className={textSize} onEdges={setMarqueeEdges} />}
           {!value && (
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div key={placeholder} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="pointer-events-none absolute inset-0">
                 <Suggestion text={placeholder} className={textSize} onDone={() => setTurn((n) => n + 1)} />
               </motion.div>
