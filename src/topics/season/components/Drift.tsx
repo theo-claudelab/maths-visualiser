@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTheme } from '@/core/theme';
+import { keep, pace, take } from '@/core/ui/pace';
 import type { Look } from '../logic/looks';
 
 interface Bit { x: number; y: number; size: number; fall: number; sway: number; phase: number; turn: number; spin: number; art: number }
@@ -41,6 +42,12 @@ const WAYS: Record<string, Way> = {
 };
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 
+/** Where everything is, so it's all still there when light and dark change over, and when the page starts again. */
+interface Kept { kind: string; bits: Bit[]; sparks: Spark[]; wait: number; clock: number }
+let now: Kept | null = null;
+// As the page is about to start again (flipAway in intro.ts)
+if (typeof window !== 'undefined') addEventListener('flip-away', () => now && keep('drift', now));
+
 /** What falls, floats or goes off behind everything, for the time of year. It's faint behind an answer, and stays still for anyone who's asked for less motion. */
 export function Drift({ look, quiet }: { look: Look; quiet: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -69,9 +76,9 @@ export function Drift({ look, quiet }: { look: Look; quiet: boolean }) {
       : [];
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let [w, h] = [0, 0];
-    let bits: Bit[] = [];
-    let sparks: Spark[] = [];
-    let wait = 0.5;
+    now ??= take<Kept>('drift');
+    if (now?.kind !== kind) now = { kind, bits: [], sparks: [], wait: 0.5, clock: 0 };
+    const all = now;
     const fresh = (): Bit => ({ x: Math.random() * w, y: Math.random() * h, size: between(way.size), fall: between(way.fall), sway: way.sway * (0.5 + Math.random()), phase: Math.random() * 6.3, turn: way.spin ? Math.random() * 6.3 : 0, spin: (Math.random() - 0.5) * 2 * way.spin, art: Math.floor(Math.random() * pictures.length) });
     const resize = () => {
       const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -81,8 +88,8 @@ export function Drift({ look, quiet }: { look: Look; quiet: boolean }) {
       ctx.imageSmoothingQuality = 'high';
       if (!sky) {
         const many = Math.round(way.many * Math.min(3, Math.max(0.8, (w * h) / 330_000)));
-        while (bits.length < many) bits.push(fresh());
-        bits = bits.slice(0, many);
+        while (all.bits.length < many) all.bits.push(fresh());
+        all.bits = all.bits.slice(0, many);
       }
       if (calm) draw(0, 0);
     };
@@ -94,20 +101,20 @@ export function Drift({ look, quiet }: { look: Look; quiet: boolean }) {
       for (let i = 0; i < many; i++) {
         const t = (i / many) * Math.PI * 2;
         const v = speed * (i % 2 ? 1 : 0.6) * (0.9 + Math.random() * 0.2);
-        sparks.push({ x, y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, age: 0, life: 1.6 + Math.random() * 0.7, color: i % 2 ? a : b });
+        all.sparks.push({ x, y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, age: 0, life: 1.6 + Math.random() * 0.7, color: i % 2 ? a : b });
       }
     };
     const draw = (t: number, dt: number) => {
       ctx.clearRect(0, 0, w, h);
       if (sky) {
-        if (!hush.current && (wait -= dt) <= 0) {
+        if (!hush.current && (all.wait -= dt) <= 0) {
           shell();
           // Sometimes two together
-          wait = Math.random() < 0.3 ? 0.25 : 1.3 + Math.random() * 1.8;
+          all.wait = Math.random() < 0.3 ? 0.25 : 1.3 + Math.random() * 1.8;
         }
-        sparks = sparks.filter((s) => (s.age += dt) < s.life);
+        all.sparks = all.sparks.filter((s) => (s.age += dt) < s.life);
         ctx.lineCap = 'round';
-        for (const s of sparks) {
+        for (const s of all.sparks) {
           const slow = Math.exp(-1.6 * dt);
           s.vx *= slow;
           s.vy = s.vy * slow + 26 * dt;
@@ -125,14 +132,14 @@ export function Drift({ look, quiet }: { look: Look; quiet: boolean }) {
         ctx.globalAlpha = 1;
         return;
       }
-      for (const b of bits) {
+      for (const b of all.bits) {
         b.y += b.fall * dt;
         b.turn += b.spin * dt;
         const out = b.size;
         if (b.y > h + out) [b.y, b.x] = [-out, Math.random() * w];
         else if (b.y < -out) [b.y, b.x] = [h + out, Math.random() * w];
         const x = b.x + Math.sin(t * 0.55 + b.phase) * b.sway;
-        const p = pictures[b.art];
+        const p = pictures[b.art % pictures.length];
         const shine = kind === 'motes' || kind === 'sparkle' ? 0.45 + 0.55 * Math.sin(t * 1.6 + b.phase * 3) ** 2 : 1;
         ctx.globalAlpha = way.alpha * shine;
         ctx.save();
@@ -152,7 +159,8 @@ export function Drift({ look, quiet }: { look: Look; quiet: boolean }) {
     const tick = (ms: number) => {
       const dt = Math.max(0, Math.min(0.05, (ms - last) / 1000));
       last = ms;
-      draw(ms / 1000, dt);
+      const go = dt * pace();
+      draw((all.clock += go), go);
       frame = requestAnimationFrame(tick);
     };
     // The browser stops asking for frames while the page is hidden

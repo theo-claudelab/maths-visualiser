@@ -243,11 +243,13 @@ export function CommandBar({ value, onChange, onSubmit, badge, error, suggestion
           />
           {marquee && <Marquee key={value} text={value} distance={fade.overflow} className={textSize} onEdges={setMarqueeEdges} />}
           {!value && (
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={placeholder} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="pointer-events-none absolute inset-0">
-                <Suggestion text={placeholder} className={textSize} onDone={() => setTurn((n) => n + 1)} />
-              </motion.div>
-            </AnimatePresence>
+            <div data-turns className="pointer-events-none absolute inset-0">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={placeholder} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="pointer-events-none absolute inset-0">
+                  <Suggestion text={placeholder} className={textSize} onDone={() => setTurn((n) => n + 1)} />
+                </motion.div>
+              </AnimatePresence>
+            </div>
           )}
         </motion.div>
         {value && action}

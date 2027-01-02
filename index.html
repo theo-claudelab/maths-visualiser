@@ -90,11 +90,10 @@
           const c = el.querySelector('canvas[data-stars]');
           if (c && still.sky) {
             const k = Math.min(devicePixelRatio || 1, 2);
-            c.width = innerWidth * k;
-            c.height = innerHeight * k;
+            const { colour, size, stars, rings, line } = still.sky;
+            [c.width, c.height] = size.map((n) => n * k);
             const x = c.getContext('2d');
             x.scale(k, k);
-            const { colour, stars, line } = still.sky;
             const fade = (g, a) => (g.addColorStop(0, `rgba(${colour},${a})`), g.addColorStop(1, `rgba(${colour},0)`), g);
             const dot = (sx, sy, r, fill) => ((x.fillStyle = fill), x.beginPath(), x.arc(sx, sy, r, 0, Math.PI * 2), x.fill());
             if (line) {
@@ -108,6 +107,12 @@
             for (const [sx, sy, r, a] of stars) {
               if (r > 1.4) dot(sx, sy, r * 5, fade(x.createRadialGradient(sx, sy, 0, sx, sy, r * 5), 0.35 * a));
               dot(sx, sy, r, `rgba(${colour},${a})`);
+            }
+            for (const [rx, ry, r, a] of rings) {
+              Object.assign(x, { strokeStyle: `rgba(${colour},${a})`, lineWidth: 1 });
+              x.beginPath();
+              x.arc(rx, ry, r, 0, Math.PI * 2);
+              x.stroke();
             }
           }
         }

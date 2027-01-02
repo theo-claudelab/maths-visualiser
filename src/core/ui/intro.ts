@@ -1,4 +1,5 @@
 import { dealChips } from './curl';
+import { keep, paceTo } from './pace';
 import { burst, keepStars } from './StarField';
 
 /**
@@ -15,7 +16,7 @@ const OUT = 'cubic-bezier(.16,1,.3,1)';
 
 /** What turns over when the spelling changes, and how long after the switch is pressed the change gets there. */
 function flipping(x: number, y: number) {
-  return [...document.querySelectorAll<HTMLElement>("[data-in]:not([data-in='bar'], [data-in='stay'])")].map((el) => {
+  return [...document.querySelectorAll<HTMLElement>("[data-in]:not([data-in='bar'], [data-in='stay']), [data-turns]")].map((el) => {
     const r = el.getBoundingClientRect();
     return { el, after: Math.min(330, Math.hypot(r.left + r.width / 2 - x, Math.min(r.top + r.height / 2, innerHeight) - y) * 0.3) };
   });
@@ -28,11 +29,8 @@ const BACK: Keyframe[] = [{ transform: 'perspective(600px) rotateX(-88deg)', opa
 const frame = () => new Promise((r) => (requestAnimationFrame(r), setTimeout(r, 100)));
 /** Turns every piece of the page over, nearest the switch first. The page then starts again and turns them back. */
 export async function flipAway(x: number, y: number) {
-  try {
-    sessionStorage.setItem('flip-from', JSON.stringify({ x, y }));
-  } catch {
-    /* they'll come back from the corner */
-  }
+  keep('flip-from', { x, y });
+  paceTo(0, 480);
   const all = flipping(x, y);
   await Promise.allSettled(all.map(({ el, after }) => el.animate(turning(el, AWAY), { delay: after, duration: 190, easing: 'ease-in', fill: 'both' }).finished));
   // The flag has to land, and be drawn there: what's on screen now is what stays up while the page starts again
@@ -52,6 +50,7 @@ function keepStill() {
   if (!root) return;
   try {
     const sky = keepStars();
+    dispatchEvent(new Event('flip-away')); // the time of year's pieces put themselves by too
     const still = root.cloneNode(true) as HTMLElement;
     // The bar stays lit if you were in it
     const lit = document.activeElement?.closest<HTMLElement>('[class*="focus-within:ring"]');
@@ -64,6 +63,7 @@ function keepStill() {
       // The stars are drawn again from a list: a picture of them shows up late in Safari, so they'd blink
       if (c.closest('[data-gone], [data-stars]') || !drawn[i].width || !drawn[i].height) return;
       const img = new Image();
+      img.decoding = 'sync';
       img.src = drawn[i].toDataURL();
       img.className = c.className;
       img.style.cssText = c.style.cssText;
@@ -93,7 +93,14 @@ async function flipBack() {
   for (let i = 0; i < 120 && !document.querySelector("[data-in='bar'] input"); i++) await frame();
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]);
   await frame();
-  await frame();
+  // And it's over the work of starting, so nothing catches as the pieces turn: a few quick frames in a row, or near enough
+  for (let quick = 0, last = performance.now(), end = last + 500; quick < 4 && last < end; ) {
+    await frame();
+    const t = performance.now();
+    quick = t - last < 24 ? quick + 1 : 0;
+    last = t;
+  }
+  paceTo(1, 900);
   for (const { el, after } of flipping(from.x, from.y)) el.animate(turning(el, BACK), { delay: after, duration: 420, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' });
   // The still comes down in the same frame as the real thing shows
   document.documentElement.classList.remove('flip');

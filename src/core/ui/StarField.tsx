@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { keep, pace, take } from './pace';
 
 interface Star {
   x: number;
@@ -15,9 +16,12 @@ interface Ripple {
   age: number;
 }
 
+interface Meteor { x: number; y: number; vx: number; vy: number; age: number }
+interface Wave { x: number; y: number; at: number }
+
 const RIPPLE_LIFE = 0.9; // seconds
 /** A wave through the stars from the opening animation: they lift outwards and brighten as it passes. */
-let wave: { x: number; y: number; at: number } | null = null;
+let wave: Wave | null = null;
 const WAVE = { life: 1.7, wide: 110, push: 34 };
 /** Seconds the stars have been going, which carries on when the page starts again. */
 let clock = 0;
@@ -26,32 +30,20 @@ export const burst = (x: number, y: number) => void (wave = { x, y, at: clock })
 let now: Star[] = [];
 let ripples: Ripple[] = [];
 /** Every so often, a shooting star. */
-let meteor: { x: number; y: number; vx: number; vy: number; age: number } | null = null;
+let meteor: Meteor | null = null;
 let wait = 6 + Math.random() * 8;
-let stopped = false;
-/** What was last drawn: each star's place, size and brightness, and the color they all are. */
-let drawn: { colour: string; stars: number[][]; line: number[] | null } = { colour: '', stars: [], line: null };
-/** Stops them where they are, and gives back what's needed to draw the same sky again (index.html does, in the still). */
+/** What was last drawn: each star's place, size and brightness, the rings where two met, and the color they all are. */
+let drawn: { colour: string; size: number[]; stars: number[][]; rings: number[][]; line: number[] | null } = { colour: '', size: [0, 0], stars: [], rings: [], line: null };
+interface Kept { stars: Star[]; ripples: Ripple[]; meteor: Meteor | null; wait: number; wave: Wave | null; clock: number }
+/** Puts them by for when the page starts again, and gives back what's needed to draw the same sky (index.html does, in the still). */
 export function keepStars() {
-  stopped = true;
-  try {
-    sessionStorage.setItem('stars', JSON.stringify({ stars: now, ripples, meteor, wait, wave, clock }));
-  } catch {
-    /* new ones will do */
-  }
+  keep('stars', { stars: now, ripples, meteor, wait, wave, clock } satisfies Kept);
   return drawn;
 }
 function takeStars() {
-  try {
-    const kept = JSON.parse(sessionStorage.getItem('stars') ?? 'null') as { stars: Star[]; ripples: Ripple[]; meteor: typeof meteor; wait: number; wave: typeof wave; clock: number } | null;
-    sessionStorage.removeItem('stars');
-    if (kept?.stars) ({ stars: now, ripples, meteor, wait, wave, clock } = kept);
-  } catch {
-    /* new ones will do */
-  }
+  const kept = take<Kept>('stars');
+  if (kept) ({ stars: now, ripples, meteor, wait, wave, clock } = kept);
 }
-/** While a still of the last page is up (intro.ts), they stay as they are in it. */
-const held = () => document.documentElement.classList.contains('flip');
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -195,7 +187,7 @@ export function StarField() {
 
     const draw = (t: number) => {
       ctx.clearRect(0, 0, w, h);
-      drawn = { colour, stars: [], line: meteor && [meteor.x, meteor.y, meteor.x - meteor.vx * 0.2, meteor.y - meteor.vy * 0.2, 0.9 * Math.sin(Math.PI * meteor.age) * strength] };
+      drawn = { colour, size: [w, h], stars: [], rings: [], line: meteor && [meteor.x, meteor.y, meteor.x - meteor.vx * 0.2, meteor.y - meteor.vy * 0.2, 0.9 * Math.sin(Math.PI * meteor.age) * strength] };
       drawMeteor();
       const age = wave ? Math.max(0, t - wave.at) / WAVE.life : 1;
       if (age >= 1) wave = null;
@@ -233,6 +225,7 @@ export function StarField() {
         ctx.strokeStyle = `rgba(${colour},${(1 - p) * 0.45 * strength})`;
         ctx.lineWidth = 1;
         for (const k of [1, 0.55]) {
+          drawn.rings.push([r.x, r.y, 2 + ease * 16 * k, (1 - p) * 0.45 * strength]);
           ctx.beginPath();
           ctx.arc(r.x, r.y, 2 + ease * 16 * k, 0, Math.PI * 2);
           ctx.stroke();
@@ -252,11 +245,11 @@ export function StarField() {
     const loop = (now: number) => {
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // the first frame can be timed from before this started; and don't jump after a background tab
       last = now;
-      if (stopped) return;
-      if (!still && !held()) {
-        clock += dt;
-        step(dt);
-        shoot(dt);
+      if (!still) {
+        const go = dt * pace();
+        clock += go;
+        step(go);
+        shoot(go);
       }
       draw(still ? 0 : clock);
       if (!still) raf = requestAnimationFrame(loop);
