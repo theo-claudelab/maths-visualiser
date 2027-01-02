@@ -31,9 +31,12 @@ async function subscribe(): Promise<PushSubscription> {
   if (said !== 'granted') throw new AlertError("Notifications are turned off for Asyou, so there's no way to tell you. You can allow them in your browser's settings.");
   const reg = await registration();
   const had = await reg.pushManager.getSubscription();
-  if (had) return had;
-  const { key } = await call({ op: 'key' });
-  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(String(key)) }).catch(() => {
+  const key = bytes(String((await call({ op: 'key' })).key));
+  const theirs = had?.options.applicationServerKey;
+  // One made for a key the server no longer has can't be used to reach this device
+  if (had && (!theirs || String(new Uint8Array(theirs)) === String(key))) return had;
+  await had?.unsubscribe();
+  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }).catch(() => {
     throw new AlertError("Your browser couldn't turn on notifications. Private windows and some browsers don't allow them.");
   });
 }
@@ -62,6 +65,8 @@ export async function refresh(): Promise<void> {
     if (!was) return;
     const { alerts } = await call({ op: 'mine', endpoint: was });
     if (Array.isArray(alerts)) mine.set(alerts as Alert[]);
+    // The server's lost track of this device: tell it again
+    else if (alerts === null) await save(mine.get());
   } catch {
     /* next time */
   }

@@ -23,7 +23,7 @@ async function keepWords(all: Reminder[]) {
   const words = Object.fromEntries(all.map((r) => [r.id, { title: r.title, body: r.body, q: r.q }]));
   await (await caches.open('reminders')).put('/reminders.json', Response.json(words));
 }
-const SENT = 'reminders-sent';
+const SENT = 'reminders-sent-2';
 async function send(): Promise<void> {
   const all = coming();
   const times = all.map(({ id, at, until }) => ({ id, at, until }));

@@ -41,7 +41,7 @@ class Trouble extends Error {
     super(kind);
   }
 }
-async function call(body: object): Promise<{ status: number; data?: string | null; tag?: string }> {
+async function call(body: object): Promise<{ status: number; data?: string | null; tag?: string; deleted?: boolean }> {
   const text = JSON.stringify(body);
   let r: Response;
   try {
@@ -75,14 +75,15 @@ async function round(code: string, first: 'new' | 'join' | null) {
   const keys = await keysFor(code);
   for (let go = 0; go < 4; go++) {
     const got = await call({ op: 'read', id: keys.id });
-    if (!got.data && first !== 'new') throw new Trouble('gone');
+    // Deleted from another device, or never there. If it's only missing, this device puts its own copy back
+    if (!got.data && first !== 'new' && (first || got.deleted)) throw new Trouble('gone');
     let theirs: Snapshot = {};
     if (got.data) {
       const v = await unlock(got.data, keys).catch(() => null);
       if (!v || typeof v !== 'object') throw new Trouble('locked');
       theirs = v as Snapshot;
     }
-    const base = first ? null : kept<Snapshot>(BASE);
+    const base = first || !got.data ? null : kept<Snapshot>(BASE);
     const before = here();
     const both = merge(before, theirs, base);
     if (!got.data || !same(both, theirs)) {

@@ -1,8 +1,8 @@
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 import { getCache } from '@vercel/functions';
 import { send as enqueue } from '@vercel/queue';
 import { createHash } from 'node:crypto';
 import { generateVAPIDKeys, sendNotification } from 'web-push';
+import { connected, read, write } from './_store.js';
 import { check, readAlertData } from '../src/topics/alerts/logic/check.js';
 import type { Alert, Day, Match, Outcome, Price, Seen } from '../src/topics/alerts/logic/check.js';
 
@@ -14,7 +14,7 @@ import type { Alert, Day, Match, Outcome, Price, Seen } from '../src/topics/aler
  *
  * Reminders are only times here. What they say stays on the device, which looks it up when it's woken.
  *
- * Everything's in one file, because listing files is what the store's free plan runs out of first.
+ * Everything's kept together, so a look at the lot is one read.
  */
 const EVERY = 4 * 60_000;
 const LOOK = 10 * 60_000;
@@ -30,36 +30,14 @@ interface Held { book: Book; tag: string | null }
 
 const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const idOf = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 32);
-const cache = () => getCache({ namespace: 'alerts' });
-
-// For trying things out on a computer, where there's no store to talk to
-const files = new Map<string, { text: string; tag: string }>();
-/** Read back compressed, a file's tag is marked as weak, and a weak one never matches when saving. */
-const strong = (tag: string) => tag.replace(/^W\//, '');
-async function readFile(path: string): Promise<{ text: string; tag: string } | null> {
-  if (!process.env.VERCEL) return files.get(path) ?? null;
-  const r = await get(path, { access: 'private', useCache: false });
-  return r?.statusCode === 200 ? { text: await new Response(r.stream).text(), tag: strong(r.blob.etag) } : null;
-}
-/** Null if someone else has written it since `tag`, or it's there already and no tag was given. */
-async function writeFile(path: string, text: string, tag: string | null): Promise<string | null> {
-  if (!process.env.VERCEL) {
-    if ((files.get(path)?.tag ?? null) !== tag) return null;
-    const next = String(Math.random());
-    files.set(path, { text, tag: next });
-    return next;
-  }
-  try {
-    const options = { access: 'private', contentType: 'application/json', addRandomSuffix: false } as const;
-    return (await put(path, text, tag ? { ...options, allowOverwrite: true, ifMatch: tag } : options)).etag;
-  } catch (e) {
-    if (e instanceof BlobPreconditionFailedError || (!tag && /already exists/i.test(String(e)))) return null;
-    throw e;
-  }
-}
+const cache = () => getCache({ namespace: 'alerts-2' });
 
 const BOOK = 'alerts/all.json';
 const KEEP = 30 * 60;
+const readFile = async (path: string) => {
+  const f = await read(path);
+  return f === 'gone' ? null : f;
+};
 /** `hold` keeps what's read for next time. Not when it's about to be changed: the old one could land after the new one. */
 async function load(fresh: boolean, hold = true): Promise<Held> {
   const kept = fresh ? null : ((await cache().get('book')) as Held | null | undefined);
@@ -75,7 +53,7 @@ async function change(fn: (b: Book) => boolean): Promise<Book> {
     const { book, tag } = await load(go > 0, false);
     const next = structuredClone(book);
     if (!fn(next)) return book;
-    const saved = await writeFile(BOOK, JSON.stringify(next), tag);
+    const saved = await write(BOOK, JSON.stringify(next), tag);
     if (!saved) {
       // So that two at once don't keep getting in each other's way
       await new Promise((ok) => setTimeout(ok, 50 + Math.random() * 250 * (go + 1)));
@@ -94,7 +72,7 @@ async function keys() {
   const path = 'alerts/keys.json';
   let f = await readFile(path);
   if (!f) {
-    await writeFile(path, JSON.stringify(generateVAPIDKeys()), null);
+    await write(path, JSON.stringify(generateVAPIDKeys()), null);
     f = await readFile(path);
   }
   if (!f) throw new Error('no keys');
@@ -320,6 +298,7 @@ export async function rouse(soon: boolean): Promise<void> {
 }
 export async function GET(request: Request): Promise<Response> {
   try {
+    if (!connected()) return answer({ looked: false });
     // Before anything that needs the store. Saying all's well here is also what stops the queue from trying again
     if (((await resting())?.until ?? 0) > Date.now()) return answer({ looked: false, resting: true });
     const sent = request.headers.get('x-wake');
@@ -342,7 +321,10 @@ export async function POST(request: Request): Promise<Response> {
   try {
     if (await tooMany(request)) return answer({ error: 'slow down' }, 429);
     if (b?.op === 'key') return answer({ key: (await keys()).publicKey });
-    if (b?.op === 'mine' && typeof b.endpoint === 'string') return answer({ alerts: (await load(false)).book.devices[idOf(b.endpoint)]?.alerts ?? null });
+    if (b?.op === 'mine' && typeof b.endpoint === 'string') {
+      const d = (await load(false)).book.devices[idOf(b.endpoint)];
+      return answer({ alerts: d?.alerts ?? null });
+    }
     if (b?.op === 'save') {
       const sub = readSub(b.sub);
       const alerts = Array.isArray(b.alerts) ? b.alerts.map(readAlertData) : null;

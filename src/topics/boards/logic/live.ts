@@ -48,7 +48,7 @@ const writeCopy = (code: string, b: Board) => {
 };
 export const dropCopy = (code: string) => localStorage.removeItem(copyKey(code));
 
-interface Reply { status: number; v?: number; data?: string | null }
+interface Reply { status: number; v?: number; data?: string | null; deleted?: boolean }
 async function call(keys: Keys, body: object, leaving = false): Promise<Reply> {
   const text = JSON.stringify({ ...body, id: keys.id });
   const r = await fetch('/api/board', { method: 'POST', headers: { 'content-type': 'application/json' }, body: text, keepalive: leaving && text.length < 60_000, signal: AbortSignal.timeout(15_000) });
@@ -71,10 +71,11 @@ export async function addToBoard(code: string, make: (b: Board) => Change<Item>[
     const keys = await keysFor(code);
     for (let tries = 0; tries < 4; tries++) {
       const d = await call(keys, { op: 'read', seen: -1 });
-      if (d.status !== 200 || !d.v || !d.data) return false;
-      const b = mergeBoards(readCopy(code), readBoard(await unlock(d.data, keys)));
+      const copy = readCopy(code);
+      if (d.status !== 200 || (!d.data && (d.deleted || !copy.board))) return false;
+      const b = d.data ? mergeBoards(copy, readBoard(await unlock(d.data, keys))) : copy;
       const next = trim({ ...b, ...Object.fromEntries(make(b).map((i) => [i.id, { ...i, at: stamp(b, i.id) } as Item])) }, Date.now());
-      const r = await call(keys, { op: 'write', v: d.v, data: await lock(next, keys) });
+      const r = await call(keys, { op: 'write', v: d.v ?? 0, data: await lock(next, keys) });
       if (r.status === 200) return writeCopy(code, next), true;
       // Someone changed it in the meantime: go again from what's there now
       if (r.status !== 409) return false;
@@ -127,10 +128,12 @@ export function useBoard(code: string): { board: Board; state: State; put: Put; 
         // Trimmed, or something taken off long ago would be sent for ever
         at.dirty = !sameBoard(trim(both, Date.now()), trim(theirs, Date.now()));
       };
+      /** It's missing, though nobody deleted it: whoever still has a copy puts it back. */
+      const putBack = (d: Reply) => !d.deleted && !!at.board.board && ((at.v = 0), (at.dirty = true));
       if (at.v < 0 || !at.dirty) {
         const d = await call(keys, { op: 'read', seen: at.v });
         if (d.status !== 200) throw new Error('offline');
-        if (!d.v) return void ((at.over = true), setState('gone'));
+        if (!d.v && !putBack(d)) return void ((at.over = true), setState('gone'));
         if (d.data) await takeIn(d);
       }
       for (let tries = 0; at.dirty && tries < 4; tries++) {
@@ -141,7 +144,8 @@ export function useBoard(code: string): { board: Board; state: State; put: Put; 
         else if (d.status === 409 && d.data) {
           await takeIn(d);
           at.dirty = true;
-        } else if (d.status === 409) return void ((at.over = true), setState('gone'));
+        } else if (d.status === 409 && putBack(d)) continue;
+        else if (d.status === 409) return void ((at.over = true), setState('gone'));
         else {
           at.dirty = true;
           throw new Error('offline');

@@ -7,25 +7,22 @@ const queued: { at: number; key: string }[] = [];
 let broken = false;
 let reads = 0;
 let sent = 0;
-vi.mock('@vercel/blob', () => {
-  class BlobPreconditionFailedError extends Error {}
-  return {
-    BlobPreconditionFailedError,
-    get: async (p: string) => {
-      reads++;
-      if (broken) throw new Error('403 Forbidden');
-      const f = store.get(p);
-      return f ? { statusCode: 200, stream: new Response(f.text).body, blob: { etag: `W/"${f.n}"` } } : null;
-    },
-    put: async (p: string, text: string, o: { ifMatch?: string }) => {
-      if (broken) throw new Error('403 Forbidden');
-      const f = store.get(p);
-      if (f ? o.ifMatch !== `"${f.n}"` : o.ifMatch) throw new BlobPreconditionFailedError();
-      store.set(p, { text, n: (f?.n ?? 0) + 1 });
-      return { etag: `"${(f?.n ?? 0) + 1}"` };
-    },
-  };
-});
+vi.mock('../../../api/_store', () => ({
+  connected: () => true,
+  read: async (p: string) => {
+    reads++;
+    if (broken) throw new Error('store: 403');
+    const f = store.get(p);
+    return f ? { text: f.text, tag: String(f.n) } : null;
+  },
+  write: async (p: string, text: string, tag: string | null) => {
+    if (broken) throw new Error('store: 403');
+    const f = store.get(p);
+    if ((f ? String(f.n) : null) !== tag) return null;
+    store.set(p, { text, n: (f?.n ?? 0) + 1 });
+    return String((f?.n ?? 0) + 1);
+  },
+}));
 vi.mock('@vercel/functions', () => ({ getCache: () => ({ get: async (k: string) => structuredClone(kept.get(k)), set: async (k: string, v: unknown) => void kept.set(k, structuredClone(v)) }) }));
 vi.mock('@vercel/queue', () => ({ send: async (_: string, __: unknown, o: { delaySeconds: number; idempotencyKey: string }) => void (queued.some((q) => q.key === o.idempotencyKey) || queued.push({ at: Date.now() + o.delaySeconds * 1000, key: o.idempotencyKey })) }));
 vi.mock('web-push', () => ({ generateVAPIDKeys: () => ({ publicKey: 'p', privateKey: 'k' }), sendNotification: async () => void sent++ }));
