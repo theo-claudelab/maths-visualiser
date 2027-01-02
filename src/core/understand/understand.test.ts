@@ -27,7 +27,7 @@ describe('messy questions', () => {
     ['what does serendipity mean', /^define: /],
     ['set a timer for ten minutes', /^timer: .*10 minutes$/],
     ['find x if 3x - 5 = 10', /^linear: 3x - 5 = 10$/],
-    ['wether in paris', /^weather: weather in paris$/],
+    ['wether in paris', /^weather: weather in paris$/i],
     ['derivitive of x^2', /^derivatives: derivative of x\^2$/],
     ['square root of 144', /^(?:surds|calculator): √144$/],
     ['who won the 1966 world cup', /^lookup: search for/],
@@ -35,8 +35,22 @@ describe('messy questions', () => {
     ['20 percent off 60 dollars', /^percentages: /],
   ])('%s', (q, want) => expect(read(q)).toMatch(want));
 
+  it.each([
+    ['ny day', 'my day'],
+    ['my dsy', 'my day'],
+    ['myday', 'my day'],
+    ['mt day', 'my day'],
+    ['qeather in paris', 'weather in Paris'],
+    ['timein tokyo', 'time in Tokyo'],
+    ['tiem in tokyo', 'time in Tokyo'],
+    ['time i Tokyo', 'time in Tokyo'],
+    ['flagquiz', 'flag quiz'],
+    ['next full koon', 'next full moon'],
+    ['gitcoin price', 'bitcoin price'],
+    ['45 in ninary', '45 in binary'],
+  ])('puts right %s', (q, want) => expect(understand(q, null, topics)?.question.toLowerCase()).toBe(want.toLowerCase()));
   it('leaves things to look up alone', () => {
-    for (const q of ['Beethoven', 'battle of hastings', 'who is ada lovelace', 'the great gatsby', 'red panda', 'mount everest', 'taylor swift', 'harry potter', 'black holes']) expect(understand(q, null, topics), q).toBeNull();
+    for (const q of ['Beethoven', 'battle of hastings', 'who is ada lovelace', 'the great gatsby', 'red panda', 'mount everest', 'taylor swift', 'harry potter', 'black holes', 'may day', 'notre dame fighting irish football', 'dune: part three', 'list of james bond films', 'catherine the great', 'king lear', 'my neighbor totoro', 'ray charles', 'the moon landing']) expect(understand(q, null, topics), q).toBeNull();
   });
   it('leaves every example alone', () => {
     for (const t of topics) for (const e of t.examples) expect(understand(e.input, 'weather in Paris', topics), e.input).toBeNull();

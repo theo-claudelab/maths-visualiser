@@ -91,7 +91,11 @@ export default function App() {
   const settled = useDebounced(query, 180);
   const instant = useMemo(() => route(query, topics), [query, topics]);
   const live = instant.kind !== 'match' || !!instant.module.live;
-  const debounced = instant.kind === 'empty' || (live && instant.kind === 'match') ? query : settled;
+  // Looking something up waits until it's had that reading, so "ny day" doesn't flash up a search on its way to "my day"
+  const unread = instant.kind === 'match' && instant.module.id === 'lookup' && paused !== input && exactly !== input;
+  const last = useRef(query);
+  const debounced = unread ? last.current : instant.kind === 'empty' || (live && instant.kind === 'match') ? query : settled;
+  useEffect(() => void (last.current = debounced), [debounced]);
   const latest = useMemo(() => (debounced === query ? instant : route(debounced, topics)), [debounced, query, instant, topics]);
   // Half-typed words often mean nothing for a moment ("5 miles in k…"): keep the last answer up, dimmed,
   // rather than jumping back to the start screen and out again

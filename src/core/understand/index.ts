@@ -1,7 +1,7 @@
 import { route } from '../router';
 import type { TopicModule } from '../topic';
 import { followsOn, followUp } from './followUp';
-import { respell } from './spelling';
+import { nearly, respell } from './spelling';
 import { digits, plain, reword, wonders } from './words';
 
 export { followsOn, maybeFollowsOn } from './followUp';
@@ -43,11 +43,12 @@ export function understand(input: string, before: string | null, topics: TopicMo
   const ways = (s: string) => [s, ...reword(s), digits(s), ...reword(digits(s))];
   // Names are spelled however they like: a word on its own with a capital isn't a typo
   const named = /^\p{Lu}\S*$/u.test(input.trim());
-  const fixed = named ? null : respell(start, topics);
-  for (const s of fixed ? [start, fixed] : [start]) {
-    respelled = s !== start;
-    for (const q of ways(s)) if (answers(q)) return { question: q, followUp: false };
-  }
+  // A slip away from the whole of an example is as good as sure
+  const meant = named ? null : nearly(start, topics);
+  if (meant && answers(meant)) return { question: meant, followUp: false };
+  for (const q of ways(start)) if (answers(q)) return { question: q, followUp: false };
+  respelled = true;
+  for (const s of named ? [] : respell(start, topics)) for (const q of ways(s)) if (answers(q)) return { question: q, followUp: false };
   // Nothing answers it, but without the chat around it there may be something to look up
   if (asked.kind === 'error' && !look && wonders(start)) look = `search for ${start}`;
   return asked.kind === 'error' && look ? { question: look, followUp: false } : null;
